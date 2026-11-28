@@ -28,6 +28,9 @@
  *    stored in ev_hedefler.
  *  - Pregnancy BP (Kadın Hastalıkları ve Doğum, active pregnancy only): T.C. Sağlık Bakanlığı Doğum Öncesi Bakım
  *    Yönetim Rehberi and TJOD gebelikte hipertansiyon önerileri — ≥140/90 notify, ≥160/110 severe range (urgent).
+ *    KD-GEBE-TA-130-80 (Kaan's go 2026-11-28): from gestational week 32 the SB Doğum Öncesi Bakım Yönetim Rehberi 2026
+ *    (Yayın No 1402, pp. 6, 19, 24) tells the woman to see a doctor when home BP is ABOVE 130/80 → profile 'gebelik32':
+ *    exactly 130/80 = attention, > 130/80 (≥ 131 or ≥ 81) = notify the doctor, ≥ 160/110 stays urgent.
  *  - Weight gain alert (+2 kg within 3 days): 2021 ESC Heart Failure Guidelines with the 2023 focused update (patient
  *    self-care: weight gain >2 kg in 3 days → contact the care team). Doctor-notify only for heart / kidney branches.
  *  - SpO₂: BTS Guideline for oxygen use in healthcare and emergency settings (latest edition) — usual target 94–98 %,
@@ -64,7 +67,7 @@ export interface EsikSeti {
 /** Metric keys: a kind, or 'glukoz:<context>'. */
 export type MetrikAnahtari = OlcumTipi | `glukoz:${'aclik' | 'tokluk2' | 'yatmadan' | 'rastgele'}`
 
-export type HedefProfili = 'genel' | 'gebelik'
+export type HedefProfili = 'genel' | 'gebelik' | 'gebelik32'
 
 /** EV-ACIL-SEKER — default acil glucose threshold and the hard safety limits (see the source note above). */
 export const GLUKOZ_ACIL_UST = 400
@@ -86,10 +89,13 @@ const GENEL: Record<string, EsikSeti> = {
 }
 
 const GEBELIK_KB: EsikSeti = { hedefMax: 140, hedefMax2: 90, dikkatUst: 135, dikkatUst2: 85, bildirUst: 140, bildirUst2: 90, acilUst: 160, acilUst2: 110, dikkatAlt: 90, trendDelta: 10, trendTaban: 130 }
+/** From week 32 (SB DÖB 2026): above 130/80 → doctor. Integer mmHg, so "> 130/80" = ≥ 131 systolic or ≥ 81 diastolic. */
+const GEBELIK32_KB: EsikSeti = { hedefMax: 130, hedefMax2: 80, dikkatUst: 130, dikkatUst2: 80, bildirUst: 131, bildirUst2: 81, acilUst: 160, acilUst2: 110, dikkatAlt: 90, trendDelta: 10, trendTaban: 125 }
 
 export function varsayilanEsikler(profil: HedefProfili = 'genel'): Record<string, EsikSeti> {
   const k = JSON.parse(JSON.stringify(GENEL)) as Record<string, EsikSeti>
   if (profil === 'gebelik') k.kb = { ...GEBELIK_KB }
+  if (profil === 'gebelik32') k.kb = { ...GEBELIK32_KB }
   return k
 }
 

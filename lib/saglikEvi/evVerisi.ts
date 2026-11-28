@@ -61,6 +61,8 @@ export interface EvVerisiGirdisi {
   simdiMs: number
   brans: string | null
   gebelikAktif: boolean
+  /** KD-GEBE-TA-130-80: completed gestational weeks (null = unknown). */
+  gebelikHaftasi?: number | null
   tercih: EvTercihler
   hekimAyarHam: unknown
   olcumler: EvOlcum[]
@@ -79,7 +81,7 @@ export function evVerisiHesapla(g: EvVerisiGirdisi): EvVerisiKarti {
   const bugun = trGun(simdiMs)
   const b = bransGunlukAyari(g.brans)
   const hekimAyar = hekimAyarlariniTemizle(g.hekimAyarHam)
-  const profil = hedefProfili(b.anahtar, g.gebelikAktif)
+  const profil = hedefProfili(b.anahtar, g.gebelikAktif, g.gebelikHaftasi ?? null)
   const esikler = etkinEsikler(profil, hekimAyar)
   const mod = hastaModulleri({ bransAnahtar: b.anahtar, ayar: b.ayar, hekim: hekimAyar, klinik: g.klinik, hasta: g.tercih.moduller })
   const olcumler = [...g.olcumler].sort((x, y) => x.olcumAt.localeCompare(y.olcumAt))

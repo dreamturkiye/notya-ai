@@ -15,6 +15,7 @@ import { aktifIlacAdlari, klinikGirdi } from './ilacSinifi'
 import { arsivsizIlaclar } from '@/lib/doktor/arsiv'
 import { kontrolOncesiOzet, type KontrolOzeti } from './ozet'
 import { evVerisiHesapla, type EvVerisiKarti } from './evVerisi'
+import { gebelikHaftasi } from './bransAyari'
 import { kayitSatiri, notIcdSorgusu, OLCUM_SECIMI, olcumSatirlari, planSatiri, tercihSatiri, uyariSatiri, type IslemSonucu } from './sunucu'
 import { hekimBransi } from '@/lib/doktor/hekimAdi'
 import { gunEkle, trGun, trGunBasi, GUN_MS } from './zaman'
@@ -34,7 +35,7 @@ export async function evVerisiKarti(sb: Sb, doktorId: string, patientId: string,
     q('ev_tercihler').maybeSingle(),
     q('ev_hedefler').maybeSingle(),
     hekimBransi(sb, doktorId).catch(() => null),
-    sb.from('gebelikler').select('id').eq('patient_id', patientId).eq('doctor_id', doktorId).eq('durum', 'aktif').limit(1).maybeSingle(),
+    sb.from('gebelikler').select('id, sat, tdt').eq('patient_id', patientId).eq('doctor_id', doktorId).eq('durum', 'aktif').limit(1).maybeSingle(),
     sb.from('ev_olcumleri').select(OLCUM_SECIMI).eq('doctor_id', doktorId).eq('patient_id', patientId).gte('olcum_at', d90).order('olcum_at', { ascending: true }).limit(1500),
     q('ev_ilac_planlari').limit(200),
     sb.from('ev_doz_kayitlari').select('id, plan_id, planlanan_at, durum, kayit_at, ertele_until').eq('doctor_id', doktorId).eq('patient_id', patientId).gte('planlanan_at', d35).limit(3000),
@@ -47,7 +48,7 @@ export async function evVerisiKarti(sb: Sb, doktorId: string, patientId: string,
     arsivsizIlaclar(sb, 'id, ilac_adi, aktif, bitis_tarihi').eq('patient_id', patientId).eq('doctor_id', doktorId).eq('onay_durumu', 'onayli').eq('aktif', true).limit(60),
   ])
   return evVerisiHesapla({
-    simdiMs, brans: await Promise.resolve(brans), gebelikAktif: !!geb.data, tercih: tercihSatiri(tercih.data), hekimAyarHam: hedef.data?.ayarlar,
+    simdiMs, brans: await Promise.resolve(brans), gebelikAktif: !!geb.data, gebelikHaftasi: geb.data ? gebelikHaftasi(geb.data.sat, geb.data.tdt, simdiMs) : null, tercih: tercihSatiri(tercih.data), hekimAyarHam: hedef.data?.ayarlar,
     ...(() => { const o = olcumSatirlari(olc.data as Record<string, any>[]); return { olcumler: o.sayisal, isaretliOlcumler: o.isaretli } })(),
     planlar: ((planR.data || []) as Record<string, any>[]).map(planSatiri),
     kayitlar: ((kayitR.data || []) as Record<string, any>[]).map(kayitSatiri),

@@ -6,7 +6,8 @@
  *
  * brans-alan-sizmasi: branş-specific pieces are gated here and nowhere else —
  *  - 'ates_ilac' (fever + fever-medicine log, "Verdim" with time since the last dose) is pediatri / çocuk cerrahisi only;
- *  - the 'gebelik' BP profile applies only to a Kadın Hastalıkları ve Doğum token WITH an active pregnancy record;
+ *  - the 'gebelik' BP profile applies only to a Kadın Hastalıkları ve Doğum token WITH an active pregnancy record
+ *    ('gebelik32' from gestational week 32 — SB DÖB 2026 130/80 line);
  *  - LDL target card only for the cardiometabolic branches.
  * Deeper branş modules (photo diary, family account, voice / WhatsApp entry, safe patient guide, micro tasks) are
  * Phase 2 — docs/OPEN-COMMITMENTS.md § HASTA-PORTALI-GUNLUK-FAZ2.
@@ -100,7 +101,21 @@ export function bransGunlukAyari(doktorBransi: string | null | undefined): { ana
   return { anahtar: 'genel', ayar: GENEL }
 }
 
-/** Target profile: pregnancy thresholds only for a KD doctor with an active pregnancy on the chart. */
-export function hedefProfili(bransAnahtar: string, gebelikAktif: boolean): HedefProfili {
-  return bransAnahtar === 'kadin-hastaliklari-dogum' && gebelikAktif ? 'gebelik' : 'genel'
+/** Target profile: pregnancy thresholds only for a KD doctor with an active pregnancy on the chart; from week 32 the
+ *  stricter SB DÖB 2026 line (KD-GEBE-TA-130-80). Unknown week → the 140/90 profile. */
+export function hedefProfili(bransAnahtar: string, gebelikAktif: boolean, gebelikHaftasiDegeri: number | null = null): HedefProfili {
+  if (bransAnahtar !== 'kadin-hastaliklari-dogum' || !gebelikAktif) return 'genel'
+  return gebelikHaftasiDegeri != null && gebelikHaftasiDegeri >= 32 ? 'gebelik32' : 'gebelik'
+}
+
+const GUN_ISO = /^\d{4}-\d{2}-\d{2}/
+/** Completed gestational weeks today: corrected EDD (TDT − 280 days) first, else LMP (SAT). null when unknown or out of
+ *  range (0–45 weeks). */
+export function gebelikHaftasi(sat: string | null | undefined, tdt: string | null | undefined, simdiMs: number): number | null {
+  const gun = (s: string | null | undefined) => (s && GUN_ISO.test(s) ? Date.parse(`${s.slice(0, 10)}T00:00:00Z`) : NaN)
+  const t = gun(tdt), s = gun(sat)
+  const basMs = !Number.isNaN(t) ? t - 280 * 86400000 : !Number.isNaN(s) ? s : NaN
+  if (Number.isNaN(basMs)) return null
+  const hafta = Math.floor((simdiMs - basMs) / (7 * 86400000))
+  return hafta >= 0 && hafta <= 45 ? hafta : null
 }

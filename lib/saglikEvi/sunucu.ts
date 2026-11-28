@@ -14,7 +14,7 @@ import { arsivsizIlaclar, arsivsizNotlar } from '@/lib/doktor/arsiv'
 import type { DozKaydi, DozPlani, EvOlcum, EvTercihler, EvUyari, GlukozBaglami, GunlukOlcum, IsaretliOlcum, OlcumTipi, UyariDuzeyi } from './tipler'
 import { isaretliMi, PAYLASIM_ONAY_SURUMU, VARSAYILAN_TERCIHLER } from './tipler'
 import { DOZ_SECIMLERI, dozSecimiEtkisi } from './dozKaydi'
-import { bransGunlukAyari, hedefProfili, type BransGunlukAyari } from './bransAyari'
+import { bransGunlukAyari, gebelikHaftasi, hedefProfili, type BransGunlukAyari } from './bransAyari'
 import { etkinEsikler, hekimAyarlariniTemizle, type HedefProfili, type HekimAyarlari } from './hedefler'
 import { olcumDogrula } from './olcumler'
 import { siklikCoz, gunSlotlari, ERTELE_DK } from './dozPlani'
@@ -73,11 +73,11 @@ async function kuralKapsami(sb: Sb, k: Kapsam, simdi: number): Promise<KuralKaps
     hekimBransi(sb, k.doktorId).catch(() => null),
     sb.from('ev_hedefler').select('ayarlar').eq('doctor_id', k.doktorId).eq('patient_id', k.patientId).maybeSingle(),
     sb.from('patients').select('dob_encrypted, notes_encrypted').eq('id', k.patientId).eq('doctor_id', k.doktorId).maybeSingle(),
-    sb.from('gebelikler').select('id').eq('patient_id', k.patientId).eq('doctor_id', k.doktorId).eq('durum', 'aktif').limit(1).maybeSingle(),
+    sb.from('gebelikler').select('id, sat, tdt').eq('patient_id', k.patientId).eq('doctor_id', k.doktorId).eq('durum', 'aktif').limit(1).maybeSingle(),
     notIcdSorgusu(sb, k.doktorId, k.patientId).then((r) => r, () => ({ data: [] })),
   ])
   const b = bransGunlukAyari(brans)
-  return { brans: b, hekimAyar: hedef.data?.ayarlar ? hekimAyarlariniTemizle(hedef.data.ayarlar) : null, profil: hedefProfili(b.anahtar, !!geb.data), yasAy: yasAy(hasta.data?.dob_encrypted, simdi), notesEncrypted: hasta.data?.notes_encrypted ?? null, notSatirlari: ((notlar as { data?: unknown }).data || []) as Array<Record<string, unknown>> }
+  return { brans: b, hekimAyar: hedef.data?.ayarlar ? hekimAyarlariniTemizle(hedef.data.ayarlar) : null, profil: hedefProfili(b.anahtar, !!geb.data, geb.data ? gebelikHaftasi(geb.data.sat, geb.data.tdt, simdi) : null), yasAy: yasAy(hasta.data?.dob_encrypted, simdi), notesEncrypted: hasta.data?.notes_encrypted ?? null, notSatirlari: ((notlar as { data?: unknown }).data || []) as Array<Record<string, unknown>> }
 }
 
 const AKTIF_ILAC_SECIMI = 'id, ilac_adi, doz, kullanim_sikli, aktif, baslangic_tarihi, bitis_tarihi'

@@ -176,6 +176,11 @@ describe('branş ayarı — 30 branş + 10 Özel Branşlar, sızıntı yok', () 
     assert.deepEqual(Object.entries(tum).filter(([, a]) => a.kartlar.includes('ldl')).map(([k]) => k).sort(), ['aile-hekimligi', 'dahiliye', 'endokrinoloji', 'kardiyoloji', 'longevity', 'nefroloji'])
     assert.equal(hedefProfili('kadin-hastaliklari-dogum', true), 'gebelik')
     assert.equal(hedefProfili('kadin-hastaliklari-dogum', false), 'genel')
+    // KD-GEBE-TA-130-80: from week 32 the SB DÖB 2026 130/80 line; unknown week stays on 140/90.
+    assert.equal(hedefProfili('kadin-hastaliklari-dogum', true, 31), 'gebelik')
+    assert.equal(hedefProfili('kadin-hastaliklari-dogum', true, 32), 'gebelik32')
+    assert.equal(hedefProfili('kadin-hastaliklari-dogum', true, null), 'gebelik')
+    assert.equal(hedefProfili('dahiliye', true, 34), 'genel')
     assert.equal(hedefProfili('dahiliye', true), 'genel')
   })
   it('the doctor can add / remove kinds per patient (older olcumler / kapali fields read as switches — HASTA-MODULLERI)', () => {

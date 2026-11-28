@@ -51,7 +51,7 @@ Phase 2 progress (2026-11-27):
   endokrin / diyetisyen templates; (3) HSGM-hosted copy of the SB TB Rehberi 2019 (same Turkish-connection blocker).
   Monthly MEVZUAT-TAKIP keeps re-checking editions.
 
-- **KD-GEBE-TA-130-80 — pregnancy home-BP thresholds vs SB DÖB 2026. Owner: Claude (build) after Kaan's go. Waits on: Kaan. Added 2026-11-28.**
+- **KD-GEBE-TA-130-80 — DONE 2026-11-28 (Kaan: "olsun").** Bugün profile 'gebelik32' from gestational week 32 (TDT − 280, else SAT): exactly 130/80 = dikkat, > 130/80 = hekime bildir, ≥ 160/110 acil; before week 32 / unknown week unchanged (140/90); doctor overrides still win. lib/saglikEvi/hedefler.ts, bransAyari.ts, sunucu.ts, hekimSunucu.ts, evVerisi.ts; test lib/saglikEvi/gebelikTansiyon.test.ts. Original note:
   SB *Doğum Öncesi Bakım Yönetim Rehberi* 2026 (pp. 6, 19, 24): from week 32 the pregnant woman measures BP weekly and sees
   a doctor when it is above 130/80; > 130/80 at a visit → 2 weeks of daily BP; ≥ 140/90 → KHDU referral; ≥ 160/110 → 112.
   Notya's Bugün pregnancy profile (`lib/saglikEvi/hedefler.ts` GEBELIK_KB) notifies the doctor only from 140/90 (attention
