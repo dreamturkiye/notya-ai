@@ -33,6 +33,7 @@ const IZLEM_AD: Record<IzlemDurumu['durum'], string> = { yapildi: 'muayene var',
 /** Tür başına hekimin seçebileceği sonuçlar. */
 const SONUC_SECENEK: Record<TaramaTur, Array<[TaramaSonuc, string]>> = {
   isitme: [['normal', 'Geçti'], ['ileri_degerlendirme', 'Geçemedi — ileri değerlendirme']],
+  kkkh: [['normal', 'Geçti (SpO₂ ≥ %95, fark ≤ %3)'], ['sevk', 'Kaldı — EKO / pediatrik kardiyoloji']],
   kirmizi_refle: [['normal', 'Normal'], ['sevk', 'Anormal — sevk']],
   gorme: [['normal', 'Normal'], ['sevk', 'Sevk']],
   rop: [['sevk', 'Yönlendirildi'], ['normal', 'Muayene normal']],

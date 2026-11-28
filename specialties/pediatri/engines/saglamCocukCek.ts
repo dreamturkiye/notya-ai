@@ -83,6 +83,7 @@ export const TARAMA_ANAHTARLARI: Record<KalemKod, { anahtarlar: string[]; kapsam
   // Risk faktörü gözden geçirmesi çoğunlukla perinatal öyküden yapılır; işitme durumu (tarama / odyoloji) dosyada
   // belgelendiyse karşılanmış sayılır.
   isitme_risk: { anahtarlar: ['isitme risk', 'risk faktor', 'isitme kaybi', 'isitme tarama', 'isitme testi', 'odyolo', 'abr', 'oae'], kapsam: 'dosya', grup: 'anamnez' },
+  kkkh: { anahtarlar: ['kkkh', 'kdkh', 'nabiz oksimetre', 'pulse oksimetre', 'pulseoksimetre', 'kritik dogustan kalp', 'kritik dogumsal kalp'], kapsam: 'dosya', grup: 'anamnez' },
   kirmizi_refle: { anahtarlar: ['kirmizi refle', 'red refle', 'fundus refle'], kapsam: 'vizit', grup: 'fizik' },
   gorme: { anahtarlar: ['gorme', 'lea sembol', 'snellen'], kapsam: 'vizit', grup: 'fizik' },
   rop: { anahtarlar: ['rop', 'prematur retinopati', 'retinopati'], kapsam: 'dosya', grup: 'fizik' },

@@ -66,6 +66,22 @@ Phase 2 progress (2026-11-27):
   verified from a source" — DÖB 2026 Tablo 4 (p. 9) gives the early-screening criteria. Doctor-facing only, no template
   impact.
 
+- **BIRINCI-BASAMAK-2026 — portal templates and pediatri panel re-checked against the HSGM *Birinci Basamağa Yönelik Tanı ve
+  Tedavi Rehberleri 2026* (Yayın No 1395, ISBN 978-625-93191-2-4) and *Kritik Doğuştan Kalp Hastalıkları Tarama Programı
+  Rehberi* (26.11.2026). Owner: Claude. Added 2026-11-28.** Shipped: registry entries `sb-birinci-basamak-tani-tedavi-2026`,
+  `hsgm-kkkh-tarama-2026`; template corrections (ped-hasta-gun, ped-yenidogan, kar-antikoag, dah-/end-hipo, end-tiroid 4 h,
+  nor-bas-agrisi, gog-semptom, ftr-agri); pediatri Gelişim taraması KKKH item + migration 217 (applied to TR prod
+  2026-11-28). Details: docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md § SB Birinci Basamak 2026 + KKKH 2026. Still open —
+  (1) **KD chapters of the Birinci Basamak guide** (1.8 genital semptomlar, 2.5.3–2.5.8 PMS, dismenore, menopoz, AUK,
+  gebelik yakınmaları, obstetrik aciller; kd-adet still on FIGO) and adding `kadin-hastaliklari-dogum` to the registry entry's
+  branşlar: left to the KD source session that was editing KD files concurrently. Waits on: Claude (KD session).
+  (2) Asthma control criterion "haftada ikiden fazla rahatlatıcı" (p. 522) needs a 7-day roll-up in the diary engine (the
+  per-entry flag stays ≥ 4/day). Waits on: Claude. (3) KD taburcu checklist "Pulse oksimetre (KKH taraması)"
+  (`specialties/kadin-dogum/engines/dogum-spine.ts`, TaburcuPaketi) carries no timing / thresholds — align with the KKKH
+  guide p. 13–16 in the KD session. Waits on: Claude (KD session). (4) Other chapters not yet compared with any template:
+  hipertansiyon (BP rules live on Bugün, not in a package), obezite, KBH patient wording (guide gives none), tütün timeline
+  (guide has no week-by-week timeline — WHO stays). Waits on: Claude, next source pass.
+
 ## TELESAGLIK-BEKLEMEDE — telehealth ON HOLD (Kaan, 2026-11-25: "Put the telehealth on hold for now"). Owner: Kaan. Waits on: Kaan.
 
 Nothing is being built. Where the research stopped: the choice is in-app video vs a link-to-Zoom/Meet bridge. Türkiye: remote care needs a facility permit under the Uzaktan Sağlık Hizmetlerinin Sunumu Hakkında Yönetmelik plus USBS registration via SBSGM KTS — likely requires a Turkish legal entity (Notya is a US LLC). Market: DoktorTakvimi VIP bundles AI notes + video + Sağlık.net; Doktorsitesi.com completed USBS + MBYS certification in 2023. Next step if Kaan resumes it: check the SBSGM registered-systems list through Kaan's Chrome, then decide in-app vs bridge.

@@ -21,15 +21,19 @@ export const NOROLOJI_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'ani', etiket: 'Hayatımın en şiddetli, aniden başlayan baş ağrısı', tur: 'evet' },
         { id: 'noro', etiket: 'Konuşma bozukluğu, yüzde kayma ya da kol / bacakta güçsüzlük', tur: 'evet' },
         { id: 'ates', etiket: 'Baş ağrısıyla birlikte ateş ve ense sertliği', tur: 'evet' },
+        { id: 'degisti', etiket: 'Yeni başlayan, her zamankinden farklı ya da eforla başlayan baş ağrısı', tur: 'evet' },
       ],
       bayraklar: [
         { id: 'ani', kosullar: [{ alan: 'ani', evet: true }], duzey: 'acil', hasta: `Aniden başlayan çok şiddetli baş ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Baş ağrısı günlüğü: thunderclap baş ağrısı (SAK?).' },
         { id: 'noro', kosullar: [{ alan: 'noro', evet: true }], duzey: 'acil', hasta: `Bu belirtiler inme olabilir; saati not edin ve hemen ${ACIL_112}`, hekim: 'Baş ağrısı günlüğü: fokal nörolojik bulgu.' },
         { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'acil', hasta: `Ateş ve ense sertliğiyle baş ağrısı acildir: ${ACIL_112}`, hekim: 'Baş ağrısı günlüğü: ateş + ense sertliği (menenjit?).' },
+        // SB Birinci Basamak 2026 (Yayın No 1395) 1.2 Baş Ağrısı / Erişkin, s. 18 — alarm bulguları (yeni başlayan / karakteri
+        // değişen, fiziksel aktiviteyle tetiklenen, 50 yaş sonrası başlangıç).
+        { id: 'degisti', kosullar: [{ alan: 'degisti', evet: true }], duzey: 'hekime_bildir', hasta: 'Baş ağrınızdaki bu değişikliği hekiminize ilettik; değerlendirilmesi gerekir. Ağrı aniden çok şiddetli başladıysa ya da konuşma, görme veya güç kaybı eşlik ediyorsa 112’yi arayın.', hekim: 'Baş ağrısı günlüğü: yeni başlayan / karakteri değişen / eforla tetiklenen baş ağrısı (alarm bulgusu).' },
       ],
       not: 'Ayda on günden fazla ağrı kesici kullanmak baş ağrısını artırabilir; bunu hekiminizle konuşun.',
     },
-    kaynaklar: ['TND-MIGREN', 'ICHD-3'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TND-MIGREN', 'ICHD-3'],
   },
   {
     kod: 'nor-nobet', brans: 'noroloji', tur: 'gunluk',
@@ -52,7 +56,7 @@ export const NOROLOJI_PAKETI: readonly PaketModulTanimi[] = [
       ],
       not: 'Nöbet geçiren kişiyi yan yatırın, başını koruyun, ağzına bir şey koymayın ve süreyi tutun.',
     },
-    kaynaklar: ['TND-EPILEPSI-2021', 'ILAE'],
+    kaynaklar: ['TND-EPILEPSI-2021', 'SB-BIRINCI-BASAMAK-2026', 'ILAE'],
   },
   {
     kod: 'nor-inme', brans: 'noroloji', tur: 'liste', durum: { tani: /inme|serebrovask|felç|fel[cç]|iskemik atak|tia\b/i, icd: /^(I6[3-4]|G45)/ }, baslik: 'İnme belirtilerini tanıyorum',

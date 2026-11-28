@@ -86,7 +86,8 @@ describe('BRANS-PAKETI Phase 2 — pediatri (veli experience, age windows)', () 
     const ic = paketModulu('ped-hasta-gun')!.varsayilan
     for (const a of ['halsiz', 'nefes', 'dokuntu', 'nobet']) { const b = kayitDegerlendir(ic, { [a]: true })[0]; assert.equal(b.duzey, 'acil', a); assert.match(b.bayrak.hasta, /112/) }
     assert.equal(kayitDegerlendir(ic, { sivi: true, idrar: true })[0].duzey, 'hekime_bildir')
-    assert.equal(kayitDegerlendir(ic, { sivi: true }).length, 0)
+    // SB Birinci Basamak 2026 s. 7: "sıvı alımının yetersiz olması" alone is a referral criterion.
+    assert.equal(kayitDegerlendir(ic, { sivi: true })[0].duzey, 'hekime_bildir')
     assert.equal(kayitDegerlendir(paketModulu('ped-yenidogan')!.varsayilan, { ates: true })[0].duzey, 'acil')
   })
   it('every pediatri module is veli-only (yas: cocuk)', () => {

@@ -123,14 +123,15 @@ export const FIZIK_TEDAVI_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'egzersiz', etiket: 'Ev programımı yaptım', tur: 'evet' },
         { id: 'uyku', etiket: 'Ağrı yüzünden uykum bölündü', tur: 'evet' },
         { id: 'kacirma', etiket: 'İdrar ya da dışkı kaçırma, kasıklarda uyuşma ya da bacaklarda hızla artan güçsüzlük', tur: 'evet' },
-        { id: 'gece', etiket: 'Dinlenince geçmeyen gece ağrısı, ateş ya da istemsiz kilo kaybı', tur: 'evet' },
+        { id: 'gece', etiket: 'Dinlenince geçmeyen gece ağrısı, ateş, istemsiz kilo kaybı ya da düşme / darbe sonrası başlayan ağrı', tur: 'evet' },
       ],
       bayraklar: [
         { id: 'kacirma', kosullar: [{ alan: 'kacirma', evet: true }], duzey: 'acil', hasta: `Bu belirtiler sinir sıkışmasının acil bulgusu olabilir: ${ACIL_112}`, hekim: 'FTR günlüğü: sfinkter kaybı / eyer anestezisi / ilerleyici güçsüzlük (kauda ekina?).' },
-        { id: 'gece', kosullar: [{ alan: 'gece', evet: true }], duzey: 'hekime_bildir', hasta: 'Bu belirtileri hekiminize ilettik; değerlendirilmesi gerekir.', hekim: 'FTR günlüğü: kırmızı bayrak (gece ağrısı / ateş / kilo kaybı).' },
+        // SB Birinci Basamak 2026 (Yayın No 1395) 1.15, s. 168 — kırmızı bayraklar (malignite, fraktür, enfeksiyon …).
+        { id: 'gece', kosullar: [{ alan: 'gece', evet: true }], duzey: 'hekime_bildir', hasta: 'Bu belirtileri hekiminize ilettik; değerlendirilmesi gerekir.', hekim: 'FTR günlüğü: kırmızı bayrak (gece ağrısı / ateş / kilo kaybı / travma sonrası — kırık?).' },
       ],
     },
-    kaynaklar: ['TFTR', 'NICE-NG59'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TFTR', 'NICE-NG59'],
   },
 ]
 

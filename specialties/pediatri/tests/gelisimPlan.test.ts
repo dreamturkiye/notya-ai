@@ -80,3 +80,68 @@ describe('gelişim paneli — SB İzlem Protokolü 2018', () => {
     assert.match(vizitOzetMetni(vizitPlani({ dogumIso: '2026-08-29', bugunIso: '2026-09-18' })), /15\. gün/)
   })
 })
+
+describe('KKKH — HSGM Kritik Doğuştan Kalp Hastalıkları Tarama Programı Rehberi (26.11.2026)', () => {
+  const plan = (bugunIso: string, taramalar?: Parameters<typeof vizitPlani>[0]['taramalar']) => vizitPlani({ dogumIso: '2026-11-20', bugunIso, taramalar })
+
+  it('0–2. gün: bu vizitte; pencere 24–48. saat, algoritma (s. 16) hekime yazılı, kaynak rehber', () => {
+    const k = kalem(plan('2026-11-21'), 'kkkh')!
+    assert.equal(k.durum, 'simdi')
+    assert.equal(k.pencere, '24–48. saat (taburculuk öncesi mutlaka)')
+    assert.match(k.ne, /SpO₂ ≥ %95 ve fark ≤ %3 → geçti/)
+    assert.match(k.ne, /%90–94 ya da fark > %3 → 1 saat içinde tekrar/)
+    assert.match(k.ne, /< %90 → kaldı/)
+    assert.match(k.ne, /≤ 2 saatte hekim muayenesi, EKO/)
+    assert.match(k.kaynak, /Kritik Doğuştan Kalp Hastalıkları Tarama Programı Rehberi \(26\.11\.2026\)/)
+    assert.equal(k.arac, 'isaret')
+    assert.equal(k.dogrulandi, true)
+  })
+
+  it('3–7. gün kayıt yok → gecikti: aileden / e-Nabız teyidi, en geç 7 gün içinde doğum kuruluşuna yönlendirme (s. 14)', () => {
+    for (const gun of ['2026-11-23', '2026-11-27']) {
+      const k = kalem(plan(gun), 'kkkh')!
+      assert.equal(k.durum, 'gecikti', gun)
+      assert.match(k.ne, /aileden \/ e-Nabız'dan teyit/)
+      assert.match(k.ne, /en geç 7 gün içinde doğumun gerçekleştiği kuruluşa/)
+    }
+  })
+
+  it('7. günden sonra kayıt yok → bilgi (tarama değil belirti esas, s. 13); 1 yaştan sonra kalem yok', () => {
+    const k = kalem(plan('2026-12-20'), 'kkkh')!
+    assert.equal(k.durum, 'surekli')
+    assert.match(k.ne, /7\. günden sonra tarama değil belirti ve bulgular esas/)
+    assert.match(k.ne, /siyanoz, beslenme güçlüğü, solunum sıkıntısı/)
+    assert.equal(kalem(vizitPlani({ dogumIso: '2025-10-01', bugunIso: '2026-11-28' }), 'kkkh'), undefined)
+  })
+
+  it('geçti → tamam; kaldı → dikkat (pediatrik kardiyoloji ≤ 6 saat semptomatik / ≤ 72 saat stabil); bebek kartı kaydı sayılır', () => {
+    const gecti = kalem(plan('2026-12-20', [{ tur: 'kkkh', tarih: '2026-11-21', sonuc: 'normal', kaynak: 'bebek_karti' }]), 'kkkh')!
+    assert.equal(gecti.durum, 'tamam')
+    assert.equal(gecti.son?.sonuc, 'geçti')
+    const kaldi = kalem(plan('2026-11-22', [{ tur: 'kkkh', tarih: '2026-11-21', sonuc: 'sevk' }]), 'kkkh')!
+    assert.equal(kaldi.durum, 'dikkat')
+    assert.equal(kaldi.son?.sonuc, 'kaldı')
+    assert.match(kaldi.ne, /≤ 6 saat/)
+    assert.match(kaldi.ne, /≤ 72 saat/)
+  })
+
+  it('not satırı', () => {
+    assert.equal(taramaNotSatiri('kkkh', 'normal', '2026-11-21'), 'Kritik doğuştan kalp hastalığı taraması (nabız oksimetresi): normal (21.11.2026).')
+    assert.equal(taramaNotSatiri('kkkh', 'sevk', '2026-11-21'), 'Kritik doğuştan kalp hastalığı taraması (nabız oksimetresi): sevk edildi (21.11.2026).')
+  })
+})
+
+describe('KKKH — sağlam çocuk çek listesi anahtarları', () => {
+  it('KKKH kalemi Türkçe klinik metinle bulunur; dosya kapsamı (taburculuk taraması)', async () => {
+    const { TARAMA_ANAHTARLARI } = await import('../engines/saglamCocukCek')
+    const { cekAnahtarVar } = await import('@/lib/doktor/muayeneCekListesi')
+    const { trAramaNormalize } = await import('@/lib/utils/turkceArama')
+    const t = TARAMA_ANAHTARLARI.kkkh
+    assert.equal(t.kapsam, 'dosya')
+    const bulur = (m: string) => t.anahtarlar.some((a) => cekAnahtarVar(trAramaNormalize(m), a))
+    assert.ok(bulur('Nabız oksimetresi taraması: sağ el %98, ayak %97 — geçti'))
+    assert.ok(bulur('Pulse oksimetre ile KKKH taraması normal'))
+    assert.ok(bulur('Kritik doğuştan kalp hastalığı taraması (nabız oksimetresi): normal (21.11.2026).'))
+    assert.ok(!bulur('Genel durum iyi, sarılık yok'))
+  })
+})

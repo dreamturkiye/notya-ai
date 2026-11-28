@@ -192,7 +192,7 @@ function gelisim(olaylar: DosyaOlayi[], hasta: DosyaHastasi): Degerlendirme {
   const tarama = (a: string) => olaylar.filter((o) => o.kaynak === 'olcum' && o.tur === 'tarama' && o.anahtar === a)
   const mchat: MchatKaydi[] = tarama('mchat').map((o) => ({ tarih: o.tarih, risk: /yuksek|yüksek/.test(o.metin) ? 'yuksek' : /orta/.test(o.metin) ? 'orta' : 'dusuk' }))
   const gidr = tarama('gidr').map((o) => ({ tarih: o.tarih, sevk: /sevk önerildi/.test(o.metin) }))
-  const TUR: TaramaTur[] = ['isitme', 'kirmizi_refle', 'gorme', 'rop', 'otizm', 'dvit', 'demir', 'hb']
+  const TUR: TaramaTur[] = ['isitme', 'kkkh', 'kirmizi_refle', 'gorme', 'rop', 'otizm', 'dvit', 'demir', 'hb']
   const taramalar: TaramaKaydi[] = olaylar.filter((o) => o.kaynak === 'olcum' && o.tur === 'tarama' && TUR.includes(o.anahtar as TaramaTur))
     .map((o) => ({ tur: o.anahtar as TaramaTur, tarih: o.tarih, sonuc: (/normal/.test(o.metin) ? 'normal' : /sevk/.test(o.metin) ? 'sevk' : /ileri/.test(o.metin) ? 'ileri_degerlendirme' : 'yapildi') as TaramaSonuc }))
   const seanslar = olaylar.filter((o) => o.kaynak === 'not' && o.tur === 'vizit').map((o) => o.tarih)

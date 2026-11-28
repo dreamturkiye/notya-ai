@@ -45,7 +45,9 @@ const HIPO_ALANLAR: PaketAlan[] = [
   { id: 'bilinc', etiket: 'Bilinç bulanıklığı, konuşma bozukluğu ya da nöbet (yakınınız işaretleyebilir)', tur: 'evet' },
 ]
 const HIPO_BAYRAKLAR: PaketBayrak[] = [
-  { id: 'bilinc', kosullar: [{ alan: 'bilinc', evet: true }], duzey: 'acil', hasta: 'Bilinci bulanık bir kişiye ağızdan bir şey vermeyin; yan yatırın ve hemen 112’yi arayın.', hekim: 'Hipoglisemi günlüğü: bilinç bulanıklığı / nöbet (ağır hipoglisemi).' },
+  // SB Birinci Basamak 2026 (Yayın No 1395) s. 345, 347–348: ciddi hipoglisemi başkasının yardımını gerektirir; evde hazır
+  // glukagon ve birlikte yaşayanlara glukagon eğitimi. Doz yazılmaz.
+  { id: 'bilinc', kosullar: [{ alan: 'bilinc', evet: true }], duzey: 'acil', hasta: 'Bilinci bulanık bir kişiye ağızdan bir şey vermeyin; yan yatırın ve hemen 112’yi arayın. Evde glukagon varsa yakınınız hekiminizin öğrettiği şekilde uygulasın.', hekim: 'Hipoglisemi günlüğü: bilinç bulanıklığı / nöbet (ağır hipoglisemi).' },
   { id: 'belirti', kosullar: [{ alan: 'belirti', evet: true }], duzey: 'hekime_bildir', hasta: 'Şekerinizi ölçüp Bugün sayfasına girin. Düşükse hekiminizin öğrettiği şekilde hızlı şeker alın ve 15 dakika sonra yeniden ölçün. Hekiminize ilettik.', hekim: 'Hipoglisemi günlüğü: otonom hipoglisemi belirtileri.' },
   { id: 'gece', kosullar: [{ alan: 'gece', evet: true }], duzey: 'hekime_bildir', hasta: 'Gece şeker düşmesi olabilir. Hekiminize ilettik; ilaç saatleriniz gözden geçirilebilir.', hekim: 'Hipoglisemi günlüğü: gece hipoglisemisi şüphesi.' },
 ]
@@ -81,27 +83,32 @@ export const KARDIYOLOJI_PAKETI: readonly PaketModulTanimi[] = [
     varsayilan: {
       alanlar: [
         { id: 'aldim', etiket: 'Kan sulandırıcımı bugün aldım', tur: 'evet' },
-        { id: 'morluk', etiket: 'Nedensiz morluklar', tur: 'evet' },
+        { id: 'morluk', etiket: 'Nedensiz ya da küçük bir darbeyle oluşan morluklar, deride küçük kırmızı-mor noktalar', tur: 'evet' },
         { id: 'dis', etiket: 'On dakikada durmayan diş eti ya da burun kanaması', tur: 'evet' },
         { id: 'idrar', etiket: 'İdrarda kan ya da kırmızı-kahverengi idrar', tur: 'evet' },
         { id: 'diski', etiket: 'Siyah, katran gibi dışkı ya da dışkıda kan', tur: 'evet' },
         { id: 'kusma', etiket: 'Kanlı ya da kahve telvesi gibi kusma', tur: 'evet' },
         { id: 'basagri', etiket: 'Ani, şiddetli baş ağrısı', tur: 'evet' },
         { id: 'dusme', etiket: 'Düştüm ya da başımı çarptım', tur: 'evet' },
+        { id: 'balgam', etiket: 'Kanlı balgam ya da öksürükle kan gelmesi', tur: 'evet' },
+        { id: 'vajinal', etiket: 'Adet dışı ya da her zamankinden çok fazla vajinal kanama (kadınlarda)', tur: 'evet' },
         { id: 'inr', etiket: 'INR (ölçtüyseniz)', tur: 'sayi', min: 0.5, max: 10 },
       ],
       bayraklar: [
         { id: 'diski', kosullar: [{ alan: 'diski', evet: true }], duzey: 'acil', hasta: `Siyah dışkı ya da dışkıda kan iç kanama belirtisi olabilir: ${ACIL_112}`, hekim: 'Antikoagülan günlüğü: melena / hematokezya.' },
         { id: 'kusma', kosullar: [{ alan: 'kusma', evet: true }], duzey: 'acil', hasta: `Kanlı kusma acildir: hemen ${ACIL_112}`, hekim: 'Antikoagülan günlüğü: hematemez.' },
         { id: 'basagri', kosullar: [{ alan: 'basagri', evet: true }], duzey: 'acil', hasta: `Kan sulandırıcı kullanırken ani şiddetli baş ağrısı acildir: ${ACIL_112}`, hekim: 'Antikoagülan günlüğü: ani şiddetli baş ağrısı (intrakraniyal kanama?).' },
-        { id: 'dusme', kosullar: [{ alan: 'dusme', evet: true }], duzey: 'acil', hasta: `Kan sulandırıcı kullanırken başınızı çarptıysanız şikâyetiniz olmasa da bugün acil servise başvurun; kusma, uyku hali ya da baş ağrısı varsa ${ACIL_112}`, hekim: 'Antikoagülan günlüğü: düşme / kafa travması.' },
+        { id: 'dusme', kosullar: [{ alan: 'dusme', evet: true }], duzey: 'acil', hasta: `Kan sulandırıcı kullanırken başınızı çarptıysanız şikâyetiniz olmasa da bugün acil servise başvurun; kusma, uyku hali ya da baş ağrısı varsa ${ACIL_112} Başvurduğunuz hekime kan sulandırıcı kullandığınızı mutlaka söyleyin.`, hekim: 'Antikoagülan günlüğü: düşme / kafa travması.' },
+        // SB Birinci Basamak 2026 (Yayın No 1395) 2.2.2, s. 444: hastanın sağlık tesisine başvurması gereken kanama belirtileri.
+        { id: 'balgam', kosullar: [{ alan: 'balgam', evet: true }], duzey: 'hekime_bildir', hasta: 'Kanlı balgamı hekiminize ilettik; bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun. Bol kan geliyorsa ya da nefesiniz daralıyorsa 112’yi arayın.', hekim: 'Antikoagülan günlüğü: hemoptizi.' },
+        { id: 'vajinal', kosullar: [{ alan: 'vajinal', evet: true }], duzey: 'hekime_bildir', hasta: 'Olağandışı kanamayı hekiminize ilettik; bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun. Kanama çok fazlaysa ya da baş dönmesi varsa acile gidin.', hekim: 'Antikoagülan günlüğü: anormal vajinal kanama.' },
         { id: 'dis', kosullar: [{ alan: 'dis', evet: true }], duzey: 'hekime_bildir', hasta: 'Uzun süren kanamayı hekiminize ilettik. Kanama durmuyorsa acile başvurun.', hekim: 'Antikoagülan günlüğü: uzamış mukozal kanama.' },
         { id: 'idrar', kosullar: [{ alan: 'idrar', evet: true }], duzey: 'hekime_bildir', hasta: 'İdrardaki kanı hekiminize ilettik; bugün değerlendirilmesi önerilir.', hekim: 'Antikoagülan günlüğü: hematüri.' },
-        { id: 'morluk', kosullar: [{ alan: 'morluk', evet: true }], duzey: 'dikkat', hasta: 'Nedensiz morlukları bir sonraki kontrolde hekiminize gösterin; çoğalırsa yazın.', hekim: 'Antikoagülan günlüğü: nedensiz ekimoz.' },
+        { id: 'morluk', kosullar: [{ alan: 'morluk', evet: true }], duzey: 'hekime_bildir', hasta: 'Morlukları ya da deriniz üzerindeki noktaları hekiminize ilettik; değerlendirilmesi için hekiminize başvurun. Fotoğrafını çekip mesajla gönderebilirsiniz.', hekim: 'Antikoagülan günlüğü: nedensiz / hafif travmayla ekimoz, peteşi-purpura.' },
       ],
       not: 'İlacınızı kendiniz kesmeyin. Yeni bir ilaç, bitkisel ürün ya da diş işlemi öncesi hekiminize kan sulandırıcı kullandığınızı söyleyin.',
     },
-    kaynaklar: ['EHRA-NOAC-2021', 'TKD-ESC'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'EHRA-NOAC-2021', 'TKD-ESC'],
   },
   {
     kod: 'kar-gogus-plani', brans: 'kardiyoloji', tur: 'liste', durum: { tani: /koroner|miyokard|enfarkt|anjina|stent|bypass/i, icd: /^I2[0-5]/ }, baslik: 'Göğüs ağrısı eylem planım',
@@ -140,7 +147,7 @@ export const DAHILIYE_PAKETI: readonly PaketModulTanimi[] = [
     kod: 'dah-hipo', brans: 'dahiliye', tur: 'gunluk', durum: { ilac: HIPO_ILAC }, baslik: 'Şeker düşmesi belirti günlüğüm',
     aciklama: 'İnsülin ya da bazı şeker ilaçlarıyla şeker düşebilir. Belirtileri kaydedin; ne yapacağınızı hemen gösterir.',
     varsayilan: { alanlar: HIPO_ALANLAR, bayraklar: HIPO_BAYRAKLAR, not: 'Şeker ölçümünüzü Bugün sayfasından girin; değerleriniz orada izlenir.' },
-    kaynaklar: ['TEMD-DM', 'ADA-SOC'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TEMD-DM', 'ADA-SOC'],
   },
   {
     kod: 'dah-ayak', brans: 'dahiliye', tur: 'program', durum: DIYABET, baslik: 'Günlük ayak bakımım',
@@ -179,16 +186,16 @@ export const ENDOKRINOLOJI_PAKETI: readonly PaketModulTanimi[] = [
     durum: { ilac: ILAC_DESENLERI.levotiroksin },
     varsayilan: {
       alanlar: [{ id: 'saat', etiket: 'Bugün ilacımı aldığım saat', tur: 'saat' }],
-      not: 'Onaylı ürün bilgisine göre: aç karnına, kahvaltıdan en az yarım saat önce; kalsiyum ve demirle en az iki saat ara. Doz ve ilaç değişikliği hekiminizindir.',
+      not: 'Aç karnına, bir miktar suyla, kahvaltıdan en az yarım saat önce; kalsiyum ve demirle en az dört saat ara. Doz ve ilaç değişikliği hekiminizindir.',
     },
-    kaynaklar: ['TITCK-KUB-LT4', 'TEMD-TIROID-2025'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TEMD-TIROID-2025', 'TITCK-KUB-LT4'],
     ayarlar: [{ id: 'ilacSaati', etiket: 'Hastanın her gün ilacı aldığı saat (SS:DD)', tur: 'saat' }],
   },
   {
     kod: 'end-hipo', brans: 'endokrinoloji', tur: 'gunluk', durum: { ilac: HIPO_ILAC }, baslik: 'Şeker düşmesi belirti günlüğüm',
     aciklama: 'İnsülin ya da bazı şeker ilaçlarıyla şeker düşebilir. Belirtileri kaydedin; ne yapacağınızı hemen gösterir.',
     varsayilan: { alanlar: HIPO_ALANLAR, bayraklar: HIPO_BAYRAKLAR, not: 'Şeker ölçümünüzü Bugün sayfasından girin; değerleriniz orada izlenir.' },
-    kaynaklar: ['TEMD-DM', 'ADA-SOC'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TEMD-DM', 'ADA-SOC'],
   },
   {
     kod: 'end-insulin', brans: 'endokrinoloji', tur: 'liste', isaretlenir: true, durum: { ilac: /ins[uü]lin|lantus|levemir|tresiba|toujeo|abasaglar|novorapid|humalog|apidra|fiasp|lyumjev|humulin|mixtard|novomix|ryzodeg/i },
@@ -351,7 +358,7 @@ export const GASTROENTEROLOJI_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'kilo', kosullar: [{ alan: 'kilo', evet: true }], duzey: 'hekime_bildir', hasta: 'İstemsiz kilo kaybını hekiminize ilettik.', hekim: 'Sindirim günlüğü: istemsiz kilo kaybı (alarm bulgusu).' },
       ],
     },
-    kaynaklar: ['ROMA-IV', 'TGD'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'ROMA-IV', 'TGD'],
   },
   {
     kod: 'gas-kolonoskopi', brans: 'gastroenteroloji', tur: 'zaman', baslangicGerekli: true, baslangicEtiketi: 'İşlem günü', baslik: 'Kolonoskopi hazırlığım',
@@ -536,9 +543,11 @@ export const GOGUS_HASTALIKLARI_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'kirmizi', kosullar: [{ alan: 'kirmizi', evet: true }], duzey: 'acil', hasta: `Bu ağır bir atak belirtisidir: eylem planınızdaki rahatlatıcı ilacı kullanın ve hemen ${ACIL_112}`, hekim: 'Nefes günlüğü: ağır atak bulguları (konuşamama / siyanoz).' },
         { id: 'rahatlatici', kosullar: [{ alan: 'rahatlatici', enAz: 4 }], duzey: 'hekime_bildir', hasta: 'Rahatlatıcı ilaca ihtiyacınız arttı. Eylem planınızın sarı adımını uygulayın; hekiminize ilettik.', hekim: 'Nefes günlüğü: günde ≥ 4 kez rahatlatıcı kullanımı (kontrolsüz?).' },
         { id: 'alevlenme', kosullar: [{ alan: 'balgam', evet: true }, { alan: 'gece', evet: true }], duzey: 'hekime_bildir', hasta: 'Balgam değişikliği ve gece nefes darlığını hekiminize ilettik; bugün ulaşın.', hekim: 'Nefes günlüğü: balgam değişikliği + noktürnal semptom (alevlenme?).' },
+        // SB Birinci Basamak 2026 (Yayın No 1395) 2.3.7 Astım, s. 522: herhangi bir gece uyanma = kontrol ölçütü.
+        { id: 'gece', kosullar: [{ alan: 'gece', evet: true }], duzey: 'dikkat', hasta: 'Nefes yakınmasıyla gece uyanmak hastalığınızın tam kontrol altında olmadığını gösterebilir. Bir sonraki kontrolde hekiminize söyleyin; sıklaşırsa beklemeden yazın.', hekim: 'Nefes günlüğü: gece uyanma (astım kontrol ölçütü).' },
       ],
     },
-    kaynaklar: ['GINA', 'GOLD', 'TTD'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'GINA', 'GOLD', 'TTD'],
   },
   {
     kod: 'gog-inhaler', brans: 'gogus-hastaliklari', tur: 'liste', isaretlenir: true, durum: SOLUNUM, baslik: 'İnhaler tekniğim',

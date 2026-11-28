@@ -11,3 +11,4 @@ Every acknowledged change to an AKKS-watched file (core/akks/izleme.ts). The nig
 - 2026-11-28 · manifest dd5e1cd8cd0205b5 · base faac86c1 · BRANS-PAKETI source verification 2026-11-28 (ids kept: dernek-temd-tiroid, sb-kp-total-diz now confirmed entries)
 - 2026-11-28 · manifest 38ca5b3fbe7554ec · base 477c932a · KD SB 2026: registry sb-dobyr / sb-dogum-sonu-bakim confirmed (DÖB 2026 Yayın No 1402, DSB 2026 Yayın No 1407); KD system.md yasal_taban_sb + danger-sign line updated to the 2026 texts
 - 2026-11-28 · manifest 76f3211872824419 · base e2888de7 · KD AOB 2022: registry sb-riskli-gebelikler (2026, Yayın No 1414) and sb-acil-obstetrik-bakim (2022, Yayın No 1224) confirmed; KD system.md yasal_taban_sb line names the four SB editions
+- 2026-11-28 · manifest 99d6d6d0989a2ee0 · base da4d17b2 · BIRINCI-BASAMAK-2026: protocol registry gains SB Birinci Basamak 2026 (Yayın No 1395) + HSGM KKKH 2026; pediatri gelisimPlan KKKH item

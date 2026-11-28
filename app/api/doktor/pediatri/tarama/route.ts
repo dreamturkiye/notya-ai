@@ -1,7 +1,7 @@
 /**
  * PEDI-ARACLAR-02 — Araçlar › Gelişim taraması paneli API.
  * GET ?patientId= → hastanın panel kayıtları (pedi_taramalar), M-CHAT-R/F ve GİDR geçmişi, muayene tarihleri, KD taburcu
- *   bebek kartından işitme / kırmızı refleks ve doğum bilgisi. Hepsi doctor_id kapsamlı; hasta önce pediHasta ile doğrulanır.
+ *   bebek kartından işitme / nabız oksimetresi (KKKH) / kırmızı refleks ve doğum bilgisi. Hepsi doctor_id kapsamlı; hasta önce pediHasta ile doğrulanır.
  * POST { patientId, tur, sonuc, tarih?, not?, muayeneFormunaEkle? } → pedi_taramalar satırı; muayeneFormunaEkle yalnız hekim
  *   açıkça isterse ve M-CHAT / GİDR ile AYNI yoldan (lib/doktor/gununNotunaEkle) bugünkü nota tek satır ekler.
  */
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 const SONUCLAR: TaramaSonuc[] = ['yapildi', 'normal', 'ileri_degerlendirme', 'sevk']
 const gun = (v: unknown) => String(v || '').slice(0, 10)
 
-/** KD taburcu paketi bebek kartı: yenidogan_tarama.isitme / kirmizi_refleks (boolean ya da 'gec' | 'kaldi' | {sonuc}). */
+/** KD taburcu paketi bebek kartı: yenidogan_tarama.isitme / pulseox / kirmizi_refleks (boolean ya da 'gec' | 'kaldi' | {sonuc}). */
 function kartTaramasi(deger: unknown): TaramaSonuc | null {
   const v = deger && typeof deger === 'object' ? (deger as Record<string, unknown>).sonuc ?? (deger as Record<string, unknown>).durum : deger
   if (v === true || v === 'gec' || v === 'normal' || v === 'yapildi') return 'normal'
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
   const kart = kQ.data?.[0] as { yenidogan_tarama?: Record<string, unknown>; gebelik_haftasi?: number | null; kilo_gram?: number | null; dogum_zamani?: string | null; created_at?: string } | undefined
   if (kart?.yenidogan_tarama) {
     const tarih = gun(kart.dogum_zamani || kart.created_at) || h.dogumIso || bugunTr()
-    for (const [anahtar, tur] of [['isitme', 'isitme'], ['kirmizi_refleks', 'kirmizi_refle']] as const) {
+    for (const [anahtar, tur] of [['isitme', 'isitme'], ['pulseox', 'kkkh'], ['kirmizi_refleks', 'kirmizi_refle']] as const) {
       const s = kartTaramasi(kart.yenidogan_tarama[anahtar])
       if (s) taramalar.push({ tur, tarih, sonuc: s, kaynak: 'bebek_karti' })
     }

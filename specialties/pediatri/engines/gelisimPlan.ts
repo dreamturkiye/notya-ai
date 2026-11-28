@@ -4,7 +4,9 @@
  * Kaynak (birincil, okundu): T.C. SB Bebek, Çocuk, Ergen İzlem Protokolleri 2018 (genelge 2019/12) — izlem takvimi ve
  * pencereleri, kırmızı refle, görme taraması (yenidoğan, 36–48 ay, ilkokul 1. sınıf), GİDR (0–3 yaş; en az 6–9 ay,
  * 18. ay ve 24–36 ay), otizm değerlendirmesi (18 ay, 24 ay, 3 yaş), D vitamini ve demir profilaksisi; HSGM Yenidoğan
- * İşitme Taraması güncel test protokolü (tarama ABR: ≤ 72 saat, 7–15. gün, 15–30. gün; 30. günden sonra tarama yok).
+ * İşitme Taraması güncel test protokolü (tarama ABR: ≤ 72 saat, 7–15. gün, 15–30. gün; 30. günden sonra tarama yok);
+ * HSGM Kritik Doğuştan Kalp Hastalıkları Tarama Programı Rehberi (güncelleme 26.11.2026) — nabız oksimetresi taraması
+ * (24–48. saat, taburculuk öncesi mutlaka; s. 13), aile hekiminin en geç 7 gün içinde yönlendirmesi (s. 14), algoritma (s. 16).
  *
  * Bağlanan motorlar (kopya yok): GİDR maddeleri lib/clinical/gelisimTaramasi.ts (gidrBasamakBul), M-CHAT-R/F
  * lib/clinical/mchatR.ts (panel HastaMchat'i olduğu gibi takar). "Denver II" adı kullanılmaz (telifli; madde/norm yok —
@@ -42,8 +44,8 @@ export const IZLEM_PROTOKOLU: IzlemVizit[] = [
   ...Array.from({ length: 16 }, (_, i) => i + 6).map((y) => ({ id: `yas${y}`, etiket: `${y} yaş`, basGun: yasGunu(y), sonGun: yasGunu(y) + 89, dogrulandi: false })),
 ]
 
-export type TaramaTur = 'isitme' | 'kirmizi_refle' | 'gorme' | 'rop' | 'otizm' | 'dvit' | 'demir' | 'hb'
-export const TARAMA_TURLERI: TaramaTur[] = ['isitme', 'kirmizi_refle', 'gorme', 'rop', 'otizm', 'dvit', 'demir', 'hb']
+export type TaramaTur = 'isitme' | 'kkkh' | 'kirmizi_refle' | 'gorme' | 'rop' | 'otizm' | 'dvit' | 'demir' | 'hb'
+export const TARAMA_TURLERI: TaramaTur[] = ['isitme', 'kkkh', 'kirmizi_refle', 'gorme', 'rop', 'otizm', 'dvit', 'demir', 'hb']
 export type TaramaSonuc = 'yapildi' | 'normal' | 'ileri_degerlendirme' | 'sevk'
 export const SONUC_AD: Record<TaramaSonuc, string> = { yapildi: 'yapıldı', normal: 'normal', ileri_degerlendirme: 'ileri değerlendirme', sevk: 'sevk edildi' }
 
@@ -98,6 +100,9 @@ export interface VizitPlani {
 
 const KAYNAK_IZLEM = 'SB Bebek, Çocuk, Ergen İzlem Protokolleri 2018'
 const KAYNAK_ISITME = 'HSGM Yenidoğan İşitme Taraması test protokolü'
+const KAYNAK_KKKH = 'HSGM Kritik Doğuştan Kalp Hastalıkları Tarama Programı Rehberi (26.11.2026)'
+/** KDKH nabız oksimetresi algoritması (rehber s. 16) — panelde hekime tek satır. */
+export const KKKH_ALGORITMA = 'Sağ el (preduktal) + bir ayak (postduktal): ikisi de SpO₂ ≥ %95 ve fark ≤ %3 → geçti; %90–94 ya da fark > %3 → 1 saat içinde tekrar, yine aynıysa kaldı; < %90 → kaldı. Kaldı: hedef ≤ 2 saatte hekim muayenesi, EKO için sevk.'
 const pencereMetni = (bas: number, son: number) => (son < 60 ? `${bas}–${son}. gün` : son < 800 ? `${Math.round(bas / 30.4375)}–${Math.round(son / 30.4375)}. ay` : `${Math.round(bas / 30.4375)}–${Math.round(son / 30.4375)} ay`)
 
 function pencereliKalem(
@@ -169,6 +174,24 @@ export function vizitPlani(g: VizitGirdisi): VizitPlani {
       kaynak: KAYNAK_ISITME, dogrulandi: true, arac: 'isaret', son: s ? { tarih: s.tarih, sonuc: SONUC_AD[s.sonuc] } : null,
     })
   }
+  // ─── Kritik doğuştan kalp hastalığı (nabız oksimetresi) — HSGM KDKH Tarama Programı Rehberi 2026 ─────────────────
+  // Tüm yenidoğanlara; ideal 24–48. saat, taburculuk öncesi mutlaka (s. 13). Kayıtsız / tekrar gereken bebeği aile hekimi
+  // en geç 7 gün içinde doğumun olduğu kuruluşa yönlendirir (Ek-3, s. 14); 7. günden sonra tarama değil belirti ve bulgular
+  // esastır (s. 13). Aile, taramadan geçse bile siyanoz / beslenme güçlüğü / solunum sıkıntısında hemen başvurur (s. 26).
+  if (yasGun <= 365) {
+    const s = sonKayit('kkkh')
+    const kaldi = !!s && (s.sonuc === 'ileri_degerlendirme' || s.sonuc === 'sevk')
+    const durum: KalemDurum = s ? (kaldi ? 'dikkat' : 'tamam') : yasGun <= 2 ? 'simdi' : yasGun <= 7 ? 'gecikti' : 'surekli'
+    kalemler.push({
+      kod: 'kkkh', ad: 'Kritik doğuştan kalp hastalığı taraması (nabız oksimetresi)', durum, pencere: '24–48. saat (taburculuk öncesi mutlaka)',
+      ne: s ? (kaldi ? 'Taramadan kaldı — pediatrik kardiyoloji / EKO sonucunu izleyin (semptomatikse hedef ≤ 6 saat, stabilse ≤ 72 saat).' : 'Tarama kayıtlı.')
+        : yasGun <= 2 ? `Taburculuk öncesi yapılmalı. ${KKKH_ALGORITMA} Sonucu işaretleyin.`
+          : yasGun <= 7 ? 'Kayıtta KKKH taraması yok — sonucu aileden / e-Nabız\'dan teyit edip işaretleyin; yapılmadıysa ya da tekrar gerekiyorsa aileyi en geç 7 gün içinde doğumun gerçekleştiği kuruluşa yönlendirin (Aile Yönlendirme Formu, Ek-3).'
+            : 'Kayıtta KKKH taraması yok — sonucu aileden / e-Nabız\'dan teyit edip işaretleyin; 7. günden sonra tarama değil belirti ve bulgular esas (siyanoz, beslenme güçlüğü, solunum sıkıntısı → acil değerlendirme).',
+      kaynak: KAYNAK_KKKH, dogrulandi: true, arac: 'isaret', son: s ? { tarih: s.tarih, sonuc: kaldi ? 'kaldı' : s.sonuc === 'normal' ? 'geçti' : SONUC_AD[s.sonuc] } : null,
+    })
+  }
+
   // NOTYA-TARAMA-KAPSAM-01 (Kaan, 2026-09-24): İşitme risk faktörleri hatırlatıcısı kaldırıldı — tarama
   // listesinden çıkarılması istendi. Yenidoğan işitme taramasının kendisi (yukarıdaki blok) etkilenmedi.
 
@@ -282,7 +305,7 @@ export const KALEM_DURUM_AD: Record<KalemDurum, string> = {
 /** Nota eklenecek tek satır — hekim onayıyla gununNotunaEkle'ye gider. */
 export function taramaNotSatiri(tur: TaramaTur, sonuc: TaramaSonuc, tarihIso: string, ek?: string): string {
   const ad: Record<TaramaTur, string> = {
-    isitme: 'Yenidoğan işitme taraması', kirmizi_refle: 'Kırmızı refle', gorme: 'Görme taraması', rop: 'ROP muayenesi yönlendirmesi',
+    isitme: 'Yenidoğan işitme taraması', kkkh: 'Kritik doğuştan kalp hastalığı taraması (nabız oksimetresi)', kirmizi_refle: 'Kırmızı refle', gorme: 'Görme taraması', rop: 'ROP muayenesi yönlendirmesi',
     otizm: 'Otizm değerlendirmesi (SB izlem)', dvit: 'D vitamini profilaksisi', demir: 'Demir profilaksisi', hb: 'Hb/Htc (9. ay)',
   }
   const sonucMetni: Record<TaramaSonuc, string> = { yapildi: tur === 'dvit' || tur === 'demir' ? 'başlandı' : 'yapıldı', normal: 'normal', ileri_degerlendirme: 'ileri değerlendirme gerekli', sevk: 'sevk edildi' }
