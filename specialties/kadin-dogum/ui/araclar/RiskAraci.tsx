@@ -201,7 +201,7 @@ export default function RiskAraci() {
           </>
         ))}
       </div>
-      <div style={{ ...kucuk, marginTop: 4 }}>Kaynak sırası: SB DÖBYR 2026 / Riskli Gebelikler Yönetim Rehberi → ACOG (CO/PB; PB 205 SSVD) → SMFM 2021 kontrol listesi. Tanı ve endikasyon hekimindir.</div>
+      <div style={{ ...kucuk, marginTop: 4 }}>Kaynak sırası: SB DÖBYR 2026 / Riskli Gebelikler Yönetim Rehberi 2026 → ACOG (CO/PB; PB 205 SSVD) → SMFM 2021 kontrol listesi. Tanı ve endikasyon hekimindir.</div>
     </>
   );
 }

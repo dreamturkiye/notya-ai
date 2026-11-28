@@ -76,7 +76,7 @@ export function gdmKarti(input: { ogtt_positive: boolean; on_insulin?: boolean; 
 export function peKarti(input: Parameters<typeof evaluatePE>[0]): KararKart {
   const ev = evaluatePE(input)
   const zorunlu = ev.triage === 'emergency'
-    ? ['DÖBYR / Riskli Gebelikler: ağır özellikli PE — stabilize et, sevk']
+    ? ['DÖBYR / Acil Obstetrik Bakım: ağır özellikli PE — stabilize et, sevk']
     : ev.triage === 'urgent'
       ? ['DÖBYR: 140/90 veya proteinüri — tekrar ölç, tetkik, fetal izlem']
       : ['DÖBYR: her izlemde tansiyon (yasal asgari)']

@@ -59,6 +59,13 @@ Phase 2 progress (2026-11-27):
   (alert behaviour change → needs Kaan's go). Proposal: attention / notify at > 130/80 from week 32, keep ≥ 140/90 notify and
   ≥ 160/110 acil.
 
+- **KD-SB-2026-ARACLAR — KD Araçlar decision logic still on international lists where a 2026 SB table now exists. Owner: Claude. Waits on: Claude (next KD job). Added 2026-11-28.**
+  (a) Preeklampsi profilaksisi tool (`specialties/kadin-dogum/engines/araclar.ts`) ticks ACOG / USPSTF risk factors; SB DÖB
+  2026 Tablo 2 (p. 7) defines its own majör / minör list (≥ 1 majör or ≥ 2 minör → aspirin from week 12). The SB column now
+  states the SB criterion; the ticking logic should offer the SB list as the first column. (b) GDM_RISK still says "not
+  verified from a source" — DÖB 2026 Tablo 4 (p. 9) gives the early-screening criteria. Doctor-facing only, no template
+  impact.
+
 ## TELESAGLIK-BEKLEMEDE — telehealth ON HOLD (Kaan, 2026-11-25: "Put the telehealth on hold for now"). Owner: Kaan. Waits on: Kaan.
 
 Nothing is being built. Where the research stopped: the choice is in-app video vs a link-to-Zoom/Meet bridge. Türkiye: remote care needs a facility permit under the Uzaktan Sağlık Hizmetlerinin Sunumu Hakkında Yönetmelik plus USBS registration via SBSGM KTS — likely requires a Turkish legal entity (Notya is a US LLC). Market: DoktorTakvimi VIP bundles AI notes + video + Sağlık.net; Doktorsitesi.com completed USBS + MBYS certification in 2023. Next step if Kaan resumes it: check the SBSGM registered-systems list through Kaan's Chrome, then decide in-app vs bridge.

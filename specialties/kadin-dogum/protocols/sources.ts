@@ -65,10 +65,10 @@ export const PROTOCOL_SOURCES: ProtocolSource[] = [
   },
   {
     id: 'riskli-gebelikler',
-    title: 'Riskli Gebelikler Yönetim Rehberi',
-    year: 2014,
+    title: 'T.C. Sağlık Bakanlığı Riskli Gebelikler Yönetim Rehberi 2026 HSGM Kadın ve Üreme Sağlığı DB Yayın No. 1414',
+    year: 2026,
     role: 'yasal_taban_sb',
-    when_to_cite: 'yüksek risk sınıflaması, sevk',
+    when_to_cite: 'gebelikte VTE, kalp hastalığı, diyabet / GDM, epilepsi, astım, SLE, tiroid, yardımcı üreme — sevk ve izlem (preeklampsi / acil: Acil Obstetrik Bakım Yönetim Rehberi 2022, Yayın No. 1224)',
   },
   {
     id: 'williams-26',

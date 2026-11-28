@@ -463,7 +463,7 @@ export function aspirinProfilaksisi(g: { secili: readonly string[]; edd: string 
     karar, kararMetni, yuksek, orta, pencere, pencereMetni, baslangic, idealSon, son,
     cift: {
       baslik: 'Preeklampsi profilaksisi',
-      sb: 'SB Riskli Gebelikler Yönetim Rehberi / DÖBYR: her izlemde TA ölçümü. Doğrulanmış bir Türk rehberi aspirin eşiği bu araçta yer almıyor — öneri, hekim kilitler.',
+      sb: 'SB DÖBYR 2026 (Tablo 2): ≥ 1 majör ya da ≥ 2 minör preeklampsi risk faktörü varsa, kontrendikasyon yoksa 12. haftadan itibaren aspirin (doz hekim belirler); her izlemde TA. Bu aracın işaretleri ACOG / USPSTF listesidir — SB ölçütüyle karşılaştırın; öneri, hekim kilitler.',
       klinik: 'ACOG / SMFM (USPSTF 2021): ≥ 1 yüksek veya > 1 orta risk → 12–28. hafta arası başla, en iyisi 16. hafta öncesi; doğuma dek sürdür.',
       cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK,
     },

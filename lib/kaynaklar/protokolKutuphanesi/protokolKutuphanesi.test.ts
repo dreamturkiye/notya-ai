@@ -109,7 +109,7 @@ describe('citation lock reads the registry', () => {
     assert.equal(kd.length, kdEskiListe().length + kayit.length)
     // Pinned: the KD legacy Turkish entries (Ayşe's locked path uses the same list) may not grow without review.
     const kdTr = kdDogrulanmisKaynaklar().filter((d) => ['DÖBYR', 'SB-YAYIN', 'TJOD'].includes(d.aile)).map((d) => `${d.aile}:${d.numara}`)
-    assert.deepEqual(kdTr.sort(), ['DÖBYR:2026', 'SB-YAYIN:1402', 'SB-YAYIN:1407', 'TJOD:2014', 'TJOD:2023'])
+    assert.deepEqual(kdTr.sort(), ['DÖBYR:2026', 'SB-YAYIN:1224', 'SB-YAYIN:1402', 'SB-YAYIN:1407', 'SB-YAYIN:1414', 'TJOD:2014', 'TJOD:2023'])
   })
 
   test('confirmed SB document year + Yayın No survive; unconfirmed / superseded / wrong-document years are removed', () => {

@@ -52,7 +52,7 @@ export const ACOG_MAP: AcogMapRow[] = [
     title: 'Gestational Hypertension and Preeclampsia',
     year: 2020,
     notes: 'PB 222 (interim update + CPU). Related: PB 203 chronic hypertension; CPU on biomarker prediction of PE with severe features.',
-    dobyrOverlap: 'Riskli Gebelikler overlay + DÖBYR BP each izlem.',
+    dobyrOverlap: 'Acil Obstetrik Bakım 2022 PE / eclampsia + DÖBYR 2026 BP each izlem and aspirin criterion (Tablo 2).',
   },
   {
     topic: 'rh_anti_d',
@@ -72,7 +72,7 @@ export const ACOG_MAP: AcogMapRow[] = [
     title: 'Management of Preterm Labor',
     year: 2016,
     notes: 'PB 171 PTL; also PB 217 Prelabor Rupture of Membranes (2020) and PB 234 Prediction and Prevention of Spontaneous Preterm Birth (2021). Protocol refs, not standing doses.',
-    dobyrOverlap: 'Riskli Gebelikler preterm path; DÖBYR danger-sign referral.',
+    dobyrOverlap: 'DÖBYR 2026 danger-sign / sevk kriterleri (no separate SB preterm chapter).',
   },
   {
     topic: 'aneuploidy_screening',

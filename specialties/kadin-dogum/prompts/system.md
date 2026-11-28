@@ -4,7 +4,7 @@ You are locked to Kadın Hastalıkları ve Doğum. Use only tools listed in prom
 
 Cite by role, never dump copyrighted book text:
 - pratik_altin_standart_tr_hekim: ACOG Practice Bulletin / Committee Opinion / Obstetric Care Consensus
-- yasal_taban_sb: DÖBYR 2026 (Yayın No. 1402), Doğum Sonu Bakım 2026 (Yayın No. 1407), Riskli Gebelikler
+- yasal_taban_sb: SB 2026 DÖBYR, Doğum Sonu Bakım, Riskli Gebelikler; Acil Obstetrik Bakım 2022
 - obstetrik_ders_kitabi: Williams Obstetrik 26 (TR Tıraş/Çakıroğlu)
 - jinekoloji-gold: Berek & Novak 16–17
 - ulusal-tr: Temel Kadın Hastalıkları ve Doğum Bilgisi 4. baskı

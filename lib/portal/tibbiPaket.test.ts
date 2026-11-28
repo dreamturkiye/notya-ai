@@ -298,6 +298,19 @@ describe('Turkish-source corrections (source verification 2026-11-28, docs/kayna
     assert.deepEqual(paketModulu('kd-hareket')!.kaynaklar, ['SB-DOGUM-ONCESI-BAKIM', 'RCOG-GTG57'])
   })
 
+  it('Acil Obstetrik Bakım Yönetim Rehberi 2022 (Yayın No 1224): 5-minute pad = severe bleeding, epigastric pain, fainting / palpitations, sepsis signs with fever', () => {
+    const g = paketModulu('kd-gebelik-belirti')!.varsayilan
+    const l = paketModulu('kd-lohusa-gunluk')!.varsayilan
+    const bayrak = (v: typeof g, id: string) => v.bayraklar!.find((b) => b.id === id)!
+    const alan = (v: typeof g, id: string) => v.alanlar!.find((a) => a.id === id)!
+    for (const v of [g, l]) assert.match(bayrak(v, 'kanama').hasta, /ped 5 dakikadan kısa sürede ıslanıyorsa/) // s. 13, 32
+    assert.match(alan(g, 'karin').etiket, /mide üstünde ya da sağ kaburga altında/) // ağır preeklampsi (s. 42)
+    assert.match(alan(g, 'nobet').etiket, /bayılma/) // s. 9, 17
+    assert.match(alan(g, 'nefes').etiket, /çarpıntı/) // s. 9
+    for (const v of [g, l]) assert.match(bayrak(v, 'ates').hasta, /kafa karışıklığı, hızlı nefes ya da baygınlık hissi olursa hemen 112/) // sepsis / qSOFA (s. 67–68)
+    for (const a of ['karin', 'nobet', 'nefes']) assert.equal(kayitDegerlendir(g, { [a]: true })[0].duzey, 'acil', a)
+  })
+
   it('isotretinoin: no blood donation during treatment AND 1 month after (TDD hasta broşürü), both modules', () => {
     for (const kod of ['dmt-izotretinoin', 'derm-izotretinoin']) {
       const t = (paketModulu(kod)!.varsayilan.maddeler || []).join(' ')

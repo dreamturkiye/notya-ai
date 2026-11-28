@@ -214,6 +214,8 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
     aciklama: 'Nasıl hissettiğinizi kaydedin. Tehlike işaretlerinden birini seçerseniz ne yapacağınızı hemen gösterir.',
     varsayilan: {
       // Tehlike işaretleri: SB Doğum Öncesi Bakım Yönetim Rehberi 2026, s. 12–13; acil sevk kriterleri s. 26.
+      // Acil Obstetrik Bakım Yönetim Rehberi 2022 (Yayın No 1224): şiddetli kanama = ped 5 dk'dan kısa sürede ıslanır (s. 13),
+      // ağır preeklampside epigastrik / sağ üst kadran ağrısı (s. 42), hızlı ilk değerlendirme (s. 9–11), sepsis (s. 67–68).
       alanlar: [
         { id: 'bulanti', etiket: 'Bulantı', tur: 'olcek' },
         { id: 'kusma', etiket: 'Hiçbir şey tutamayacak kadar kusma', tur: 'evet' },
@@ -221,25 +223,25 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'kanama', etiket: 'Vajinal kanama', tur: 'evet' },
         { id: 'su', etiket: 'Su gelmesi ya da sıvı sızıntısı', tur: 'evet' },
         { id: 'basagri', etiket: 'Geçmeyen şiddetli baş ağrısı, görme bulanıklığı ya da ışık çakması', tur: 'evet' },
-        { id: 'karin', etiket: 'Şiddetli ya da geçmeyen karın ağrısı', tur: 'evet' },
+        { id: 'karin', etiket: 'Şiddetli ya da geçmeyen karın ağrısı (mide üstünde ya da sağ kaburga altında ağrı dahil)', tur: 'evet' },
         { id: 'kasilma', etiket: '37. haftadan önce düzenli kasılmalar', tur: 'evet' },
-        { id: 'nobet', etiket: 'Havale (nöbet) ya da bilinç kaybı', tur: 'evet' },
-        { id: 'nefes', etiket: 'Nefes almakta zorlanma, hızlı nefes alma ya da göğüs ağrısı', tur: 'evet' },
+        { id: 'nobet', etiket: 'Havale (nöbet), bayılma ya da bilinç kaybı', tur: 'evet' },
+        { id: 'nefes', etiket: 'Nefes almakta zorlanma, hızlı nefes alma, çarpıntı ya da göğüs ağrısı', tur: 'evet' },
         { id: 'ates', etiket: '38 °C’nin üstünde ateş', tur: 'evet' },
         { id: 'halsiz', etiket: 'Günlük işlerimi yapamayacak kadar halsizim', tur: 'evet' },
         { id: 'kasinti', etiket: 'Nedeni açıklanamayan cilt kaşıntısı', tur: 'evet' },
       ],
       bayraklar: [
-        { id: 'kanama', kosullar: [{ alan: 'kanama', evet: true }], duzey: 'acil', hasta: `Gebelikte kanama acil değerlendirilmelidir: doğum yapacağınız hastaneye gidin ya da ${ACIL_112}`, hekim: 'Gebelik günlüğü: vajinal kanama.' },
+        { id: 'kanama', kosullar: [{ alan: 'kanama', evet: true }], duzey: 'acil', hasta: `Gebelikte kanama acil değerlendirilmelidir: doğum yapacağınız hastaneye gidin ya da ${ACIL_112} Bir ped 5 dakikadan kısa sürede ıslanıyorsa beklemeden 112’yi arayın.`, hekim: 'Gebelik günlüğü: vajinal kanama.' },
         { id: 'su', kosullar: [{ alan: 'su', evet: true }], duzey: 'acil', hasta: `Su geldiğini düşünüyorsanız beklemeden doğum yapacağınız hastaneye gidin; ulaşamıyorsanız ${ACIL_112}`, hekim: 'Gebelik günlüğü: sıvı gelişi (EMR?).' },
         { id: 'basagri', kosullar: [{ alan: 'basagri', evet: true }], duzey: 'acil', hasta: `Şiddetli baş ağrısı ve görme değişikliği yüksek tansiyon belirtisi olabilir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: şiddetli baş ağrısı / görme bozukluğu (preeklampsi?).' },
-        { id: 'karin', kosullar: [{ alan: 'karin', evet: true }], duzey: 'acil', hasta: `Şiddetli ya da geçmeyen karın ağrısı acildir: ${ACIL_112}`, hekim: 'Gebelik günlüğü: şiddetli karın ağrısı.' },
+        { id: 'karin', kosullar: [{ alan: 'karin', evet: true }], duzey: 'acil', hasta: `Şiddetli ya da geçmeyen karın ağrısı acildir; mide üstündeki ağrı yüksek tansiyon belirtisi de olabilir: ${ACIL_112}`, hekim: 'Gebelik günlüğü: şiddetli karın ağrısı (epigastrik / sağ üst kadran → ağır preeklampsi? dekolman? erken eylem?).' },
         { id: 'kasilma', kosullar: [{ alan: 'kasilma', evet: true }], duzey: 'acil', hasta: `37. haftadan önce düzenli kasılmalar erken doğum belirtisi olabilir: hastaneye gidin ya da ${ACIL_112}`, hekim: 'Gebelik günlüğü: < 37 hafta düzenli kontraksiyon.' },
-        { id: 'nobet', kosullar: [{ alan: 'nobet', evet: true }], duzey: 'acil', hasta: `Gebelikte havale ya da bilinç kaybı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: nöbet / bilinç kaybı (eklampsi?).' },
-        { id: 'nefes', kosullar: [{ alan: 'nefes', evet: true }], duzey: 'acil', hasta: `Gebelikte nefes darlığı, hızlı nefes ya da göğüs ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: solunum güçlüğü / takipne / göğüs ağrısı.' },
+        { id: 'nobet', kosullar: [{ alan: 'nobet', evet: true }], duzey: 'acil', hasta: `Gebelikte havale, bayılma ya da bilinç kaybı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: nöbet / bayılma / bilinç kaybı (eklampsi? kanama / şok?).' },
+        { id: 'nefes', kosullar: [{ alan: 'nefes', evet: true }], duzey: 'acil', hasta: `Gebelikte nefes darlığı, hızlı nefes, çarpıntı ya da göğüs ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: solunum güçlüğü / takipne / çarpıntı / göğüs ağrısı (emboli? kalp?).' },
         { id: 'sislik', kosullar: [{ alan: 'sislik', evet: true }], duzey: 'hekime_bildir', hasta: 'Ani şişliği hekiminize ilettik. Tansiyonunuzu Bugün sayfasından ölçüp girin; baş ağrısı ya da görme değişikliği eklenirse acile gidin.', hekim: 'Gebelik günlüğü: yüz / el / bacakta ani ödem.' },
         { id: 'kusma', kosullar: [{ alan: 'kusma', evet: true }], duzey: 'hekime_bildir', hasta: 'Hiçbir şey tutamadığınızı hekiminize ilettik; bugün ulaşın. İdrarınız çok azaldıysa acile gidin.', hekim: 'Gebelik günlüğü: oral alımı engelleyen kusma (hiperemezis?).' },
-        { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşinizi hekiminize ilettik; bugün ulaşın. İkinci ölçümde de 38 °C’nin üstündeyse beklemeden doğum yapacağınız hastaneye başvurun.', hekim: 'Gebelik günlüğü: > 38 °C ateş.' },
+        { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşinizi hekiminize ilettik; bugün ulaşın. İkinci ölçümde de 38 °C’nin üstündeyse ya da su gelmesi, kötü kokulu akıntı varsa beklemeden doğum yapacağınız hastaneye başvurun. Ateşle birlikte kafa karışıklığı, hızlı nefes ya da baygınlık hissi olursa hemen 112’yi arayın.', hekim: 'Gebelik günlüğü: > 38 °C ateş.' },
         { id: 'halsiz', kosullar: [{ alan: 'halsiz', evet: true }], duzey: 'hekime_bildir', hasta: 'Günlük işlerinizi yapamayacak kadar halsiz olduğunuzu hekiminize ilettik; bugün ulaşın.', hekim: 'Gebelik günlüğü: günlük aktiviteyi engelleyen halsizlik.' },
         { id: 'kasinti', kosullar: [{ alan: 'kasinti', evet: true }], duzey: 'hekime_bildir', hasta: 'Nedeni açıklanamayan kaşıntıyı hekiminize ilettik; bugün ulaşın.', hekim: 'Gebelik günlüğü: açıklanamayan kaşıntı (gebelik kolestazı?).' },
       ],
@@ -269,6 +271,7 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
     aciklama: 'Doğumdan sonraki haftalarda kendinizi nasıl hissettiğinizi kaydedin. Tehlike işaretlerinde ne yapacağınızı hemen gösterir.',
     varsayilan: {
       // Tehlike işaretleri: SB Doğum Sonu Bakım Yönetim Rehberi 2026, s. 27 ve 38 ("acilen sağlık kuruluşuna başvurma"); sevk kriterleri s. 44.
+      // Acil Obstetrik Bakım Yönetim Rehberi 2022: şiddetli kanama = ped 5 dk'dan kısa sürede ıslanır (s. 32); sepsis (s. 67–68).
       alanlar: [
         { id: 'kanama', etiket: 'Kanamam azalmak yerine artıyor, azaldıktan sonra yeniden başladı ya da pıhtılı / parlak kırmızı', tur: 'evet' },
         { id: 'ates', etiket: '38 °C’nin üzerinde ateş', tur: 'evet' },
@@ -289,7 +292,7 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'nobet', kosullar: [{ alan: 'nobet', evet: true }], duzey: 'acil', hasta: `Doğumdan sonra havale, bayılma ya da bilinç kaybı acildir: hemen ${ACIL_112}`, hekim: 'Doğum sonrası günlük: nöbet / bilinç kaybı (eklampsi?).' },
         { id: 'akinti', kosullar: [{ alan: 'akinti', evet: true }], duzey: 'hekime_bildir', hasta: 'Kötü kokulu akıntıyı hekiminize ilettik. Bu bir tehlike işaretidir: bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun.', hekim: 'Doğum sonrası günlük: kötü kokulu loşi (endometrit?).' },
         { id: 'idrar', kosullar: [{ alan: 'idrar', evet: true }], duzey: 'hekime_bildir', hasta: 'İdrarla ilgili yakınmanızı hekiminize ilettik. Doğumdan sonra idrarda ağrı ya da kaçırma bir tehlike işaretidir: bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun.', hekim: 'Doğum sonrası günlük: dizüri / üriner ya da fekal inkontinans.' },
-        { id: 'kanama', kosullar: [{ alan: 'kanama', evet: true }], duzey: 'acil', hasta: `Artan, yeniden başlayan ya da pıhtılı kanama acildir: hemen ${ACIL_112}`, hekim: 'Doğum sonrası günlük: artan / tekrarlayan / pıhtılı kanama (PPH?).' },
+        { id: 'kanama', kosullar: [{ alan: 'kanama', evet: true }], duzey: 'acil', hasta: `Artan, yeniden başlayan ya da pıhtılı kanama acildir: hemen ${ACIL_112} Bir ped 5 dakikadan kısa sürede ıslanıyorsa bu şiddetli kanamadır.`, hekim: 'Doğum sonrası günlük: artan / tekrarlayan / pıhtılı kanama (PPH?).' },
         { id: 'nefes', kosullar: [{ alan: 'nefes', evet: true }], duzey: 'acil', hasta: `Doğum sonrası nefes darlığı, hızlı nefes ya da göğüs ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Doğum sonrası günlük: nefes darlığı / takipne / çarpıntı / göğüs ağrısı (emboli?).' },
         { id: 'karin', kosullar: [{ alan: 'karin', evet: true }], duzey: 'acil', hasta: `Doğumdan sonra şiddetli karın ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Doğum sonrası günlük: şiddetli karın ağrısı.' },
         { id: 'baldir', kosullar: [{ alan: 'baldir', evet: true }], duzey: 'acil', hasta: `Bacakta ağrılı şişlik pıhtı belirtisi olabilir: bugün beklemeden ${ACIL_112}`, hekim: 'Doğum sonrası günlük: baldırda ağrı / şişlik / ısı artışı (DVT?).' },
@@ -297,7 +300,7 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'ates-yara', kosullar: [{ alan: 'ates', evet: true }, { alan: 'yara', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateş ve yara değişikliğini hekiminize ilettik; bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun.', hekim: 'Doğum sonrası günlük: ateş + yara bulgusu.' },
         { id: 'meme', kosullar: [{ alan: 'meme', evet: true }], duzey: 'hekime_bildir', hasta: 'Memedeki değişikliği hekiminize ilettik; bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun. Emzirmeye devam etmek çoğu zaman yardımcı olur.', hekim: 'Doğum sonrası günlük: memede ağrılı, kızarık, sıcak bölge (mastit?).' },
         { id: 'yara', kosullar: [{ alan: 'yara', evet: true }], duzey: 'hekime_bildir', hasta: 'Yaranızdaki değişikliği hekiminize ilettik.', hekim: 'Doğum sonrası günlük: yara bulgusu.' },
-        { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşinizi hekiminize ilettik. Doğumdan sonra ateş bir tehlike işaretidir: bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun.', hekim: 'Doğum sonrası günlük: > 38 °C ateş.' },
+        { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşinizi hekiminize ilettik. Doğumdan sonra ateş bir tehlike işaretidir: bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun. Ateşle birlikte kafa karışıklığı, hızlı nefes ya da baygınlık hissi olursa hemen 112’yi arayın.', hekim: 'Doğum sonrası günlük: > 38 °C ateş.' },
         { id: 'cokkun', kosullar: [{ alan: 'cokkun', evet: true }], duzey: 'hekime_bildir', hasta: 'Bunu paylaştığınız için teşekkürler. Doğum sonrası çökkünlük sık görülür ve tedavi edilebilir; hekiminize ilettik.', hekim: 'Doğum sonrası günlük: > 2 hafta çökkünlük / anhedoni — Edinburgh (EPDS) önerilir; SB DSB 2026: ≥ 12 puan sevk.' },
       ],
       not: 'Doğumdan sonra da tansiyon yükselebilir: tansiyonunuzu Bugün sayfasından girin. Tehlike işaretlerinden biri olursa beklemeden bir sağlık kuruluşuna başvurun.',

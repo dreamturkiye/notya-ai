@@ -153,6 +153,7 @@ test('aspirin: ≥1 yüksek veya >1 orta → önerilir; pencere 12–28 hf, 16 h
   const a = aspirinProfilaksisi({ secili: ['onceki_pe'], edd: null, bugun: '2026-09-18' })
   assert.equal(a.pencere, 'bilinmiyor')
   assert.match(a.cift.sb, /hekim kilitler/)
+  assert.match(a.cift.sb, /SB DÖBYR 2026 \(Tablo 2\): ≥ 1 majör ya da ≥ 2 minör/) // DÖB 2026 s. 7
   assert.doesNotMatch(JSON.stringify(aspirinProfilaksisi({ secili: ['onceki_pe'], edd, bugun: addDays(lmp, 13 * 7) })), /\d+\s*mg/i, 'no dose')
 })
 

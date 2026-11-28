@@ -188,7 +188,7 @@ export function dualClinicWarnings(input: {
     out.push({
       seviye: pe.triage === 'emergency' ? 'kritik' : 'dikkat',
       dual: {
-        sb: `DÖBYR / Riskli Gebelikler: ${trNext(pe.next).join('; ')}`,
+        sb: `DÖBYR / Acil Obstetrik Bakım: ${trNext(pe.next).join('; ')}`,
         acog: `ACOG: ${trNext(pe.next).join('; ')}`,
         hint: pe.conflict ? UI_HINT_YASAL_VS_KLINIK : 'çelişki yok — iki sütun aynı adımı gösterir',
       },

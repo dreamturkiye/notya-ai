@@ -58,7 +58,7 @@ export const KADIN_DOGUM_PROFILE: SpecialtyProfile = {
     'ACOG Practice Bulletin / Committee Opinion / Clinical Consensus — TR hekim pratik gold (Dr. Gökhan Mamur)',
     'T.C. SB HSGM — Doğum Öncesi Bakım Yönetim Rehberi DÖBYR 2026 (Yayın No. 1402) — yasal taban',
     'T.C. SB HSGM — Doğum Sonu Bakım Yönetim Rehberi 2026 (Yayın No. 1407) — yasal taban',
-    'Riskli Gebelikler Yönetim Rehberi',
+    'T.C. SB HSGM — Riskli Gebelikler Yönetim Rehberi 2026 (Yayın No. 1414); Acil Obstetrik Bakım Yönetim Rehberi 2022 (Yayın No. 1224) — yasal taban',
     'Williams Obstetrik 26 (TR Tıraş/Çakıroğlu) — ders kitabı derinliği',
     'Berek & Novak 16–17 — jinekoloji',
     'Temel Kadın Hastalıkları ve Doğum Bilgisi 4 — TR wording',

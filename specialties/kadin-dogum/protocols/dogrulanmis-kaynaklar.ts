@@ -2,8 +2,8 @@
  * KD-KAYNAK-KILIDI — the only guideline numbers / years a KD note or chat answer may carry (lib/doktor/kaynakKilidi).
  * Nothing here is new: every entry is copied from a source already verified in the repo —
  *   ACOG: protocols/acog-map.ts (ACOG Combined List of Titles, September 2026) rows + the related documents named in its notes
- *   SB:   protocols/sources.ts (DÖBYR 2026, Yayın No. 1402; DSBYR 2026, Yayın No. 1407 — imprints read 2026-11-28; the 2018
- *         editions are superseded and no longer citable with a year)
+ *   SB:   protocols/sources.ts (DÖBYR 2026, Yayın No. 1402; DSBYR 2026, Yayın No. 1407; Riskli Gebelikler 2026, Yayın No. 1414;
+ *         Acil Obstetrik Bakım 2022, Yayın No. 1224 — imprints read 2026-11-28; the 2018 / 2014 / 2009 editions are superseded)
  *   TJOD: engines/jinekoloji-v2.ts REF_ACIKLAMA (TJOD PKOS 2023, TJOD Endometriozis 2014 — the other TJOD refs carry no year)
  * Do not add a number or year here from memory; add it to its verified source first (tests check the ACOG rows against acog-map).
  *
@@ -59,10 +59,10 @@ export const KD_ACOG_ILGILI = ACOG_ILGILI
  */
 export const KD_TR_TERCIH: Record<string, string | null> = {
   izlem_sikligi: 'SB Doğum Öncesi Bakım Yönetim Rehberi (DÖBYR 2026) — 4 izlem yasal asgari',
-  gdm_ogtt: 'SB DÖBYR 2026 — 24–28. hafta OGTT penceresi',
-  preeclampsia_hypertension: 'SB Riskli Gebelikler Yönetim Rehberi + DÖBYR 2026 (her izlemde TA)',
+  gdm_ogtt: 'SB DÖBYR 2026 + Riskli Gebelikler Yönetim Rehberi 2026 (Diyabetik Gebe) — 24–28. hafta OGTT penceresi',
+  preeclampsia_hypertension: 'SB Acil Obstetrik Bakım Yönetim Rehberi 2022 (preeklampsi / eklampsi) + DÖBYR 2026 (her izlemde TA, aspirin ölçütü)',
   rh_anti_d: 'SB DÖBYR 2026 — Rh(−), indirekt Coombs (−) gebede ~28. hafta anti-D',
-  preterm_pprom_acs_tocolysis: 'SB Riskli Gebelikler Yönetim Rehberi — preterm / sevk',
+  preterm_pprom_acs_tocolysis: 'SB DÖBYR 2026 sevk kriterleri (SB rehberlerinde ayrı preterm bölümü yok)',
   aneuploidy_screening: 'SB DÖBYR 2026 + SUT (ikili P.901.120, üçlü P.904.090)',
   indicated_delivery_cs_vbac: null,
   gbs: null,
@@ -83,6 +83,8 @@ export function kdDogrulanmisKaynaklar(): DogrulanmisKaynak[] {
     { aile: 'DÖBYR', numara: 2026, etiket: 'SB Doğum Öncesi Bakım Yönetim Rehberi — DÖBYR 2026 (HSGM Yayın No. 1402)', konu: dobyr },
     { aile: 'SB-YAYIN', numara: 1402, etiket: 'HSGM Yayın No. 1402 (DÖBYR 2026)', konu: dobyr },
     { aile: 'SB-YAYIN', numara: 1407, etiket: 'HSGM Yayın No. 1407 (Doğum Sonu Bakım Yönetim Rehberi 2026)', konu: ['doğum sonu', 'lohusa', 'postpartum'] },
+    { aile: 'SB-YAYIN', numara: 1414, etiket: 'HSGM Yayın No. 1414 (Riskli Gebelikler Yönetim Rehberi 2026)', konu: ['riskli gebelik', 'tromboemboli', 'diyabet', 'epilep', 'astım', 'lupus', 'tiroid'] },
+    { aile: 'SB-YAYIN', numara: 1224, etiket: 'HSGM Yayın No. 1224 (Acil Obstetrik Bakım Yönetim Rehberi 2022)', konu: ['acil obstetrik', 'kanama', 'preeklampsi', 'eklampsi', 'sepsis'] },
     { aile: 'TJOD', numara: 2023, etiket: REF_ACIKLAMA.TJOD_PCOS23, konu: ['pkos', 'pcos', 'polikistik'] },
     { aile: 'TJOD', numara: 2014, etiket: REF_ACIKLAMA.TJOD_ENDO14, konu: ['endometriozis', 'endometriosis'] },
   ]
@@ -102,7 +104,7 @@ export function kdKaynakListesiBlogu(): string {
     '## Doğrulanmış kaynaklar (Kaynak kilidi — yalnız bunlar numara / yılla yazılabilir)',
     ...konular,
     `- jinekoloji (Türk kaynağı adıyla, numarasız): ${trJine}`,
-    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi 2026 (HSGM Yayın No. 1407), Riskli Gebelikler Yönetim Rehberi',
+    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi 2026 (HSGM Yayın No. 1407), Riskli Gebelikler Yönetim Rehberi 2026 (HSGM Yayın No. 1414), Acil Obstetrik Bakım Yönetim Rehberi 2022 (HSGM Yayın No. 1224)',
     'Numara yalnız kendi satırının konusu için yazılır; listede satırı olmayan konu (ör. postpartum kanama, ektopik, menopoz) numarasız anılır.',
     'Bu listede olmayan her numara / yıl (ör. başka bir ACOG PB/CO, RCOG Green-top, NICE NG, SMFM Consult Series, TJOD kılavuz yılı) yazılmaz; kaynak adıyla genel anılır.',
   ].join('\n')
