@@ -1,6 +1,7 @@
 "use client"
 export const dynamic = "force-dynamic"
 import { useState, useRef, useEffect, Suspense } from "react"
+import { TrTarihSaatGirdisi } from '@/components/core/TrTarihGirdisi'
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { doktorSupabase, doktorKullaniciId } from "@/lib/doktor/doktorSupabase"
 import { anamnezParcala, fizikParcala } from "@/lib/doktor/anamnezBolumleri"
@@ -674,9 +675,11 @@ function NewSessionInner() {
               <label style={S({display:"block",fontSize:"12px",fontWeight:"600",color:"#3b2e24",marginBottom:"6px"})}>
                 📅 Geçmişe dönük tarih <span style={S({fontWeight:"400",color:"#8b7d70"})}>(opsiyonel — geçmiş kayıt girişi için)</span>
               </label>
-              <input type="datetime-local" value={gecmisTarih} max={new Date(Date.now() - 60000).toISOString().slice(0,16)}
-                onChange={e=>setGecmisTarih(e.target.value)}
-                style={S({display:"block",width:"100%",minWidth:0,maxWidth:"100%",minHeight:"40px",padding:"8px 10px",border:"1.5px solid #e5ddd0",borderRadius:"8px",fontSize:"13px",color:"#3b2e24",background:"#fff",boxSizing:"border-box",WebkitAppearance:"none",appearance:"none"})} />
+              {/* NOTYA-TARIH-TR-01: gg.aa.yyyy + SS:DD whatever the browser locale (native datetime-local painted mm/dd/yyyy). */}
+              <TrTarihSaatGirdisi value={gecmisTarih} ariaLabel="Geçmişe dönük tarih"
+                enGec={(() => { const d = new Date(Date.now() - 60000); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,16) })()}
+                onChange={setGecmisTarih}
+                style={S({minWidth:0,maxWidth:"100%",minHeight:"40px",padding:"8px 10px",border:"1.5px solid #e5ddd0",borderRadius:"8px",fontSize:"13px",color:"#3b2e24",background:"#fff",boxSizing:"border-box"})} />
               {gecmisTarih && (
                 <div style={S({fontSize:"11px",color:"#2f4334",marginTop:"6px"})}>
                   Bu muayene {new Date(gecmisTarih).toLocaleDateString("tr-TR")} tarihiyle kaydedilecek — 

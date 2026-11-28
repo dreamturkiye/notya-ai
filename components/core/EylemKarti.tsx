@@ -25,6 +25,7 @@ import Link from 'next/link'
 import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth'
 import { baslangicSecimi, ciddiVarMi, dugmeMetni, eksikAlanlar, sayim, topluGovde, TOPLU_METIN_TR, type TopluDuzeltme, type TopluMetin } from './topluSecim'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
+import { TrTarihGirdisi } from './TrTarihGirdisi'
 
 export interface EylemAlan {
   anahtar: string
@@ -311,9 +312,17 @@ export function EylemKarti({
                 </select>
               ) : a.tip === 'uzunMetin' ? (
                 <textarea rows={3} value={deger[a.anahtar] || ''} onChange={(e) => setDeger((d) => ({ ...d, [a.anahtar]: e.target.value }))} style={{ ...(isaretli ? girdiBos : girdi), resize: 'vertical' }} />
+              ) : a.tip === 'tarih' ? (
+                // NOTYA-TARIH-TR-01: gg.aa.yyyy whatever the browser locale; the value stays ISO yyyy-mm-dd.
+                <TrTarihGirdisi
+                  value={deger[a.anahtar] || ''}
+                  readOnly={Boolean(a.sunucu)}
+                  onChange={(iso) => { if (!a.sunucu) setDeger((d) => ({ ...d, [a.anahtar]: iso })) }}
+                  style={a.sunucu ? { ...girdi, opacity: 0.75 } : isaretli ? girdiBos : girdi}
+                />
               ) : (
                 <input
-                  type={a.tip === 'tarih' ? 'date' : a.tip === 'sayi' ? 'number' : 'text'}
+                  type={a.tip === 'sayi' ? 'number' : 'text'}
                   step={a.tip === 'sayi' ? 'any' : undefined}
                   value={deger[a.anahtar] || ''}
                   readOnly={Boolean(a.sunucu)}
@@ -467,9 +476,11 @@ export function EylemToplu({
                                 <option value="">Seçin…</option>
                                 {(a.secenekler || []).map((s) => <option key={s.deger} value={s.deger}>{s.etiket}</option>)}
                               </select>
+                            ) : a.tip === 'tarih' ? (
+                              <TrTarihGirdisi value={v} disabled={durum !== 'acik'} onChange={yaz} style={v.trim() ? girdi : girdiBos} />
                             ) : (
                               <input
-                                type={a.tip === 'tarih' ? 'date' : a.tip === 'sayi' ? 'number' : 'text'}
+                                type={a.tip === 'sayi' ? 'number' : 'text'}
                                 step={a.tip === 'sayi' ? 'any' : undefined}
                                 value={v}
                                 disabled={durum !== 'acik'}

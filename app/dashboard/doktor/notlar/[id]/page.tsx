@@ -15,6 +15,7 @@
  * Onay beklemez; hekimin yazdığı alan ezilmez.
  */
 import { useEffect, useRef, useState } from 'react';
+import { TrTarihGirdisi } from '@/components/core/TrTarihGirdisi';
 import { useParams, useRouter } from 'next/navigation';
 import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth';
 import { onaylananNotYolu, hastaDosyasiYolu } from '@/lib/doktor/onaySonrasiYol';
@@ -725,7 +726,7 @@ export default function NotSayfasi() {
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                       <input aria-label="Aşı" value={a.asi_adi} onChange={(e) => guncelle({ asi_adi: e.target.value })} placeholder="Aşı (örn. Hepatit B)" style={{ ...kutu, flex: '2 1 180px', width: 'auto', padding: '6px 8px' }} />
                       <input aria-label="Doz" type="number" min={1} max={12} value={a.doz_no ?? ''} onChange={(e) => guncelle({ doz_no: e.target.value ? Number(e.target.value) : null, doz_hesaplandi: false })} placeholder="Doz" style={{ ...kutu, width: 70, padding: '6px 8px', ...(a.doz_hesaplandi ? { borderColor: '#B4832F', background: 'rgba(180,131,47,0.12)' } : {}) }} />
-                      <input aria-label="Tarih" type="date" value={a.uygulama_tarihi || ''} onChange={(e) => guncelle({ uygulama_tarihi: e.target.value || null })} style={{ ...kutu, width: 150, padding: '6px 8px' }} />
+                      <TrTarihGirdisi ariaLabel="Tarih" value={a.uygulama_tarihi || ''} onChange={(iso) => guncelle({ uygulama_tarihi: iso || null })} style={{ ...kutu, width: 150, padding: '6px 8px' }} />
                       <input aria-label="Lot" value={a.lot_no || ''} onChange={(e) => guncelle({ lot_no: e.target.value || null })} placeholder="Lot (ops.)" style={{ ...kutu, width: 110, padding: '6px 8px' }} />
                       <input aria-label="Uygulama yeri" value={a.uygulama_yeri || ''} onChange={(e) => guncelle({ uygulama_yeri: e.target.value || null })} placeholder="Yer (ops.)" style={{ ...kutu, width: 130, padding: '6px 8px' }} />
                       <button type="button" onClick={() => isaretle(setAsilar)(asilar.filter((_, j) => j !== i))} aria-label="Aşıyı kaldır" style={{ background: 'transparent', border: '1px solid rgba(180,60,40,0.4)', color: '#A4453C', borderRadius: 8, padding: '5px 10px', fontSize: 12, cursor: 'pointer' }}>Kaldır</button>
