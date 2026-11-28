@@ -29,7 +29,7 @@ export interface HastaPaketModulu {
   tur: CozulmusModul['tanim']['tur']
   baslik: string
   aciklama: string
-  icerik: Omit<PaketIcerik, 'bayraklar'>
+  icerik: Omit<PaketIcerik, 'bayraklar' | 'pencereKurallari'>
   baslangic: string | null
   baslangicEtiketi: string | null
   zaman: ReturnType<typeof zamanCizelgesi> | null
@@ -102,7 +102,7 @@ function hastaYukuHam(y: Yuk, bugun: string): HastaPaketi {
     ad: y.brans ? PAKET_ADI[y.brans] : null,
     bugun,
     moduller: y.cozum.moduller.map((m) => {
-      const { bayraklar: _b, ...icerik } = m.icerik
+      const { bayraklar: _b, pencereKurallari: _p, ...icerik } = m.icerik
       return {
         kod: m.tanim.kod, tur: m.tanim.tur, baslik: m.tanim.baslik, aciklama: m.tanim.aciklama,
         icerik: { ...icerik, alanlar: (icerik.alanlar || []).filter((f) => !f.ayarKosulu || !!m.ayar[f.ayarKosulu]).map((f) => ({ ...f, isaret: alanIsareti(m, f.id) })) },

@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { getAccessTokenAsync, toolsCard, toolsInput } from '@/lib/doktor/toolsUi';
-import { PARTOGRAF_ALANLARI, ANNE_KOMPLIKASYONLARI, BEBEK_KOMPLIKASYONLARI, ERKEK_BEBEK_EK, pretermOnerileri } from '../engines/dogum-spine';
+import { PARTOGRAF_ALANLARI, ANNE_KOMPLIKASYONLARI, BEBEK_KOMPLIKASYONLARI, ERKEK_BEBEK_EK, pretermOnerileri, KKKH_TARAMA_NOTU } from '../engines/dogum-spine';
 import { CHROME_RENK } from '@/lib/doktor/chromeTheme';
 import { SezaryenAmeliyatNotu } from './SezaryenAmeliyatNotu';
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
@@ -23,7 +23,7 @@ const etiket: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: '#0F
 const kucuk: React.CSSProperties = { fontSize: 11, color: CHROME_RENK.muted };
 const durumRenk: Record<string, string> = { bekliyor: CHROME_RENK.muted, pencerede: '#B45309', kacirildi: '#B42318', tamam: '#0F9B8E', atlandi: '#8b7d70' };
 const SEKME = ['Takip', 'Onam', 'Travay', 'Doğum', 'Lohusa & Taburcu', 'Bebek'] as const;
-const TABURCU_MADDELERI: [string, string, boolean][] = [['ntp1', 'NTP-1 topuk kanı', true], ['hepb1', 'Hepatit B 1. doz', true], ['vitk', 'K vitamini', true], ['isitme', 'İşitme taraması', true], ['ntp2_randevu', 'NTP-2 randevusu (ASM 3–5 g)', false], ['pulseox', 'Pulse oksimetre', false], ['kirmizi_refleks', 'Kırmızı refleks', false], ['gkd', 'GKD → kalça US planı', false], ['dvit', 'D vitamini 3 damla', false], ['emzirme', 'Emzirme danışmanlığı', false]];
+const TABURCU_MADDELERI: [string, string, boolean][] = [['ntp1', 'NTP-1 topuk kanı', true], ['hepb1', 'Hepatit B 1. doz', true], ['vitk', 'K vitamini', true], ['isitme', 'İşitme taraması', true], ['pulseox', 'Nabız oksimetresi (KKKH, 24–48. saat)', true], ['ntp2_randevu', 'NTP-2 randevusu (ASM 3–5 g)', false], ['kirmizi_refleks', 'Kırmızı refleks', false], ['gkd', 'GKD → kalça US planı', false], ['dvit', 'D vitamini 3 damla', false], ['emzirme', 'Emzirme danışmanlığı', false]];
 
 export function DogumSpine({ gebelikId, patientId }: { gebelikId: string; patientId: string }) {
   const [v, setV] = useState<Veri | null>(null);
@@ -206,7 +206,8 @@ export function DogumSpine({ gebelikId, patientId }: { gebelikId: string; patien
                     {ist && <input value={ist.aciklama} disabled={tc?.kapatildi} onChange={(e) => set('ist_' + b.id, { ...ist, aciklama: e.target.value })} placeholder="belgelenmiş açıklama (≥10 karakter)" style={{ ...toolsInput, minWidth: 240 }} />}
                     {!tc?.kapatildi && <><button type="button" onClick={() => calistir({ adim: 'taburcu', dogumId: d.id, bebekId: b.id, maddeler: m, istisna: ist })} style={ghost}>Kaydet</button><button type="button" onClick={() => calistir({ adim: 'taburcu', dogumId: d.id, bebekId: b.id, maddeler: m, istisna: ist, kapat: true }, 'Taburcu kapatıldı.')} style={btn}>Taburcuyu kapat</button></>}
                   </div>
-                  <div style={kucuk}>* NTP-1, HepB-1, K vitamini ve işitme olmadan taburcu kapatılamaz — belgelenmiş istisna (red / erken taburcu / sevk) hariç.</div>
+                  <div style={kucuk}>* NTP-1, HepB-1, K vitamini, işitme ve nabız oksimetresi olmadan taburcu kapatılamaz — belgelenmiş istisna (red / erken taburcu / sevk) hariç.</div>
+                  <div style={kucuk}>{KKKH_TARAMA_NOTU}</div>
                 </div>); })}
             </>
           )}

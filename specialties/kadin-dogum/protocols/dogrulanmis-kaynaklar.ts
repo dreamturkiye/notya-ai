@@ -4,6 +4,8 @@
  *   ACOG: protocols/acog-map.ts (ACOG Combined List of Titles, September 2026) rows + the related documents named in its notes
  *   SB:   protocols/sources.ts (DÖBYR 2026, Yayın No. 1402; DSBYR 2026, Yayın No. 1407; Riskli Gebelikler 2026, Yayın No. 1414;
  *         Acil Obstetrik Bakım 2022, Yayın No. 1224 — imprints read 2026-11-28; the 2018 / 2014 / 2009 editions are superseded)
+ *         + Birinci Basamağa Yönelik Tanı ve Tedavi Rehberleri 2026, Yayın No. 1395 (registry `sb-birinci-basamak-tani-tedavi-2026`,
+ *         imprint read 2026-11-28; KD chapters 1.8, 2.5.2–2.5.8, 3.5–3.6)
  *   TJOD: engines/jinekoloji-v2.ts REF_ACIKLAMA (TJOD PKOS 2023, TJOD Endometriozis 2014 — the other TJOD refs carry no year)
  * Do not add a number or year here from memory; add it to its verified source first (tests check the ACOG rows against acog-map).
  *
@@ -85,6 +87,7 @@ export function kdDogrulanmisKaynaklar(): DogrulanmisKaynak[] {
     { aile: 'SB-YAYIN', numara: 1407, etiket: 'HSGM Yayın No. 1407 (Doğum Sonu Bakım Yönetim Rehberi 2026)', konu: ['doğum sonu', 'lohusa', 'postpartum'] },
     { aile: 'SB-YAYIN', numara: 1414, etiket: 'HSGM Yayın No. 1414 (Riskli Gebelikler Yönetim Rehberi 2026)', konu: ['riskli gebelik', 'tromboemboli', 'diyabet', 'epilep', 'astım', 'lupus', 'tiroid'] },
     { aile: 'SB-YAYIN', numara: 1224, etiket: 'HSGM Yayın No. 1224 (Acil Obstetrik Bakım Yönetim Rehberi 2022)', konu: ['acil obstetrik', 'kanama', 'preeklampsi', 'eklampsi', 'sepsis'] },
+    { aile: 'SB-YAYIN', numara: 1395, etiket: 'HSGM Yayın No. 1395 (Birinci Basamağa Yönelik Tanı ve Tedavi Rehberleri 2026)', konu: ['birinci basamak', 'anormal uterin kanama', 'menopoz', 'dismenore', 'premenstrüel', 'vajinal akıntı', 'cinsel yolla', 'gebelik yakınmaları', 'obstetrik acil', 'kontrasepsiyon', 'prekonsepsiyonel'] },
     { aile: 'TJOD', numara: 2023, etiket: REF_ACIKLAMA.TJOD_PCOS23, konu: ['pkos', 'pcos', 'polikistik'] },
     { aile: 'TJOD', numara: 2014, etiket: REF_ACIKLAMA.TJOD_ENDO14, konu: ['endometriozis', 'endometriosis'] },
   ]
@@ -104,8 +107,8 @@ export function kdKaynakListesiBlogu(): string {
     '## Doğrulanmış kaynaklar (Kaynak kilidi — yalnız bunlar numara / yılla yazılabilir)',
     ...konular,
     `- jinekoloji (Türk kaynağı adıyla, numarasız): ${trJine}`,
-    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi 2026 (HSGM Yayın No. 1407), Riskli Gebelikler Yönetim Rehberi 2026 (HSGM Yayın No. 1414), Acil Obstetrik Bakım Yönetim Rehberi 2022 (HSGM Yayın No. 1224)',
-    'Numara yalnız kendi satırının konusu için yazılır; listede satırı olmayan konu (ör. postpartum kanama, ektopik, menopoz) numarasız anılır.',
+    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi 2026 (HSGM Yayın No. 1407), Riskli Gebelikler Yönetim Rehberi 2026 (HSGM Yayın No. 1414), Acil Obstetrik Bakım Yönetim Rehberi 2022 (HSGM Yayın No. 1224), Birinci Basamağa Yönelik Tanı ve Tedavi Rehberleri 2026 (HSGM Yayın No. 1395; AUK, menopoz, dismenore, gebelik yakınmaları, obstetrik aciller)',
+    'Numara yalnız kendi satırının konusu için yazılır; listede satırı olmayan konu (ör. postpartum kanama, ektopik) numarasız anılır.',
     'Bu listede olmayan her numara / yıl (ör. başka bir ACOG PB/CO, RCOG Green-top, NICE NG, SMFM Consult Series, TJOD kılavuz yılı) yazılmaz; kaynak adıyla genel anılır.',
   ].join('\n')
 }

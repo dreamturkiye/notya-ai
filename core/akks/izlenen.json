@@ -13,7 +13,7 @@
     "lib/doktor/dozKilidi.ts": "c613f8d078cf2412",
     "lib/doktor/kaynakKilidi.ts": "4d0f6bd0cb80849f",
     "lib/doktor/klinikMetin.ts": "edaad301be6b949c",
-    "lib/kaynaklar/protokolKutuphanesi/belgeler.ts": "4298a7ddbee994b0",
+    "lib/kaynaklar/protokolKutuphanesi/belgeler.ts": "2261217956572af9",
     "lib/kaynaklar/protokolKutuphanesi/cip.ts": "184e90b543406a7e",
     "lib/kaynaklar/protokolKutuphanesi/index.ts": "93deca73ce776f96",
     "lib/kaynaklar/protokolKutuphanesi/uluslararasi.ts": "3e4635e5e93202ec",
@@ -68,7 +68,7 @@
     "specialties/sac-ekimi/prompts/system.md": "5a8d5dd8e8038dfc",
     "specialties/sac-ekimi/prompts/voice.md": "17964b4a42036252"
   },
-  "ozet": "99d6d6d0989a2ee0",
+  "ozet": "f98afbdbff81700f",
   "guncelleme": "2026-11-28",
-  "not": "BIRINCI-BASAMAK-2026: protocol registry gains SB Birinci Basamak 2026 (Yayın No 1395) + HSGM KKKH 2026; pediatri gelisimPlan KKKH item"
+  "not": "KD-SB-2026-ARACLAR + BIRINCI-BASAMAK-2026 KD part: sb-birinci-basamak-tani-tedavi-2026 gains kadin-hastaliklari-dogum and 11 KD sections (pages), note reworded"
 }

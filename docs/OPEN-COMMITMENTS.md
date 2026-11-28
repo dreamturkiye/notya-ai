@@ -59,26 +59,33 @@ Phase 2 progress (2026-11-27):
   (alert behaviour change → needs Kaan's go). Proposal: attention / notify at > 130/80 from week 32, keep ≥ 140/90 notify and
   ≥ 160/110 acil.
 
-- **KD-SB-2026-ARACLAR — KD Araçlar decision logic still on international lists where a 2026 SB table now exists. Owner: Claude. Waits on: Claude (next KD job). Added 2026-11-28.**
-  (a) Preeklampsi profilaksisi tool (`specialties/kadin-dogum/engines/araclar.ts`) ticks ACOG / USPSTF risk factors; SB DÖB
-  2026 Tablo 2 (p. 7) defines its own majör / minör list (≥ 1 majör or ≥ 2 minör → aspirin from week 12). The SB column now
-  states the SB criterion; the ticking logic should offer the SB list as the first column. (b) GDM_RISK still says "not
-  verified from a source" — DÖB 2026 Tablo 4 (p. 9) gives the early-screening criteria. Doctor-facing only, no template
-  impact.
+- **KD-SB-2026-ARACLAR — DONE 2026-11-28 (Kaan approved 2026-11-28).** Doctor-facing only, no template impact.
+  (a) Preeklampsi profilaksisi (`specialties/kadin-dogum/engines/araclar.ts` PE_SB_MAJOR / PE_SB_MINOR, RiskAraci UI): the
+  ticking lists are now SB DÖB 2026 (Yayın No 1402) Tablo 2 (p. 7) — majör: önceki gebelikte hipertansif hastalık, KBH,
+  SLE / APS, tip 1–2 DM, kronik HT; minör: ilk gebelik, ≥ 40 yaş, > 10 yıl aralık, BKİ ≥ 35, ailede preeklampsi, çoğul gebelik;
+  ≥ 1 majör or ≥ 2 minör → aspirin from week 12, no dose printed. ACOG / SMFM / USPSTF stay only in the secondary
+  "Uluslararası (ikincil)" column; the 16 w "ideal" / 28 w limit are labelled international (SB gives no upper limit). Derived
+  ticks: gravida 1 → ilk gebelik (nullipar if gravida unknown), yaş ≥ 40, BKİ ≥ 35, çoğul. (b) GDM (`GDM_SB_RISK`,
+  `gdmDegerlendir`): DÖB 2026 Tablo 4 (p. 9–10) — BKİ ≥ 25 (Asya kökenli ≥ 23) AND ≥ 1 of 9 risk factors → early screening at
+  the first visit (thresholds p. 9: AKŞ ≥ 126, random ≥ 200, HbA1c ≥ %6,5); everyone 24–28 w OGTT. Tests:
+  `specialties/kadin-dogum/tests/araclar.test.ts`.
 
 - **BIRINCI-BASAMAK-2026 — portal templates and pediatri panel re-checked against the HSGM *Birinci Basamağa Yönelik Tanı ve
   Tedavi Rehberleri 2026* (Yayın No 1395, ISBN 978-625-93191-2-4) and *Kritik Doğuştan Kalp Hastalıkları Tarama Programı
   Rehberi* (26.11.2026). Owner: Claude. Added 2026-11-28.** Shipped: registry entries `sb-birinci-basamak-tani-tedavi-2026`,
   `hsgm-kkkh-tarama-2026`; template corrections (ped-hasta-gun, ped-yenidogan, kar-antikoag, dah-/end-hipo, end-tiroid 4 h,
   nor-bas-agrisi, gog-semptom, ftr-agri); pediatri Gelişim taraması KKKH item + migration 217 (applied to TR prod
-  2026-11-28). Details: docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md § SB Birinci Basamak 2026 + KKKH 2026. Still open —
-  (1) **KD chapters of the Birinci Basamak guide** (1.8 genital semptomlar, 2.5.3–2.5.8 PMS, dismenore, menopoz, AUK,
-  gebelik yakınmaları, obstetrik aciller; kd-adet still on FIGO) and adding `kadin-hastaliklari-dogum` to the registry entry's
-  branşlar: left to the KD source session that was editing KD files concurrently. Waits on: Claude (KD session).
-  (2) Asthma control criterion "haftada ikiden fazla rahatlatıcı" (p. 522) needs a 7-day roll-up in the diary engine (the
-  per-entry flag stays ≥ 4/day). Waits on: Claude. (3) KD taburcu checklist "Pulse oksimetre (KKH taraması)"
-  (`specialties/kadin-dogum/engines/dogum-spine.ts`, TaburcuPaketi) carries no timing / thresholds — align with the KKKH
-  guide p. 13–16 in the KD session. Waits on: Claude (KD session). (4) Other chapters not yet compared with any template:
+  2026-11-28). Details: docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md § SB Birinci Basamak 2026 + KKKH 2026.
+  (1) **KD chapters — DONE 2026-11-28 (Kaan approved).** 1.8, 2.5.2–2.5.8, 3.5–3.6 compared; kd-adet (Tablo 187 limits,
+  postmenopausal bleeding, dysmenorrhoea referral, PİH signs; SB first), kd-gebelik-belirti (abdominal trauma, calf / DVT),
+  kd-gebelik-zaman (nausea first after week 16); `kadin-hastaliklari-dogum` + 11 KD sections in the registry entry; KD
+  citation lock carries Yayın No 1395. No KD gyn / menopause / contraception / STI portal template exists — none created.
+  Details: TIBBI-BRANS-PAKETI-ARASTIRMA.md § KD part + asthma roll-up. (2) **Asthma 7-day roll-up — DONE 2026-11-28.**
+  `pencereKurallari` on gog-semptom (≥ 3 of last 7 days with reliever use or daytime symptoms → hekime_bildir; asthma
+  diagnosis / J45–J46 only), computed in `kayitEkle` on already-loaded entries; doctor alerted once per window. Pediatri has
+  no asthma diary → nothing to add there. (3) **KD taburcu pulse oximetry — DONE 2026-11-28.** Now a mandatory item
+  (KKKH p. 13 "Taburculuk öncesinde mutlaka"), label + `KKKH_TARAMA_NOTU` with p. 13–16 timing and thresholds; closing
+  without it needs a documented istisna. Still open — (4) Other chapters not yet compared with any template:
   hipertansiyon (BP rules live on Bugün, not in a package), obezite, KBH patient wording (guide gives none), tütün timeline
   (guide has no week-by-week timeline — WHO stays). Waits on: Claude, next source pass.
 

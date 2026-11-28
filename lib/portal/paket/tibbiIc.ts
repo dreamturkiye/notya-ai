@@ -512,6 +512,8 @@ export const ONKOLOJI_PAKETI: readonly PaketModulTanimi[] = [
 
 // ─── Göğüs hastalıkları ─────────────────────────────────────────────────────────────────────────────────────────────
 const SOLUNUM = { tani: /ast[ıi]m|koah|kronik obstr[uü]ktif|amfizem|bron[sş]it/i, icd: /^J4[4-6]/ }
+const ASTIM = { tani: /ast[ıi]m/i, icd: /^J4[56]/ }
+const ASTIM_KONTROL_HASTA = 'Son 7 günde 2 günden fazla rahatlatıcı ilaca ihtiyaç duydunuz ya da gündüz yakınmanız oldu. Bu, astımınızın tam kontrol altında olmadığını gösterir: hekiminize ilettik, hekiminize başvurun. Eylem planınızın sarı adımını uygulayın; nefes darlığı ağırlaşırsa 112’yi arayın.'
 export const GOGUS_HASTALIKLARI_PAKETI: readonly PaketModulTanimi[] = [
   {
     kod: 'gog-eylem', brans: 'gogus-hastaliklari', tur: 'liste', durum: SOLUNUM, baslik: 'Eylem planım',
@@ -545,6 +547,13 @@ export const GOGUS_HASTALIKLARI_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'alevlenme', kosullar: [{ alan: 'balgam', evet: true }, { alan: 'gece', evet: true }], duzey: 'hekime_bildir', hasta: 'Balgam değişikliği ve gece nefes darlığını hekiminize ilettik; bugün ulaşın.', hekim: 'Nefes günlüğü: balgam değişikliği + noktürnal semptom (alevlenme?).' },
         // SB Birinci Basamak 2026 (Yayın No 1395) 2.3.7 Astım, s. 522: herhangi bir gece uyanma = kontrol ölçütü.
         { id: 'gece', kosullar: [{ alan: 'gece', evet: true }], duzey: 'dikkat', hasta: 'Nefes yakınmasıyla gece uyanmak hastalığınızın tam kontrol altında olmadığını gösterebilir. Bir sonraki kontrolde hekiminize söyleyin; sıklaşırsa beklemeden yazın.', hekim: 'Nefes günlüğü: gece uyanma (astım kontrol ölçütü).' },
+      ],
+      // SB Birinci Basamak 2026 (Yayın No 1395) 2.3.7 Astım, s. 522 — kontrol ölçütleri "haftada ikiden fazla rahatlatıcı
+      // ilaç kullanma ihtiyacı" ve "haftada ikiden fazla gündüz astım semptomu": son 7 günün 3'ünde (ikiden fazla) → hekime.
+      // Yalnız astım tanılı hastada (KOAH aynı günlüğü kullanır; ölçüt astıma aittir).
+      pencereKurallari: [
+        { id: 'astim-rahatlatici-7g', gunKosullari: [{ alan: 'rahatlatici', enAz: 1 }], pencereGun: 7, enAzGun: 3, durum: ASTIM, duzey: 'hekime_bildir', hasta: ASTIM_KONTROL_HASTA, hekim: 'Nefes günlüğü: son 7 günde > 2 gün rahatlatıcı kullanımı — astım kontrol ölçütü (SB Birinci Basamak 2026, s. 522).' },
+        { id: 'astim-gunduz-7g', gunKosullari: [{ alan: 'nefes', enAz: 1 }, { alan: 'oksuruk', enAz: 1 }], pencereGun: 7, enAzGun: 3, durum: ASTIM, duzey: 'hekime_bildir', hasta: ASTIM_KONTROL_HASTA, hekim: 'Nefes günlüğü: son 7 günde > 2 gün gündüz semptomu — astım kontrol ölçütü (SB Birinci Basamak 2026, s. 522).' },
       ],
     },
     kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'GINA', 'GOLD', 'TTD'],

@@ -197,7 +197,7 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
       adimlar: [
         { gun: G(6), baslik: 'Gebeliğin doğrulanması', ayrinti: 'İlk kontrolünüz gebeliğin ilk 14 haftası içinde yapılır. Gebelik kesesi ve kalp atımı ultrasonla görülür; hekiminiz kan ve idrar tetkiklerini ve folik asit kullanımını planlar.' },
         { gun: G(11), baslik: 'İlk trimester taraması', ayrinti: '11–14. haftalarda hekiminiz isterse ense kalınlığı ölçümü ve ikili (kombine) tarama yapılır.' },
-        { gun: G(16), baslik: 'İkinci trimester', ayrinti: 'Bulantı çoğunlukla azalır. Diş kontrolü için uygun bir dönemdir. İlk trimester taraması yapılmadıysa 16–20. haftalarda üçlü ya da dörtlü tarama yapılabilir. Hekiminiz demir desteğini planlar; gebe okuluna katılmayı düşünebilirsiniz.' },
+        { gun: G(16), baslik: 'İkinci trimester', ayrinti: 'Bulantı çoğunlukla azalır; bulantı ve kusma ilk kez 16. haftadan sonra başlarsa hekiminize söyleyin. Diş kontrolü için uygun bir dönemdir. İlk trimester taraması yapılmadıysa 16–20. haftalarda üçlü ya da dörtlü tarama yapılabilir. Hekiminiz demir desteğini planlar; gebe okuluna katılmayı düşünebilirsiniz.' },
         { gun: G(20), baslik: 'Ayrıntılı ultrason ve ilk hareketler', ayrinti: '18–24. haftalar arasında bebeğin gelişimi ayrıntılı ultrasonla değerlendirilir. İlk gebeliklerde hareketler genelde bu haftalarda hissedilmeye başlar; 20. haftadan sonra hareketleri hiç hissetmediyseniz hekiminize söyleyin. Aşı kaydınıza göre hekiminiz tetanos-difteri-boğmaca aşınızı planlar.' },
         { gun: G(24), baslik: 'Gebelik şekeri taraması', ayrinti: '24–28. haftalarda şeker yükleme testi yapılır; hekiminiz hazırlığı söyler. Gebelik şekeri açısından risk taşıyorsanız hekiminiz testi ilk kontrolde de isteyebilir.' },
         { gun: G(28), baslik: 'Üçüncü trimester', ayrinti: 'Bebeğinizin hareketlerini her gün izleyin. Kan grubunuz Rh negatifse 28. haftada antikor testi (indirekt Coombs) tekrarlanır; sonuca göre hekiminiz koruyucu iğneyi planlar. Emzirmeyi, doğumun yapılacağı hastaneyi ve doğum sonrası korunma yöntemlerini konuşmaya başlayın.' },
@@ -233,6 +233,9 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
       // Tehlike işaretleri: SB Doğum Öncesi Bakım Yönetim Rehberi 2026, s. 12–13; acil sevk kriterleri s. 26.
       // Acil Obstetrik Bakım Yönetim Rehberi 2022 (Yayın No 1224): şiddetli kanama = ped 5 dk'dan kısa sürede ıslanır (s. 13),
       // ağır preeklampside epigastrik / sağ üst kadran ağrısı (s. 42), hızlı ilk değerlendirme (s. 9–11), sepsis (s. 67–68).
+      // SB Birinci Basamak 2026 (Yayın No 1395) 2.5.8 Obstetrik Aciller s. 638–640: kanama (ped < 5 dk = şiddetli), hipertansif
+      // aciller, ateş / sepsis, batın içi travma, şiddetli karın ağrısı, preterm eylem = mevcut alanlar + travma alanı;
+      // s. 639 ateş etiyolojisinde derin ven trombozu → baldır alanı; 2.5.7.1 s. 625–626 hiperemezis (oral alım, dehidratasyon).
       alanlar: [
         { id: 'bulanti', etiket: 'Bulantı', tur: 'olcek' },
         { id: 'kusma', etiket: 'Hiçbir şey tutamayacak kadar kusma', tur: 'evet' },
@@ -247,6 +250,8 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'ates', etiket: '38 °C’nin üstünde ateş', tur: 'evet' },
         { id: 'halsiz', etiket: 'Günlük işlerimi yapamayacak kadar halsizim', tur: 'evet' },
         { id: 'kasinti', etiket: 'Nedeni açıklanamayan cilt kaşıntısı', tur: 'evet' },
+        { id: 'travma', etiket: 'Karnıma darbe aldım, düştüm ya da kaza geçirdim', tur: 'evet' },
+        { id: 'baldir', etiket: 'Bacakta (baldırda) ağrı, şişlik, kızarıklık ya da sıcaklık', tur: 'evet' },
       ],
       bayraklar: [
         { id: 'kanama', kosullar: [{ alan: 'kanama', evet: true }], duzey: 'acil', hasta: `Gebelikte kanama acil değerlendirilmelidir: doğum yapacağınız hastaneye gidin ya da ${ACIL_112} Bir ped 5 dakikadan kısa sürede ıslanıyorsa beklemeden 112’yi arayın.`, hekim: 'Gebelik günlüğü: vajinal kanama.' },
@@ -256,6 +261,8 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'kasilma', kosullar: [{ alan: 'kasilma', evet: true }], duzey: 'acil', hasta: `37. haftadan önce düzenli kasılmalar erken doğum belirtisi olabilir: hastaneye gidin ya da ${ACIL_112}`, hekim: 'Gebelik günlüğü: < 37 hafta düzenli kontraksiyon.' },
         { id: 'nobet', kosullar: [{ alan: 'nobet', evet: true }], duzey: 'acil', hasta: `Gebelikte havale, bayılma ya da bilinç kaybı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: nöbet / bayılma / bilinç kaybı (eklampsi? kanama / şok?).' },
         { id: 'nefes', kosullar: [{ alan: 'nefes', evet: true }], duzey: 'acil', hasta: `Gebelikte nefes darlığı, hızlı nefes, çarpıntı ya da göğüs ağrısı acildir: hemen ${ACIL_112}`, hekim: 'Gebelik günlüğü: solunum güçlüğü / takipne / çarpıntı / göğüs ağrısı (emboli? kalp?).' },
+        { id: 'travma', kosullar: [{ alan: 'travma', evet: true }], duzey: 'acil', hasta: `Gebelikte karına darbe, düşme ya da kaza, yakınma olmasa da değerlendirilmelidir: beklemeden doğum yapacağınız hastaneye başvurun. Kanama, karın ağrısı, su gelmesi ya da bayılma hissi varsa ${ACIL_112}`, hekim: 'Gebelik günlüğü: abdominal travma / düşme / kaza (batın içi travma? dekolman?).' },
+        { id: 'baldir', kosullar: [{ alan: 'baldir', evet: true }], duzey: 'acil', hasta: `Gebelikte bacakta ağrılı şişlik pıhtı belirtisi olabilir: bugün beklemeden ${ACIL_112}`, hekim: 'Gebelik günlüğü: baldırda ağrı / şişlik / ısı artışı (DVT?).' },
         { id: 'sislik', kosullar: [{ alan: 'sislik', evet: true }], duzey: 'hekime_bildir', hasta: 'Ani şişliği hekiminize ilettik. Tansiyonunuzu Bugün sayfasından ölçüp girin; baş ağrısı ya da görme değişikliği eklenirse acile gidin.', hekim: 'Gebelik günlüğü: yüz / el / bacakta ani ödem.' },
         { id: 'kusma', kosullar: [{ alan: 'kusma', evet: true }], duzey: 'hekime_bildir', hasta: 'Hiçbir şey tutamadığınızı hekiminize ilettik; bugün ulaşın. İdrarınız çok azaldıysa acile gidin.', hekim: 'Gebelik günlüğü: oral alımı engelleyen kusma (hiperemezis?).' },
         { id: 'ates', kosullar: [{ alan: 'ates', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşinizi hekiminize ilettik; bugün ulaşın. İkinci ölçümde de 38 °C’nin üstündeyse ya da su gelmesi, kötü kokulu akıntı varsa beklemeden doğum yapacağınız hastaneye başvurun. Ateşle birlikte kafa karışıklığı, hızlı nefes ya da baygınlık hissi olursa hemen 112’yi arayın.', hekim: 'Gebelik günlüğü: > 38 °C ateş.' },
@@ -263,7 +270,7 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
         { id: 'kasinti', kosullar: [{ alan: 'kasinti', evet: true }], duzey: 'hekime_bildir', hasta: 'Nedeni açıklanamayan kaşıntıyı hekiminize ilettik; bugün ulaşın.', hekim: 'Gebelik günlüğü: açıklanamayan kaşıntı (gebelik kolestazı?).' },
       ],
     },
-    kaynaklar: ['SB-DOGUM-ONCESI-BAKIM', 'SB-ACIL-OBSTETRIK'],
+    kaynaklar: ['SB-DOGUM-ONCESI-BAKIM', 'SB-ACIL-OBSTETRIK', 'SB-BIRINCI-BASAMAK-2026'],
   },
   {
     kod: 'kd-lohusa-zaman', brans: 'kadin-hastaliklari-dogum', tur: 'zaman', varsayilanKapali: true, baslangicEtiketi: 'Doğum günü',
@@ -328,18 +335,30 @@ export const KD_PAKETI: readonly PaketModulTanimi[] = [
     kod: 'kd-adet', brans: 'kadin-hastaliklari-dogum', tur: 'gunluk', varsayilanKapali: true, yas: 'eriskin', baslik: 'Adet takvimim',
     aciklama: 'Adet günlerinizi, kanama miktarını ve ağrıyı kaydedin. Kontrolde hekiminiz düzeninize birlikte bakar.',
     varsayilan: {
+      // SB Birinci Basamak 2026 (Yayın No 1395): 2.5.6 AUK Tablo 187 s. 620 (normal döngü 24–38 gün, kanama 4,5–8 gün,
+      // amenore = 90 gün kanama yok), s. 621 menopoz sonrası kanama "aksi kanıtlanana kadar kanser", s. 622 hemodinamik
+      // instabilite / s. 624 sevk (ağır kanama); 1.8.2 Vajinal Kanama s. 90 alarm durumları; 2.5.4 Dismenore s. 608 (günlük
+      // işler), s. 609 Tablo 185 (PİH: ateş, akıntı, koku), s. 610 sevk (tedaviye yanıtsız, sonradan başlayan); 2.5.5 Menopoz
+      // s. 616 sevk (postmenopozal kanama). PMS/PMDD günlüğü KD-TARAMA-01'de kalır.
       alanlar: [
         { id: 'adet', etiket: 'Bugün adet kanamam var', tur: 'evet' },
         { id: 'miktar', etiket: 'Kanama miktarı', tur: 'olcek' },
         { id: 'agri', etiket: 'Ağrı', tur: 'olcek' },
         { id: 'yogun', etiket: 'Saatte bir ped ya da tampon değiştirecek kadar kanama', tur: 'evet' },
         { id: 'ara', etiket: 'Adet dışı ya da ilişki sonrası kanama', tur: 'evet' },
+        { id: 'menopozSonrasi', etiket: 'Adetlerim en az bir yıldır kesilmişken kanama oldu', tur: 'evet' },
+        { id: 'agriIs', etiket: 'Adet ağrım ağrı kesiciye rağmen geçmiyor ya da okula / işe gitmemi engelliyor', tur: 'evet' },
+        { id: 'atesAgri', etiket: 'Ateşle birlikte kasık ağrısı ya da kötü kokulu akıntı', tur: 'evet' },
       ],
       bayraklar: [
         { id: 'yogun', kosullar: [{ alan: 'yogun', evet: true }], duzey: 'hekime_bildir', hasta: 'Yoğun kanamayı hekiminize ilettik. Baş dönmesi, bayılma hissi ya da çarpıntı olursa acile gidin.', hekim: 'Adet takvimi: saatte bir ped dolduran kanama.' },
+        { id: 'menopozSonrasi', kosullar: [{ alan: 'menopozSonrasi', evet: true }], duzey: 'hekime_bildir', hasta: 'Menopozdan sonra olan her kanamanın hekim tarafından değerlendirilmesi gerekir. Hekiminize ilettik; kısa sürede muayene olun.', hekim: 'Adet takvimi: postmenopozal kanama — malignite dışlanmalı (SB Birinci Basamak 2026, s. 616, 621).' },
+        { id: 'atesAgri', kosullar: [{ alan: 'atesAgri', evet: true }], duzey: 'hekime_bildir', hasta: 'Ateşle birlikte kasık ağrısı ya da kötü kokulu akıntıyı hekiminize ilettik; bugün beklemeden hekiminize ya da bir sağlık kuruluşuna başvurun.', hekim: 'Adet takvimi: ateş + pelvik ağrı / kötü kokulu akıntı (PİH?).' },
         { id: 'ara', kosullar: [{ alan: 'ara', evet: true }], duzey: 'hekime_bildir', hasta: 'Adet dışı kanamayı hekiminize ilettik; değerlendirilmesi önerilir.', hekim: 'Adet takvimi: intermenstrüel / postkoital kanama.' },
+        { id: 'agriIs', kosullar: [{ alan: 'agriIs', evet: true }], duzey: 'hekime_bildir', hasta: 'Günlük yaşamınızı etkileyen adet ağrısını hekiminize ilettik. Altta yatan bir neden olup olmadığına bakılması önerilir; bir sonraki kontrolde konuşun.', hekim: 'Adet takvimi: tedaviye yanıtsız / işlev kısıtlayan dismenore (SB Birinci Basamak 2026, s. 608, 610 sevk).' },
       ],
+      not: 'Olağan adet döngüsü 24–38 gün, kanama 4,5–8 gün sürer. Döngünüz 24 günden kısa ya da 38 günden uzunsa, kanama 8 günden uzun sürüyorsa ya da gebelik dışında 90 gün adet görmediyseniz hekiminize söyleyin.',
     },
-    kaynaklar: ['TJOD-AUK'],
+    kaynaklar: ['SB-BIRINCI-BASAMAK-2026', 'TJOD-AUK'],
   },
 ]

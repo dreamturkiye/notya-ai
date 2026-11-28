@@ -70,6 +70,25 @@ export interface PaketBayrak {
   hekim: string
 }
 
+/**
+ * Rolling-window rule over the last N calendar days of ONE module's diary entries (e.g. SB Birinci Basamak 2026, 2.3.7
+ * Astım, s. 522: "haftada ikiden fazla" reliever use / daytime symptoms). A day counts when ANY of `gunKosullari` holds in
+ * one of that day's entries; the rule trips when the counted days ≥ `enAzGun` inside `pencereGun` days ending today.
+ * Evaluated server-side on the entries the module read already loaded (no extra round trip). `durum` narrows the rule to
+ * patients whose diagnoses / ICD codes on file match (e.g. asthma, not COPD, in the shared breathing diary).
+ * Registry-owned like `bayraklar` (a professional's template edit never changes it).
+ */
+export interface PaketPencereKurali {
+  id: string
+  gunKosullari: Array<{ alan: string; enAz?: number; evet?: true }>
+  pencereGun: number
+  enAzGun: number
+  durum?: { tani?: RegExp; icd?: RegExp }
+  duzey: PaketDuzey
+  hasta: string
+  hekim: string
+}
+
 export interface PaketAdim { gun: number; baslik: string; ayrinti: string }
 
 export interface PaketIcerik {
@@ -77,6 +96,7 @@ export interface PaketIcerik {
   maddeler?: string[]
   alanlar?: PaketAlan[]
   bayraklar?: PaketBayrak[]
+  pencereKurallari?: PaketPencereKurali[]
   acilar?: string[]
   aylar?: number[]
   not?: string
@@ -281,7 +301,20 @@ export function icerikBirlestir(t: PaketModulTanimi, kabul: PaketIcerik | null):
     not: typeof kabul.not === 'string' && kabul.not.trim() ? kabul.not : v.not,
     alanlar: v.alanlar,
     bayraklar: v.bayraklar,
+    pencereKurallari: v.pencereKurallari,
   }
+}
+
+/** Rolling rules apply only to patients whose diagnoses / ICD codes match the rule's own `durum` (none = always). */
+function pencereKurallariSuz(icerik: PaketIcerik, g: Pick<PaketGirdisi, 'tanilar' | 'icdKodlari'>): PaketIcerik {
+  if (!icerik.pencereKurallari?.length) return icerik
+  const uygun = icerik.pencereKurallari.filter((k) => {
+    if (!k.durum) return true
+    if (k.durum.tani && g.tanilar.some((x) => k.durum!.tani!.test(String(x || '')))) return true
+    if (k.durum.icd && g.icdKodlari.some((x) => k.durum!.icd!.test(String(x || '').toUpperCase()))) return true
+    return false
+  })
+  return { ...icerik, pencereKurallari: uygun.length ? uygun : undefined }
 }
 
 export function hastaPaketiCoz(g: PaketGirdisi): PaketCozumu {
@@ -311,7 +344,7 @@ export function hastaPaketiCoz(g: PaketGirdisi): PaketCozumu {
     }
     const s = g.sablonlar[t.kod]
     if (!s?.kabulAt) { hazirlaniyor.push(t.kod); continue }
-    moduller.push({ tanim: t, icerik: icerikBirlestir(t, s.icerik), baslangic, ayar: h?.ayar ?? {}, neden })
+    moduller.push({ tanim: t, icerik: pencereKurallariSuz(icerikBirlestir(t, s.icerik), g), baslangic, ayar: h?.ayar ?? {}, neden })
   }
   return { brans, moduller, hazirlaniyor }
 }
@@ -322,17 +355,53 @@ const DUZEY_SIRA: Record<PaketDuzey, number> = { dikkat: 1, hekime_bildir: 2, ac
 
 export interface BayrakSonucu { bayrak: PaketBayrak; duzey: PaketDuzey }
 
+function kosulTutar(k: { alan: string; enAz?: number; evet?: true }, veri: Record<string, unknown>): boolean {
+  const v = veri[k.alan]
+  if (k.evet) return v === true
+  if (k.enAz != null) return typeof v === 'number' && Number.isFinite(v) && v >= k.enAz
+  return false
+}
+
 /** Which red-flag rules a diary entry trips (highest level first). */
 export function kayitDegerlendir(icerik: PaketIcerik, veri: Record<string, unknown>): BayrakSonucu[] {
   const out: BayrakSonucu[] = []
   for (const b of icerik.bayraklar || []) {
-    const tum = b.kosullar.every((k) => {
-      const v = veri[k.alan]
-      if (k.evet) return v === true
-      if (k.enAz != null) return typeof v === 'number' && Number.isFinite(v) && v >= k.enAz
-      return false
-    })
-    if (tum) out.push({ bayrak: b, duzey: b.duzey })
+    if (b.kosullar.every((k) => kosulTutar(k, veri))) out.push({ bayrak: b, duzey: b.duzey })
+  }
+  return out.sort((a, b) => DUZEY_SIRA[b.duzey] - DUZEY_SIRA[a.duzey])
+}
+
+export interface PencereSonucu extends BayrakSonucu {
+  /** distinct counted days inside the window */
+  gunSayisi: number
+  /** false when the same rule already tripped on an earlier day of this window (the professional was told then) */
+  yeni: boolean
+}
+
+function gunEkle(gun: string, n: number): string {
+  return new Date(Date.parse(`${gun}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+}
+
+/**
+ * Rolling-window rules (PaketPencereKurali) as of `gun`, over one module's entries (`kayitlar`: { gun, veri } — the
+ * caller passes only this module's rows, the new entry included). Only trips when `gun` itself is a counted day, so a
+ * quiet day never re-raises an old week. Pure; highest level first.
+ */
+export function pencereDegerlendir(icerik: PaketIcerik, kayitlar: ReadonlyArray<{ gun: string; veri: Record<string, unknown> }>, gun: string): PencereSonucu[] {
+  const kurallar = icerik.pencereKurallari || []
+  if (!kurallar.length) return []
+  const out: PencereSonucu[] = []
+  for (const k of kurallar) {
+    const sayilan = new Set<string>()
+    for (const r of kayitlar) {
+      const g = String(r.gun || '').slice(0, 10)
+      if (g && g <= gun && g > gunEkle(gun, -(k.pencereGun + k.pencereGun)) && k.gunKosullari.some((c) => kosulTutar(c, r.veri || {}))) sayilan.add(g)
+    }
+    const pencerede = (bitis: string) => [...sayilan].filter((g) => g <= bitis && g > gunEkle(bitis, -k.pencereGun)).length
+    if (!sayilan.has(gun) || pencerede(gun) < k.enAzGun) continue
+    // already tripped on an earlier counted day inside this window → not new (the professional was alerted then)
+    const onceki = [...sayilan].some((g) => g < gun && g > gunEkle(gun, -k.pencereGun) && pencerede(g) >= k.enAzGun)
+    out.push({ bayrak: { id: k.id, kosullar: [], duzey: k.duzey, hasta: k.hasta, hekim: k.hekim }, duzey: k.duzey, gunSayisi: pencerede(gun), yeni: !onceki })
   }
   return out.sort((a, b) => DUZEY_SIRA[b.duzey] - DUZEY_SIRA[a.duzey])
 }

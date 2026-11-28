@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { gorevleriUret, gorevDurumu, taburcuKurali, pretermOnerileri, bebekGorevleri, pphKarti, partografUyari, ONAM_KUTUPHANESI, CS_ENDIKASYONLARI } from '../engines/dogum-spine'
+import { KKKH_TARAMA_NOTU, gorevleriUret, gorevDurumu, taburcuKurali, pretermOnerileri, bebekGorevleri, pphKarti, partografUyari, ONAM_KUTUPHANESI, CS_ENDIKASYONLARI } from '../engines/dogum-spine'
 
 describe('görev motoru', () => {
   it('generates windows from SAT; ikili is hard with an alternative; Rh task only when Rh negatif', () => {
@@ -25,9 +25,20 @@ describe('görev motoru', () => {
 
 describe('taburcu gate', () => {
   it('blocks without NTP-1/HepB-1/VitK/işitme; documented exception opens it', () => {
-    const r = taburcuKurali({ ntp1: true, hepb1: true, vitk: false, isitme: true }, null)
+    const r = taburcuKurali({ ntp1: true, hepb1: true, vitk: false, isitme: true, pulseox: true }, null)
     assert.equal(r.kapatilabilir, false); assert.deepEqual(r.zorunluEksik, ['K vitamini'])
-    assert.equal(taburcuKurali({ ntp1: true, hepb1: true, vitk: true, isitme: true }, null).kapatilabilir, true)
+    assert.equal(taburcuKurali({ ntp1: true, hepb1: true, vitk: true, isitme: true, pulseox: true }, null).kapatilabilir, true)
+    // HSGM KKKH 2026 s. 13: "Taburculuk öncesinde mutlaka yapılmalıdır" → nabız oksimetresi zorunlu (istisna: erken taburcu / sevk)
+    const ko = taburcuKurali({ ntp1: true, hepb1: true, vitk: true, isitme: true }, null)
+    assert.equal(ko.kapatilabilir, false)
+    assert.deepEqual(ko.zorunluEksik, ['Nabız oksimetresi KKKH taraması (24–48. saat, taburcu öncesi)'])
+    assert.ok(!ko.onerilenEksik.some((x) => /oksimetre/i.test(x)))
+    assert.equal(taburcuKurali({ ntp1: true, hepb1: true, vitk: true, isitme: true }, { tur: 'erken_taburcu', aciklama: '18. saatte taburcu, 36. saatte tekrar ölçüm randevusu' }).kapatilabilir, true)
+    assert.match(KKKH_TARAMA_NOTU, /24–48\. saat/)
+    assert.match(KKKH_TARAMA_NOTU, /SpO₂ ≥ %95 ve fark ≤ %3/)
+    assert.match(KKKH_TARAMA_NOTU, /%90–94 ya da fark > %3 → 1 saat içinde tekrar/)
+    assert.match(KKKH_TARAMA_NOTU, /< %90/)
+    assert.match(KKKH_TARAMA_NOTU, /en geç 72 saat/)
     assert.equal(taburcuKurali({}, { tur: 'sevk', aciklama: 'YDYBÜ sevk, 32 hf' }).kapatilabilir, true)
     assert.equal(taburcuKurali({}, { tur: 'red', aciklama: 'kısa' }).kapatilabilir, false)
   })

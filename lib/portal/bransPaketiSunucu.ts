@@ -27,7 +27,7 @@ import { kronikListe, notAlanlariCoz } from '@/lib/doktor/hastaKayitAlanlari'
 import { hekimeBildir, varsayilanHekimGonderici } from '@/lib/saglikEvi/hekimBildirim'
 import { arkaPlanda } from '@/lib/kurucu/denemeBildirimi'
 import {
-  ayarTemizle, bransModulleri, hastaPaketiCoz, kayitDegerlendir, kayitTemizle,
+  ayarTemizle, bransModulleri, hastaPaketiCoz, kayitDegerlendir, kayitTemizle, pencereDegerlendir,
   modulBransaAitMi, paketBransi, paketModulu, sablonDuzenlemesiTemizle, PAKET_ADI, PAKET_YOLU,
   type CozulmusModul, type HastaAyarKaydi, type PaketIcerik, type SablonKaydi,
 } from './bransPaketi'
@@ -133,6 +133,12 @@ export async function hastaBugunOku(sb: Sb, k: Kapsam, simdi = Date.now()): Prom
 
 type Sonuc = { ok: true; [k: string]: unknown } | { ok: false; status: number; hata: string }
 
+const DUZEY_NO: Record<'acil' | 'hekime_bildir' | 'dikkat', number> = { dikkat: 1, hekime_bildir: 2, acil: 3 }
+/** One module's diary rows from an already-loaded batch (no query). */
+function modulKayitlari(y: Yuk, kod: string): Array<{ gun: string; veri: Record<string, unknown> }> {
+  return y.kayitlar.filter((r) => String(r.modul) === kod).map((r) => ({ gun: String(r.gun).slice(0, 10), veri: (r.veri && typeof r.veri === 'object' ? r.veri : {}) as Record<string, unknown> }))
+}
+
 async function aktifModul(sb: Sb, k: Kapsam, kod: string, simdi: number): Promise<{ y: Yuk; m: CozulmusModul } | null> {
   if (typeof kod !== 'string' || !paketModulu(kod)) return null
   const y = await yukle(sb, k, simdi, { kayitGun: 120, lab: false })
@@ -191,6 +197,15 @@ export async function kayitEkle(sb: Sb, k: Kapsam, govde: unknown, simdi = Date.
     veri = t.veri
     const b = kayitDegerlendir(m.icerik, veri)[0]
     if (b) { seviye = b.duzey; tepki = { duzey: b.duzey, metin: b.bayrak.hasta }; uyari = { kural: `paket:${m.tanim.kod}:${b.bayrak.id}`, hasta: b.bayrak.hasta, hekim: b.bayrak.hekim } }
+    // Rolling-window rules (e.g. asthma "haftada ikiden fazla") on the entries aktifModul already loaded — no extra query.
+    const p = m.icerik.pencereKurallari?.length ? pencereDegerlendir(m.icerik, [...modulKayitlari(am.y, m.tanim.kod), { gun: bugun, veri }], bugun)[0] : undefined
+    if (p && (!b || DUZEY_NO[p.duzey] > DUZEY_NO[b.duzey])) {
+      seviye = p.duzey; tepki = { duzey: p.duzey, metin: p.bayrak.hasta }
+      // the professional is told once per window (the patient sees the message on every counted day)
+      uyari = p.yeni ? { kural: `paket:${m.tanim.kod}:${p.bayrak.id}`, hasta: p.bayrak.hasta, hekim: b ? `${p.bayrak.hekim} · ${b.bayrak.hekim}` : p.bayrak.hekim } : b ? uyari : null
+    } else if (p && b && p.yeni && uyari) {
+      uyari = { ...uyari, hekim: `${b.bayrak.hekim} · ${p.bayrak.hekim}` }
+    }
     if (m.tanim.tur === 'ilac-saati' && typeof veri.saat === 'string') tepki = { duzey: tepki.duzey, metin: tepki.duzey ? tepki.metin : 'Kaydedildi.', ...{ gunPlani: levotiroksinGunPlani(veri.saat) } } as typeof tepki
   } else {
     return { ok: false, status: 400, hata: 'Bu bölüme kayıt girilmez.' }
@@ -331,7 +346,9 @@ export async function hekimPaketOzeti(sb: Sb, k: Kapsam, simdi = Date.now()) {
   const bayraklar = onay ? kayit.filter((r) => r.seviye && r.gun >= ondort).slice(0, 8).map((r) => {
     const m = y.cozum.moduller.find((x) => x.tanim.kod === r.modul)
     const b = m ? kayitDegerlendir(m.icerik, r.veri)[0] : undefined
-    return { gun: r.gun, seviye: r.seviye as 'acil' | 'hekime_bildir' | 'dikkat', modul: m?.tanim.baslik || paketModulu(r.modul)?.baslik || r.modul, metin: b?.bayrak.hekim || null }
+    // an entry flagged by a rolling-window rule (no single-entry flag) gets that rule's professional text
+    const p = !b && m?.icerik.pencereKurallari?.length ? pencereDegerlendir(m.icerik, modulKayitlari(y, r.modul), r.gun)[0] : undefined
+    return { gun: r.gun, seviye: r.seviye as 'acil' | 'hekime_bildir' | 'dikkat', modul: m?.tanim.baslik || paketModulu(r.modul)?.baslik || r.modul, metin: b?.bayrak.hekim || p?.bayrak.hekim || null }
   }) : []
   return {
     brans: y.brans, ad: PAKET_ADI[y.brans], yol: PAKET_YOLU[y.brans],

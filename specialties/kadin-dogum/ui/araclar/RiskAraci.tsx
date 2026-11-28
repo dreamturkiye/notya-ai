@@ -1,12 +1,13 @@
 'use client';
 /**
- * Araçlar › Obstetrik Risk & Sezaryen Endikasyon Notu. Preeklampsi risk faktörleri → aspirin başlama penceresi (12–28 hf, en iyisi
- * 16 hf öncesi; ACOG / SMFM, çift sütun), GDM risk (öneri — hekim kilitler), önceki sezaryen → SSVD tartışma alanları,
+ * Araçlar › Obstetrik Risk & Sezaryen Endikasyon Notu. Preeklampsi risk faktörleri → SB DÖBYR 2026 Tablo 2 majör / minör
+ * (≥ 1 majör ya da ≥ 2 minör → 12. haftadan aspirin; ACOG / SMFM yalnız ikincil not), GDM erken tarama → SB DÖBYR 2026
+ * Tablo 4 (BKİ ≥ 25 / Asya ≥ 23 + ≥ 1 risk faktörü), önceki sezaryen → SSVD tartışma alanları,
  * Robson grubu ve HEKİM KİLİTLİ sezaryen endikasyon notu. Endikasyon / tanı ASLA otomatik seçilmez. Doz yazılmaz. Nota yazmaz.
  */
 import React, { useMemo, useState } from 'react';
 import {
-  PE_YUKSEK, PE_ORTA, GDM_RISK, aspirinProfilaksisi, gdmDegerlendir, vbacTartisma, robsonGrubu, csNotEksikleri, csNotMetni,
+  PE_SB_MAJOR, PE_SB_MINOR, PE_SB_ESIK, GDM_SB_RISK, GDM_SB_BKI, aspirinProfilaksisi, gdmDegerlendir, vbacTartisma, robsonGrubu, csNotEksikleri, csNotMetni,
   CS_ENDIKASYONLARI, tarihOku, haftaOku, sayiOku, trTarih, type RiskFaktoru, type VbacGirdi, type RobsonGirdi,
 } from '../../engines/araclar';
 import { hastaDosyaHref } from '@/lib/doktor/geriNavigasyon';
@@ -30,6 +31,8 @@ function Cipler({ liste, secili, degis, renk }: { liste: RiskFaktoru[]; secili: 
 export default function RiskAraci() {
   const [f, setF] = useState({ tdt: '', yas: '', vki: '', hafta: '', bulgular: '', diger: '', karar: '' });
   const [parite, setParite] = useState<'nullipar' | 'multipar' | ''>('');
+  const [gravida, setGravida] = useState<number | null>(null);
+  const [asya, setAsya] = useState(false);
   const [cogul, setCogul] = useState(false);
   const [pe, setPe] = useState<string[]>([]);
   const [gdm, setGdm] = useState<string[]>([]);
@@ -49,9 +52,11 @@ export default function RiskAraci() {
   const tdt = tarihOku(f.tdt);
   const bugun = bugunIso();
   const yas = sayiOku(f.yas), vki = sayiOku(f.vki);
-  // Girilen alanlardan türeyen faktörler kutuları işaretler; hekim kaldırabilir (kendi seçimi korunur).
+  // Girilen alanlardan türeyen SB Tablo 2 minör faktörleri kutuları işaretler; hekim kaldırabilir (kendi seçimi korunur).
+  // "İlk gebelik" = gravida 1; gravida bilinmiyorsa nullipar parite yaklaşık olarak işaretler (hekim düzeltir).
+  const ilkGebelik = gravida != null ? gravida === 1 : parite === 'nullipar';
   const turemis = [
-    ...(cogul ? ['cogul'] : []), ...(parite === 'nullipar' ? ['nullipar'] : []), ...(yas != null && yas >= 35 ? ['yas35'] : []), ...(vki != null && vki > 30 ? ['obezite'] : []),
+    ...(cogul ? ['cogul'] : []), ...(ilkGebelik ? ['ilk_gebelik'] : []), ...(yas != null && yas >= PE_SB_ESIK.yas ? ['yas40'] : []), ...(vki != null && vki >= PE_SB_ESIK.bki ? ['bki35'] : []),
   ];
   const [kaldirilan, setKaldirilan] = useState<string[]>([]);
   const peSecili = Array.from(new Set([...pe, ...turemis.filter((x) => !kaldirilan.includes(x))]));
@@ -60,7 +65,7 @@ export default function RiskAraci() {
     else { setPe([...pe, k]); setKaldirilan(kaldirilan.filter((x) => x !== k)); }
   };
   const asp = useMemo(() => aspirinProfilaksisi({ secili: peSecili, edd: tdt, bugun }), [peSecili.join(','), tdt, bugun]); // eslint-disable-line react-hooks/exhaustive-deps
-  const gd = gdmDegerlendir({ secili: gdm, edd: tdt, bugun });
+  const gd = gdmDegerlendir({ secili: gdm, bki: vki, asyaKokenli: asya, edd: tdt, bugun });
   const vb = vbacTartisma(v);
   const gaHafta = haftaOku(f.hafta) || (tdt ? (() => { const d = 280 - diffDays(tdt, bugun); return d >= 0 ? { weeks: Math.floor(d / 7), days: d % 7, totalDays: d } : null })() : null);
   const robson = robsonGrubu({ ...rb, parite, oncekiCs: v.oncekiSezaryen > 0, fetus: cogul ? 'cogul' : 'tekil', hafta: gaHafta ? gaHafta.totalDays / 7 : null });
@@ -78,6 +83,7 @@ export default function RiskAraci() {
       if (o.hastaDogum) set('yas', String(Math.floor(diffDays(bugun, o.hastaDogum) / 365.25)));
       if (o.vki) set('vki', String(o.vki).replace('.', ','));
       if (o.para != null) setParite(o.para > 0 ? 'multipar' : 'nullipar');
+      setGravida(o.gravida ?? null);
       setCogul(o.cogul);
       if (o.oncekiSezaryen) setV((p) => ({ ...p, oncekiSezaryen: o.oncekiSezaryen!, kesiTipi: /transvers/i.test(o.kesiTipi || '') ? 'alt_transvers' : /klasik|(^|\s)t(\s|-|$)/i.test(o.kesiTipi || '') ? 'klasik_t' : p.kesiTipi }));
       setMesaj(o.gebelikVar ? 'Gebelik kaydından dolduruldu — risk faktörlerini siz işaretleyin.' : 'Aktif gebelik kaydı yok — alanları elle girin.');
@@ -94,7 +100,7 @@ export default function RiskAraci() {
         <div style={satir}>{alan('tdt', 'TDT — 20.11.2026', 'Tahmini doğum tarihi', 200)}{alan('yas', 'Yaş', 'Anne yaşı', 90)}{alan('vki', 'VKİ — 31,5', 'Vücut kitle indeksi', 130, 'decimal')}</div>
         {f.tdt.trim() && !tdt && <div style={{ ...hata, marginTop: 4 }}>TDT okunamadı — 20.11.2026 biçiminde yazın.</div>}
         <div style={satir}>
-          <Segment etiket="Parite" deger={parite || ('' as 'nullipar')} set={(x) => { setParite(x); setKilitli(false); }} secenekler={[['nullipar', 'Nullipar'], ['multipar', 'Multipar']]} />
+          <Segment etiket="Parite" deger={parite || ('' as 'nullipar')} set={(x) => { setParite(x); setGravida(null); setKilitli(false); }} secenekler={[['nullipar', 'Nullipar'], ['multipar', 'Multipar']]} />
           <Segment etiket="Fetüs sayısı" deger={cogul ? 'cogul' : 'tekil'} set={(x) => { setCogul(x === 'cogul'); setKilitli(false); }} secenekler={[['tekil', 'Tekil'], ['cogul', 'Çoğul']]} />
         </div>
         <div style={{ marginTop: 10 }}><div style={kucuk}>Hasta (isteğe bağlı)</div><KdHastaSecici secili={hasta.id} sec={hastadanDoldur} /></div>
@@ -102,24 +108,26 @@ export default function RiskAraci() {
       </div>
 
       <div style={kutu} aria-live="polite">
-        <div style={etiket}>Preeklampsi risk faktörleri → aspirin profilaksisi</div>
-        <div style={{ ...kucuk, marginBottom: 6 }}>Yüksek risk</div>
-        <Cipler liste={PE_YUKSEK} secili={peSecili} degis={peDegis} renk="#B42318" />
-        <div style={{ ...kucuk, margin: '10px 0 6px' }}>Orta risk</div>
-        <Cipler liste={PE_ORTA} secili={peSecili} degis={peDegis} renk="#B45309" />
+        <div style={etiket}>Preeklampsi risk faktörleri → aspirin profilaksisi <span style={{ ...kucuk, fontWeight: 600 }}>· SB DÖBYR 2026 Tablo 2</span></div>
+        <div style={{ ...kucuk, marginBottom: 6 }}>Majör risk faktörleri</div>
+        <Cipler liste={PE_SB_MAJOR} secili={peSecili} degis={peDegis} renk="#B42318" />
+        <div style={{ ...kucuk, margin: '10px 0 6px' }}>Minör risk faktörleri</div>
+        <Cipler liste={PE_SB_MINOR} secili={peSecili} degis={peDegis} renk="#B45309" />
         <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: asp.karar === 'onerilir' ? 'rgba(219,39,119,0.14)' : 'rgba(0,0,0,0.18)', border: `1px solid ${asp.karar === 'onerilir' ? 'rgba(244,114,182,0.5)' : 'rgba(58,44,34,0.12)'}` }}>
           <div style={{ ...metin, fontWeight: 700, fontSize: 16 }}>{asp.kararMetni}</div>
           {asp.karar !== 'yok' && <div style={{ fontSize: asp.pencere === 'ideal_kapaniyor' ? 17 : 14, fontWeight: asp.pencere === 'ideal_kapaniyor' ? 800 : 600, color: pencereRenk, marginTop: 6 }}>{asp.pencereMetni}</div>}
-          {asp.karar !== 'yok' && asp.baslangic && <div style={{ ...kucuk, marginTop: 4 }}>Pencere: {trTarih(asp.baslangic)} (12+0) → ideal son {trTarih(asp.idealSon)} (15+6) → son {trTarih(asp.son)} (28+0)</div>}
+          {asp.karar !== 'yok' && asp.baslangic && <div style={{ ...kucuk, marginTop: 4 }}>SB: {trTarih(asp.baslangic)} (12+0) itibaren · uluslararası: ideal son {trTarih(asp.idealSon)} (15+6), son {trTarih(asp.son)} (28+0)</div>}
           <div style={{ ...kucuk, marginTop: 6 }}>Başlama kararı, ürün ve doz hekimindir; araç doz yazmaz.</div>
         </div>
         <CiftSutun baslik={asp.cift.baslik} sb={asp.cift.sb} klinik={asp.cift.klinik} />
       </div>
 
       <div style={kutu}>
-        <div style={etiket}>GDM riski <span style={{ ...kucuk, fontWeight: 600 }}>· öneri — hekim kilitler</span></div>
-        <Cipler liste={GDM_RISK} secili={gdm} degis={degis(gdm, setGdm)} renk="#1D4ED8" />
-        <div style={{ ...metin, marginTop: 10 }}>{gd.metin}</div>
+        <div style={etiket}>Gestasyonel diyabet erken tarama <span style={{ ...kucuk, fontWeight: 600 }}>· SB DÖBYR 2026 Tablo 4</span></div>
+        <div style={{ ...kucuk, marginBottom: 6 }}>Ölçüt: BKİ ≥ {GDM_SB_BKI.genel} (Asya kökenli ≥ {GDM_SB_BKI.asya}) ve aşağıdakilerden en az biri. BKİ üstteki alandan okunur{vki != null ? ` (${String(vki).replace('.', ',')})` : ''}.</div>
+        <Kutu on={asya} set={setAsya}>Asya kökenli (BKİ eşiği {GDM_SB_BKI.asya})</Kutu>
+        <Cipler liste={GDM_SB_RISK} secili={gdm} degis={degis(gdm, setGdm)} renk="#1D4ED8" />
+        <div style={{ ...metin, marginTop: 10, fontWeight: gd.erkenTarama ? 700 : 400 }}>{gd.metin}</div>
         {gd.pencere && <div style={kucuk}>24–28. hafta OGTT penceresi: {gd.pencere}</div>}
       </div>
 
@@ -201,7 +209,7 @@ export default function RiskAraci() {
           </>
         ))}
       </div>
-      <div style={{ ...kucuk, marginTop: 4 }}>Kaynak sırası: SB DÖBYR 2026 / Riskli Gebelikler Yönetim Rehberi 2026 → ACOG (CO/PB; PB 205 SSVD) → SMFM 2021 kontrol listesi. Tanı ve endikasyon hekimindir.</div>
+      <div style={{ ...kucuk, marginTop: 4 }}>Kaynak sırası: SB DÖBYR 2026 (Tablo 2 preeklampsi, Tablo 4 GDM erken tarama) / Riskli Gebelikler Yönetim Rehberi 2026 → uluslararası ikincil not: ACOG (CO/PB; PB 205 SSVD), SMFM / USPSTF. Tanı ve endikasyon hekimindir.</div>
     </>
   );
 }

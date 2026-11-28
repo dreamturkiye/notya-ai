@@ -129,9 +129,15 @@ export function pretermOnerileri(k: PretermKart): { madde: string; neden: string
 // ---------- Taburcu gate ----------
 export type TaburcuChecklist = { ntp1: boolean; ntp2_randevu: boolean; hepb1: boolean; vitk: boolean; isitme: boolean; pulseox: boolean; kirmizi_refleks: boolean; gkd: boolean; dvit: boolean; emzirme: boolean }
 export type TaburcuIstisna = { tur: 'red' | 'erken_taburcu' | 'sevk'; aciklama: string } | null
+/**
+ * HSGM Kritik Doğuştan Kalp Hastalıkları Tarama Programı Rehberi (güncelleme 26.11.2026): s. 13 "ideal zaman doğumdan sonra
+ * 24. saat ile 48. saat arasıdır. Taburculuk öncesinde mutlaka yapılmalıdır" → taburcu ZORUNLU maddesi; erken taburcu (< 24 s),
+ * oksijen desteği, sevk = belgelenmiş istisna (s. 13–14). Yorum s. 16 (sağ el + ayak).
+ */
+export const KKKH_TARAMA_NOTU = 'Nabız oksimetresi (HSGM KKKH 2026): 24–48. saatte, taburcu öncesi mutlaka; sağ el + ayak. Geçti: ikisi de SpO₂ ≥ %95 ve fark ≤ %3. Şüpheli: %90–94 ya da fark > %3 → 1 saat içinde tekrar (yine aynıysa kaldı). Kaldı: < %90 → hekim muayenesi ≤ 2 saat, EKO için sevk. Erken taburcu (< 24 saat): 24. saate en yakın ölç, 24–48. saatte tekrar planla (en geç 72 saat); oksijen desteği → kesildikten ≥ 24 saat sonra.'
 export function taburcuKurali(c: Partial<TaburcuChecklist>, istisna: TaburcuIstisna): { kapatilabilir: boolean; zorunluEksik: string[]; onerilenEksik: string[] } {
-  const zorunlu: [keyof TaburcuChecklist, string][] = [['ntp1', 'NTP-1 (topuk kanı, 3–5. gün)'], ['hepb1', 'Hepatit B aşısı 1. doz'], ['vitk', 'K vitamini'], ['isitme', 'İşitme taraması']]
-  const onerilen: [keyof TaburcuChecklist, string][] = [['ntp2_randevu', 'NTP-2 randevusu (ASM, 3–5 g)'], ['pulseox', 'Pulse oksimetre (KKH taraması)'], ['kirmizi_refleks', 'Kırmızı refleks'], ['gkd', 'GKD muayenesi → kalça US planı'], ['dvit', 'D vitamini 3 damla/gün'], ['emzirme', 'Emzirme danışmanlığı']]
+  const zorunlu: [keyof TaburcuChecklist, string][] = [['ntp1', 'NTP-1 (topuk kanı, 3–5. gün)'], ['hepb1', 'Hepatit B aşısı 1. doz'], ['vitk', 'K vitamini'], ['isitme', 'İşitme taraması'], ['pulseox', 'Nabız oksimetresi KKKH taraması (24–48. saat, taburcu öncesi)']]
+  const onerilen: [keyof TaburcuChecklist, string][] = [['ntp2_randevu', 'NTP-2 randevusu (ASM, 3–5 g)'], ['kirmizi_refleks', 'Kırmızı refleks'], ['gkd', 'GKD muayenesi → kalça US planı'], ['dvit', 'D vitamini 3 damla/gün'], ['emzirme', 'Emzirme danışmanlığı']]
   const zorunluEksik = zorunlu.filter(([k]) => !c[k]).map(([, ad]) => ad)
   const onerilenEksik = onerilen.filter(([k]) => !c[k]).map(([, ad]) => ad)
   const istisnaGecerli = !!istisna && istisna.aciklama.trim().length >= 10
@@ -156,7 +162,7 @@ export function bebekGorevleri(b: BebekDogumBilgisi): { kod: string; ad: string;
   if (!b.canli) return []
   const out: { kod: string; ad: string; sahip: 'pediatri' | 'uroloji' | 'kd' }[] = [
     { kod: 'ntp1', ad: 'NTP-1 topuk kanı (3–5. gün)', sahip: 'pediatri' }, { kod: 'hepb1', ad: 'Hepatit B 1. doz', sahip: 'pediatri' }, { kod: 'vitk', ad: 'K vitamini', sahip: 'pediatri' },
-    { kod: 'isitme', ad: 'İşitme taraması', sahip: 'pediatri' }, { kod: 'pulseox', ad: 'Pulse oksimetre KKH taraması', sahip: 'pediatri' }, { kod: 'kirmizi_refleks', ad: 'Kırmızı refleks', sahip: 'pediatri' },
+    { kod: 'isitme', ad: 'İşitme taraması', sahip: 'pediatri' }, { kod: 'pulseox', ad: 'Nabız oksimetresi KKKH taraması (24–48. saat, taburcu öncesi; sağ el + ayak)', sahip: 'pediatri' }, { kod: 'kirmizi_refleks', ad: 'Kırmızı refleks', sahip: 'pediatri' },
     { kod: 'gkd', ad: 'GKD muayenesi → kalça US (4–6 hf)', sahip: 'pediatri' }, { kod: 'dvit', ad: 'D vitamini 3 damla/gün', sahip: 'pediatri' },
   ]
   if (b.hafta < 34 || (b.kiloGram != null && b.kiloGram < 2000)) out.push({ kod: 'ydybu', ad: 'YDYBÜ sevk / değerlendirme (<34 hf veya <2000 g)', sahip: 'pediatri' })

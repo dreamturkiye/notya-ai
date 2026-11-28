@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   sayiOku, tarihOku, haftaOku, eddHesapla, gebelikTakvimi, takvimHastaMetni, analikIzni, istirahatRaporuTaslagi,
-  RAPORSUZ_ISTIRAHAT_UYARISI, EMZIRME_ODENEGI_NOTU, ANALIK, aspirinProfilaksisi, gdmDegerlendir, vbacTartisma, robsonGrubu,
+  RAPORSUZ_ISTIRAHAT_UYARISI, EMZIRME_ODENEGI_NOTU, ANALIK, aspirinProfilaksisi, gdmDegerlendir, PE_SB_MAJOR, PE_SB_MINOR, PE_SB_ESIK, GDM_SB_RISK, GDM_SB_BKI, vbacTartisma, robsonGrubu,
   csNotEksikleri, csNotMetni, CS_ENDIKASYONLARI, type CsNotGirdi,
 } from '../engines/araclar'
 import { addDays } from '../engines/dates'
@@ -137,29 +137,62 @@ test('analık: the "no report → no payment" warning and emzirme note carry the
   assert.doesNotMatch(EMZIRME_ODENEGI_NOTU, /\d+[.,]?\d*\s*(TL|₺)/, 'no invented amount')
 })
 
-test('aspirin: ≥1 yüksek veya >1 orta → önerilir; pencere 12–28 hf, 16 hf öncesi ideal; kapanıyor uyarısı', () => {
+test('aspirin — SB DÖBYR 2026 Tablo 2 (s. 7): ≥ 1 majör ya da ≥ 2 minör → önerilir; SB 12. haftadan; 16/28 yalnız uluslararası', () => {
   const edd = '2026-12-06'; const lmp = addDays(edd, -280)
-  assert.equal(aspirinProfilaksisi({ secili: ['kronik_ht'], edd, bugun: addDays(lmp, 10 * 7) }).karar, 'onerilir')
-  assert.equal(aspirinProfilaksisi({ secili: ['nullipar', 'yas35'], edd, bugun: addDays(lmp, 10 * 7) }).karar, 'onerilir')
-  assert.equal(aspirinProfilaksisi({ secili: ['nullipar'], edd, bugun: addDays(lmp, 10 * 7) }).karar, 'tek_orta')
-  assert.equal(aspirinProfilaksisi({ secili: ['dusuk_gelir'], edd, bugun: addDays(lmp, 10 * 7) }).karar, 'dusunulebilir')
-  assert.equal(aspirinProfilaksisi({ secili: [], edd, bugun: addDays(lmp, 10 * 7) }).karar, 'yok')
-  const p = (hafta: number) => aspirinProfilaksisi({ secili: ['onceki_pe'], edd, bugun: addDays(lmp, hafta) }).pencere
-  assert.equal(p(11 * 7), 'henuz')
-  assert.equal(p(12 * 7), 'ideal')
-  assert.equal(p(15 * 7), 'ideal_kapaniyor')
-  assert.equal(p(20 * 7), 'gec')
-  assert.equal(p(29 * 7), 'kapandi')
-  const a = aspirinProfilaksisi({ secili: ['onceki_pe'], edd: null, bugun: '2026-09-18' })
+  const k = (secili: string[]) => aspirinProfilaksisi({ secili, edd, bugun: addDays(lmp, 10 * 7) }).karar
+  // Her majör tek başına yeter
+  for (const m of PE_SB_MAJOR) assert.equal(k([m.kod]), 'onerilir', m.ad)
+  // İki minör yeter, tek minör yetmez
+  assert.equal(k(['ilk_gebelik', 'yas40']), 'onerilir')
+  assert.equal(k(['cogul', 'aile_pe']), 'onerilir')
+  for (const m of PE_SB_MINOR) assert.equal(k([m.kod]), 'tek_minor', m.ad)
+  assert.equal(k([]), 'yok')
+  // Eski ACOG kodları artık karar üretmez (SB listesi tek işaretleme kaynağı)
+  assert.equal(k(['nullipar', 'yas35']), 'yok')
+  assert.equal(k(['dusuk_gelir']), 'yok')
+  // SB tablo içeriği: majör 5, minör 6; çoğul gebelik SB'de minör
+  assert.deepEqual(PE_SB_MAJOR.map((f) => f.kod), ['onceki_ht_gebelik', 'kbh', 'otoimmun', 'dm', 'kronik_ht'])
+  assert.deepEqual(PE_SB_MINOR.map((f) => f.kod), ['ilk_gebelik', 'yas40', 'aralik10', 'bki35', 'aile_pe', 'cogul'])
+  assert.deepEqual(PE_SB_ESIK, { yas: 40, bki: 35, aralikYil: 10 })
+  const p = (hafta: number) => aspirinProfilaksisi({ secili: ['onceki_ht_gebelik'], edd, bugun: addDays(lmp, hafta) })
+  assert.equal(p(11 * 7).pencere, 'henuz')
+  assert.match(p(11 * 7).pencereMetni, /SB: 12\. haftadan itibaren/)
+  assert.equal(p(12 * 7).pencere, 'ideal')
+  assert.equal(p(15 * 7).pencere, 'ideal_kapaniyor')
+  assert.match(p(15 * 7).pencereMetni, /Uluslararası \(ACOG \/ SMFM\)/)
+  assert.equal(p(20 * 7).pencere, 'gec')
+  assert.equal(p(29 * 7).pencere, 'kapandi')
+  assert.match(p(29 * 7).pencereMetni, /SB rehberi üst sınır belirtmez/)
+  const a = aspirinProfilaksisi({ secili: ['kronik_ht'], edd: null, bugun: '2026-09-18' })
   assert.equal(a.pencere, 'bilinmiyor')
-  assert.match(a.cift.sb, /hekim kilitler/)
-  assert.match(a.cift.sb, /SB DÖBYR 2026 \(Tablo 2\): ≥ 1 majör ya da ≥ 2 minör/) // DÖB 2026 s. 7
-  assert.doesNotMatch(JSON.stringify(aspirinProfilaksisi({ secili: ['onceki_pe'], edd, bugun: addDays(lmp, 13 * 7) })), /\d+\s*mg/i, 'no dose')
+  assert.deepEqual(a.major, ['Kronik hipertansiyon'])
+  assert.match(a.cift.sb, /SB DÖBYR 2026 \(Yayın No 1402\), Tablo 2 \(s\. 7\)/)
+  assert.match(a.cift.sb, /≥ 1 majör ya da ≥ 2 minör/)
+  assert.match(a.cift.klinik, /^Uluslararası \(ikincil\)/)
+  for (const s of [a, p(13 * 7), aspirinProfilaksisi({ secili: ['ilk_gebelik', 'cogul'], edd, bugun: addDays(lmp, 13 * 7) })])
+    assert.doesNotMatch(JSON.stringify({ ...s, cift: { ...s.cift, klinik: '' } }), /\d+\s*(-\s*\d+\s*)?mg/i, 'no dose (SB 80–150 mg is doctor-only, never printed)')
 })
 
-test('GDM preset + SSVD tartışma: klasik/T veya rüptür engel, kısa aralık dikkat, eksik alanlar listelenir', () => {
-  assert.match(gdmDegerlendir({ secili: [], edd: null, bugun: '2026-09-18' }).metin, /24–28/)
-  assert.match(gdmDegerlendir({ secili: ['onceki_gdm'], edd: null, bugun: '2026-09-18' }).metin, /hekim kilitler/)
+test('GDM erken tarama — SB DÖBYR 2026 Tablo 4 (s. 9–10): BKİ ≥ 25 (Asya ≥ 23) VE ≥ 1 risk faktörü', () => {
+  const g = (secili: string[], bki: number | null, asyaKokenli = false) => gdmDegerlendir({ secili, bki, asyaKokenli, edd: null, bugun: '2026-09-18' })
+  assert.equal(GDM_SB_RISK.length, 9)
+  assert.deepEqual(GDM_SB_BKI, { genel: 25, asya: 23 })
+  assert.equal(g([], null).erkenTarama, null)
+  assert.match(g([], null).metin, /BKİ girin/)
+  assert.equal(g(['onceki_gdm'], 25).erkenTarama, true)
+  assert.match(g(['onceki_gdm'], 25).metin, /ilk izlemde kan şekeri/)
+  assert.match(g(['onceki_gdm'], 25).metin, /AKŞ ≥ 126/)
+  assert.equal(g(['onceki_gdm'], 24.9).erkenTarama, false)   // BKİ eşiği altında risk faktörü yetmez
+  assert.match(g(['onceki_gdm'], 24.9).metin, /BKİ < 25/)
+  assert.equal(g(['pkos'], 23, true).erkenTarama, true)      // Asya kökenli eşik 23
+  assert.equal(g(['pkos'], 22.9, true).erkenTarama, false)
+  assert.equal(g([], 31).erkenTarama, false)                  // BKİ tek başına yetmez
+  assert.match(g([], 31).metin, /24–28/)
+  for (const f of GDM_SB_RISK) assert.equal(g([f.kod], 27).erkenTarama, true, f.ad)
+  assert.match(gdmDegerlendir({ secili: [], bki: 22, edd: '2026-12-06', bugun: '2026-09-18' }).pencere ?? '', /–/)
+})
+
+test('SSVD tartışma: klasik/T veya rüptür engel, kısa aralık dikkat, eksik alanlar listelenir', () => {
   const base = { oncekiSezaryen: 1, kesiTipi: 'alt_transvers' as const, sonSezaryenAy: 30, oncekiVajinal: true, oncekiRuptur: false, kaviteMyomektomi: false, previaAkreta: false, prezentasyon: 'bas' as const, tercih: 'ssvd' as const }
   const iyi = vbacTartisma(base)
   assert.equal(iyi.engel.length, 0)
@@ -200,6 +233,12 @@ test('C/S endikasyon notu: hiçbir endikasyon önceden seçilmez; kilit için sa
   const ui = fs.readFileSync(path.join(KOK, 'specialties/kadin-dogum/ui/araclar/RiskAraci.tsx'), 'utf8')
   assert.match(ui, /useState<string\[\]>\(\[\]\);\n\s*const \[aciliyet/)
   assert.doesNotMatch(ui, /\d+\s*mg/i)
+  // KD-SB-2026-ARACLAR: ticking lists are the SB DÖBYR 2026 tables (Tablo 2 PE, Tablo 4 GDM) — no ACOG list chips
+  assert.match(ui, /liste=\{PE_SB_MAJOR\}/)
+  assert.match(ui, /liste=\{PE_SB_MINOR\}/)
+  assert.match(ui, /liste=\{GDM_SB_RISK\}/)
+  assert.match(ui, /bki: vki, asyaKokenli: asya/)
+  assert.doesNotMatch(ui, /PE_YUKSEK|PE_ORTA|GDM_RISK\b|'yas35'|'obezite'/)
 })
 
 test('MEC UI: engine reused, never re-implemented; no product/dose rendered', () => {

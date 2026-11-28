@@ -12,7 +12,7 @@ import { useSearchParams } from 'next/navigation'
 import HastaTypeahead from '@/components/doktor/HastaTypeahead'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import { UYARI_RENK } from '@/lib/doktor/chromeRenk'
-import type { PaketAdim, PaketAlan, PaketBayrak, PaketIcerik } from '@/lib/portal/bransPaketi'
+import type { PaketAdim, PaketAlan, PaketBayrak, PaketIcerik, PaketPencereKurali } from '@/lib/portal/bransPaketi'
 
 type Sablon = { kod: string; tur: string; baslik: string; aciklama: string; varsayilan: PaketIcerik; icerik: PaketIcerik | null; kabulAt: string | null; duzenlendi: boolean; kaynaklar: string[]; yas: string | null }
 type AyarAlani = { id: string; etiket: string; tur: 'sayi' | 'saat' | 'metin' | 'satirlar' | 'evet' | 'plan' }
@@ -80,6 +80,12 @@ function SablonKarti({ s, yenile }: { s: Sablon; yenile: () => void }) {
             <div style={{ fontSize: 13 }}>
               <b>Kırmızı bayraklar</b> (size bildirim + hastaya anında metin):
               <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{(s.varsayilan.bayraklar as PaketBayrak[]).map((b) => <li key={b.id}><span style={{ color: UYARI_RENK[b.duzey].ana, fontWeight: 700 }}>{b.duzey === 'acil' ? 'Acil' : b.duzey === 'hekime_bildir' ? 'Size bildirilir' : 'Dikkat'}</span> — {b.hekim}</li>)}</ul>
+            </div>
+          )}
+          {(s.varsayilan.pencereKurallari || []).length > 0 && (
+            <div style={{ fontSize: 13 }}>
+              <b>Haftalık kurallar</b> (son günlerdeki kayıtlara bakar; yeni durumda size bir kez bildirilir):
+              <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{(s.varsayilan.pencereKurallari as PaketPencereKurali[]).map((k) => <li key={k.id}><span style={{ color: UYARI_RENK[k.duzey].ana, fontWeight: 700 }}>{k.duzey === 'acil' ? 'Acil' : k.duzey === 'hekime_bildir' ? 'Size bildirilir' : 'Dikkat'}</span> — {k.hekim}</li>)}</ul>
             </div>
           )}
           <p style={kucuk}>Kaynak kimlikleri: {s.kaynaklar.join(', ') || '—'} (docs/kaynak). Doz yazılmaz.</p>

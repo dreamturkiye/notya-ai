@@ -758,8 +758,9 @@ export const PROTOKOL_BELGELERI: ProtokolBelgesi[] = [
     branslar: [
       'aile-hekimligi', 'dahiliye', 'pediatri', 'kardiyoloji', 'endokrinoloji', 'gogus-hastaliklari', 'enfeksiyon-hastaliklari',
       'gastroenteroloji', 'nefroloji', 'noroloji', 'psikiyatri', 'dermatoloji', 'kulak-burun-bogaz', 'acil-tip', 'fizik-tedavi', 'uroloji',
+      'kadin-hastaliklari-dogum',
     ],
-    konu: ['birinci basamak', 'aile hekimliği', 'alarm bulguları', 'sevk kriterleri', 'ateşli çocuk', 'hipertansiyon', 'diyabet', 'astım', 'koah', 'kalp yetersizliği', 'antikoagülan', 'kronik böbrek hastalığı', 'tütün'],
+    konu: ['birinci basamak', 'aile hekimliği', 'alarm bulguları', 'sevk kriterleri', 'ateşli çocuk', 'hipertansiyon', 'diyabet', 'astım', 'koah', 'kalp yetersizliği', 'antikoagülan', 'kronik böbrek hastalığı', 'tütün', 'anormal uterin kanama', 'menopoz', 'dismenore', 'gebelik yakınmaları', 'obstetrik aciller', 'kontrasepsiyon'],
     atifAdlari: ['birinci basamağa yönelik tanı ve tedavi rehber', 'birinci basamak tanı ve tedavi rehber'],
     durum: 'guncel', sonDogrulama: '2026-11-28', dogrulamaYontemi: 'kunye', kurumKodlari: ['SB-BELGE'],
     bolumler: [
@@ -783,8 +784,20 @@ export const PROTOKOL_BELGELERI: ProtokolBelgesi[] = [
       { id: 'anafilaksi', baslik: '2.11.2. ANAFİLAKSİ', sayfa: 841, konu: ['anafilaksi'] },
       { id: 'konvulsiyon', baslik: '2.11.3. KONVÜLSİYON', sayfa: 849, konu: ['konvülsiyon', 'status epileptikus', 'febril konvülsiyon'] },
       { id: 'tutun', baslik: '3.7. TÜTÜN BAĞIMLILIĞINA YAKLAŞIM', sayfa: 947, konu: ['sigara bırakma', 'tütün', 'alo 171'] },
+      // Kadın hastalıkları ve doğum bölümleri (KD kaynak geçişi 2026-11-28; basılı sayfa = PDF sayfası − 41)
+      { id: 'genital-semptomlar', baslik: '1.8. GENİTAL SİSTEME AİT SEMPTOMLAR', sayfa: 82, konu: ['vajinal akıntı', 'vajinit', 'pelvik inflamatuar hastalık', 'genital lezyon'] },
+      { id: 'vajinal-kanama', baslik: '1.8.2. Vajinal Kanama', sayfa: 88, konu: ['vajinal kanama', 'postmenopozal kanama', 'alarm durumları'] },
+      { id: 'cybh', baslik: '2.5.2. CİNSEL YOLLA BULAŞAN HASTALIKLAR', sayfa: 591, konu: ['cinsel yolla bulaşan hastalık', 'cybh', 'genital herpes'] },
+      { id: 'pms', baslik: '2.5.3. PREMENSTRÜEL SENDROM', sayfa: 601, konu: ['premenstrüel sendrom', 'pmdd'] },
+      { id: 'dismenore', baslik: '2.5.4. DİSMENORE', sayfa: 607, konu: ['dismenore', 'adet ağrısı', 'sekonder dismenore'] },
+      { id: 'menopoz', baslik: '2.5.5. MENOPOZ', sayfa: 613, konu: ['menopoz', 'postmenopozal kanama', 'vazomotor semptomlar'] },
+      { id: 'auk', baslik: '2.5.6. ANORMAL UTERİN KANAMA', sayfa: 619, konu: ['anormal uterin kanama', 'auk', 'palm-coein', 'amenore'] },
+      { id: 'gebelik-yakinmalari', baslik: '2.5.7. GEBELİKTE SIK YAŞANILAN RAHATSIZLIKLAR', sayfa: 625, konu: ['gebelikte bulantı kusma', 'hiperemezis', 'gebelikte kabızlık', 'gebelikte reflü', 'varis'] },
+      { id: 'obstetrik-aciller', baslik: '2.5.8. OBSTETRİK ACİLLER', sayfa: 637, konu: ['obstetrik acil', 'gebelikte kanama', 'preeklampsi', 'preterm eylem', 'batın içi travma'] },
+      { id: 'prekonsepsiyonel', baslik: '3.5. PREKONSEPSİYONEL DANIŞMANLIK', sayfa: 931, konu: ['prekonsepsiyonel danışmanlık', 'gebelik öncesi', 'folik asit'] },
+      { id: 'kontrasepsiyon', baslik: '3.6. AİLE PLANLAMASI VE KONTRASEPSİYON', sayfa: 935, konu: ['aile planlaması', 'kontrasepsiyon', 'acil kontrasepsiyon'] },
     ],
-    not: 'Künye PDF\'in baskı sayfasından okundu (Kaan hsgm.saglik.gov.tr\'den indirdi, 2026-11-28; site araştırma araçlarına kapalı, bu yüzden dosya URL\'si yazılmadı — izlenen adres künyede basılı HSGM Aile Hekimliği Eğitim ve İzleme DB sayfası). TAHUD ile birlikte hazırlandı; 3 bölüm: semptomlar, hastalıklar, koruyucu sağlık ve özel durumlar. Kadın doğum bölümleri (vajinal akıntı/kanama, AUK, menopoz, gebelik yakınmaları, obstetrik aciller) KD kaynak sahibinin kaydına bırakıldı (docs/OPEN-COMMITMENTS.md BIRINCI-BASAMAK-2026).',
+    not: 'Künye PDF\'in baskı sayfasından okundu (Kaan hsgm.saglik.gov.tr\'den indirdi, 2026-11-28; site araştırma araçlarına kapalı, bu yüzden dosya URL\'si yazılmadı — izlenen adres künyede basılı HSGM Aile Hekimliği Eğitim ve İzleme DB sayfası). TAHUD ile birlikte hazırlandı; 3 bölüm: semptomlar, hastalıklar, koruyucu sağlık ve özel durumlar. Kadın hastalıkları ve doğum bölümleri (1.8 genital semptomlar, 2.5.2–2.5.8, 3.5–3.6) 2026-11-28 KD paket şablonlarıyla karşılaştırıldı ve branşa eklendi (docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md).',
   },
   {
     id: 'hsgm-kkkh-tarama-2026',

@@ -243,7 +243,7 @@ export function gebelikTakvimi(g: TakvimGirdi): TakvimSonuc {
   const an = aneuploidyScreenDual()
   const cift: TakvimDual[] = [
     { baslik: 'Anöploidi taraması', sb: `SUT öder: ${an.sb_required.tests.join(' · ')} (DÖBYR 2026)`, klinik: 'ACOG Practice Advisory (Ocak 2026) + SMFM #74: hücre dışı DNA (NIPT) birincil tarama olabilir; SGK genellikle ödemez', cakisma: an.conflict, uiHint: an.uiHint },
-    { baslik: 'GDM taraması', sb: '24+0–28+0 hf: 75 g OGTT veya 50 g + 100 g (DÖBYR / SUT)', klinik: 'ACOG PB 190: aynı pencere; tarama yöntemi farklı olabilir', cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK },
+    { baslik: 'GDM taraması', sb: '24+0–28+0 hf: 75 g OGTT veya 50 g + 100 g (DÖBYR / SUT); risk grubunda (Tablo 4, s. 9: BKİ ≥ 25 / Asya kökenli ≥ 23 + ≥ 1 risk faktörü) ilk izlemde erken tarama', klinik: 'ACOG PB 190: aynı pencere; tarama yöntemi farklı olabilir', cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK },
     { baslik: 'GBS taraması', sb: '35+0–37+0 hf, protokole göre (DÖBYR)', klinik: 'ACOG CO 797: ~36–37. haftada evrensel kültür', cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK },
     { baslik: 'İzlem sayısı', sb: 'Asgari 4 izlem: ≤14, 18–24, 28–32, 36–38. hafta (DÖBYR 2026)', klinik: 'ACOG Clinical Consensus 8: bireyselleştirilmiş sıklık — klasik şema 28. haftaya dek 4 haftada bir, 28–36 iki haftada bir, 36+ haftalık', cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK },
   ]
@@ -392,34 +392,37 @@ export function istirahatRaporuTaslagi(a: AnalikSonuc, g: { cogul: boolean; eddY
 
 export type RiskFaktoru = { kod: string; ad: string }
 
-/** Preeklampsi risk faktörleri — SMFM 2021 kontrol listesi / USPSTF 2021 (ACOG Practice Advisory ile teyitli). Klinik derinlik sütunu. */
-export const PE_YUKSEK: RiskFaktoru[] = [
-  { kod: 'onceki_pe', ad: 'Önceki gebelikte preeklampsi' },
-  { kod: 'cogul', ad: 'Çoğul gebelik' },
+/**
+ * Preeklampsi risk faktörleri — SB Doğum Öncesi Bakım Yönetim Rehberi 2026 (Yayın No 1402), Tablo 2 (s. 7). Birincil liste:
+ * ≥ 1 majör ya da ≥ 2 minör → kontrendikasyon yoksa 12. haftadan itibaren aspirin (doz hekimindir — araç yazmaz).
+ * ACOG / USPSTF / SMFM yalnız ikincil "uluslararası" notta (cift.klinik) kalır; işaretleme ve karar SB tablosuyla yapılır.
+ */
+export const PE_SB_MAJOR: RiskFaktoru[] = [
+  { kod: 'onceki_ht_gebelik', ad: 'Önceki gebeliklerde hipertansif hastalık' },
+  { kod: 'kbh', ad: 'Kronik böbrek hastalığı' },
+  { kod: 'otoimmun', ad: 'Otoimmün hastalık (SLE veya antifosfolipid sendromu)' },
+  { kod: 'dm', ad: 'Tip 1 ya da tip 2 diyabet' },
   { kod: 'kronik_ht', ad: 'Kronik hipertansiyon' },
-  { kod: 'dm', ad: 'Tip 1 / tip 2 diyabet (gebelik öncesi)' },
-  { kod: 'bobrek', ad: 'Böbrek hastalığı' },
-  { kod: 'otoimmun', ad: 'Otoimmün hastalık (SLE, antifosfolipid sendromu)' },
 ]
-export const PE_ORTA: RiskFaktoru[] = [
-  { kod: 'nullipar', ad: 'Nulliparite' },
-  { kod: 'obezite', ad: 'Obezite (VKİ > 30)' },
-  { kod: 'aile_pe', ad: 'Anne veya kız kardeşte preeklampsi' },
-  { kod: 'yas35', ad: 'Anne yaşı ≥ 35' },
-  { kod: 'aralik10', ad: 'Gebelikler arası > 10 yıl' },
-  { kod: 'onceki_olumsuz', ad: 'Önceki DDA / SGA / olumsuz gebelik sonucu' },
-  { kod: 'ivf', ad: 'IVF gebeliği' },
-  { kod: 'dusuk_gelir', ad: 'Düşük gelir / sosyal dezavantaj' },
+export const PE_SB_MINOR: RiskFaktoru[] = [
+  { kod: 'ilk_gebelik', ad: 'İlk gebelik' },
+  { kod: 'yas40', ad: 'Anne yaşı ≥ 40' },
+  { kod: 'aralik10', ad: 'Gebelik aralığı > 10 yıl' },
+  { kod: 'bki35', ad: 'BKİ ≥ 35 kg/m²' },
+  { kod: 'aile_pe', ad: 'Ailede preeklampsi öyküsü' },
+  { kod: 'cogul', ad: 'Çoğul gebelik' },
 ]
+/** SB Tablo 2 eşikleri — girilen yaş / BKİ'den türeyen minör faktörler bunlarla işaretlenir. */
+export const PE_SB_ESIK = { yas: 40, bki: 35, aralikYil: 10 } as const
 
-export type AspirinKarar = 'onerilir' | 'dusunulebilir' | 'tek_orta' | 'yok'
+export type AspirinKarar = 'onerilir' | 'tek_minor' | 'yok'
 export type AspirinPencere = 'henuz' | 'ideal' | 'ideal_kapaniyor' | 'gec' | 'kapandi' | 'bilinmiyor'
 
 export type AspirinSonuc = {
   karar: AspirinKarar
   kararMetni: string
-  yuksek: string[]
-  orta: string[]
+  major: string[]
+  minor: string[]
   pencere: AspirinPencere
   pencereMetni: string
   baslangic: string | null
@@ -428,21 +431,21 @@ export type AspirinSonuc = {
   cift: TakvimDual
 }
 
-/** Başlama: 12+0 – 28+0 hf, en iyisi 16+0 öncesi (ACOG / SMFM, USPSTF 2021). Doz ve ürün hekimindir — araç yazmaz. */
+/**
+ * Başlama: SB DÖBYR 2026 — 12. haftadan itibaren (üst sınır vermez). 16+0 "ideal" ve 28+0 son sınır yalnız uluslararası
+ * (ACOG / SMFM, USPSTF 2021) bilgisidir ve metinde öyle etiketlenir. Doz ve ürün hekimindir — araç yazmaz.
+ */
 export const ASPIRIN_PENCERE = { baslaGun: 12 * 7, idealSonGun: 16 * 7, sonGun: 28 * 7 } as const
 
 export function aspirinProfilaksisi(g: { secili: readonly string[]; edd: string | null; bugun: string }): AspirinSonuc {
-  const yuksek = PE_YUKSEK.filter((f) => g.secili.includes(f.kod)).map((f) => f.ad)
-  const ortaK = PE_ORTA.filter((f) => g.secili.includes(f.kod))
-  const orta = ortaK.map((f) => f.ad)
+  const major = PE_SB_MAJOR.filter((f) => g.secili.includes(f.kod)).map((f) => f.ad)
+  const minor = PE_SB_MINOR.filter((f) => g.secili.includes(f.kod)).map((f) => f.ad)
   let karar: AspirinKarar = 'yok'
-  if (yuksek.length || orta.length >= 2) karar = 'onerilir'
-  else if (ortaK.length === 1 && ortaK[0].kod === 'dusuk_gelir') karar = 'dusunulebilir'
-  else if (orta.length === 1) karar = 'tek_orta'
+  if (major.length >= 1 || minor.length >= 2) karar = 'onerilir'
+  else if (minor.length === 1) karar = 'tek_minor'
   const kararMetni = {
-    onerilir: 'Düşük doz aspirin profilaksisi endikasyon ölçütünü karşılıyor (≥ 1 yüksek veya > 1 orta risk faktörü).',
-    dusunulebilir: 'Tek orta risk faktörü (düşük gelir) — profilaksi düşünülebilir; hekim değerlendirir.',
-    tek_orta: 'Tek orta risk faktörü — ölçüt karşılanmıyor; klinik tabloya göre hekim değerlendirir.',
+    onerilir: `SB ölçütü karşılanıyor (${major.length ? `${major.length} majör` : ''}${major.length && minor.length ? ' + ' : ''}${minor.length ? `${minor.length} minör` : ''}; ölçüt ≥ 1 majör ya da ≥ 2 minör): kontrendikasyon yoksa 12. haftadan itibaren aspirin profilaksisi.`,
+    tek_minor: 'Tek minör risk faktörü — SB ölçütü (≥ 1 majör ya da ≥ 2 minör) karşılanmıyor; klinik tabloya göre hekim değerlendirir.',
     yok: 'İşaretli risk faktörü yok.',
   }[karar]
   let pencere: AspirinPencere = 'bilinmiyor', pencereMetni = 'Gebelik haftası için TDT girin veya hasta seçin.'
@@ -451,46 +454,70 @@ export function aspirinProfilaksisi(g: { secili: readonly string[]; edd: string 
     const lmp = addDays(g.edd, -280)
     const ga = diffDays(g.bugun, lmp)
     baslangic = addDays(lmp, ASPIRIN_PENCERE.baslaGun); idealSon = addDays(lmp, ASPIRIN_PENCERE.idealSonGun - 1); son = addDays(lmp, ASPIRIN_PENCERE.sonGun)
-    if (ga < ASPIRIN_PENCERE.baslaGun) { pencere = 'henuz'; pencereMetni = `Başlama penceresi ${trTarih(baslangic)} (12+0) tarihinde açılır; en iyisi ${trTarih(idealSon)} (15+6) öncesi.` }
+    if (ga < ASPIRIN_PENCERE.baslaGun) { pencere = 'henuz'; pencereMetni = `SB: 12. haftadan itibaren — ${trTarih(baslangic)} (12+0) tarihinde başlanabilir. Uluslararası (ACOG / SMFM): en iyisi ${trTarih(idealSon)} (15+6) öncesi.` }
     else if (ga < ASPIRIN_PENCERE.idealSonGun) {
       const k = ASPIRIN_PENCERE.idealSonGun - ga
       pencere = k <= KAPANIYOR_GUN ? 'ideal_kapaniyor' : 'ideal'
-      pencereMetni = `İdeal başlama dönemi: 16+0 öncesi — ${k} gün kaldı (${trTarih(idealSon)}).`
-    } else if (ga <= ASPIRIN_PENCERE.sonGun) { pencere = 'gec'; pencereMetni = `16. hafta geçti; başlama penceresi 28+0'a (${trTarih(son)}) kadar açık — yarar erken başlamada daha belirgin.` }
-    else { pencere = 'kapandi'; pencereMetni = '28. hafta geçti — profilaksiye yeni başlama penceresi kapandı.' }
+      pencereMetni = `SB: 12. hafta geçti, başlanabilir. Uluslararası (ACOG / SMFM) ideal dönem 16+0 öncesi — ${k} gün kaldı (${trTarih(idealSon)}).`
+    } else if (ga <= ASPIRIN_PENCERE.sonGun) { pencere = 'gec'; pencereMetni = `SB: 12. haftadan itibaren (üst sınır belirtmez). Uluslararası (ACOG / SMFM): 16. hafta geçti, yeni başlama 28+0'a (${trTarih(son)}) kadar — yarar erken başlamada daha belirgin.` }
+    else { pencere = 'kapandi'; pencereMetni = 'Uluslararası (ACOG / SMFM): 28. hafta geçti — yeni başlama önerilmez. SB rehberi üst sınır belirtmez; hekim değerlendirir.' }
   }
   return {
-    karar, kararMetni, yuksek, orta, pencere, pencereMetni, baslangic, idealSon, son,
+    karar, kararMetni, major, minor, pencere, pencereMetni, baslangic, idealSon, son,
     cift: {
       baslik: 'Preeklampsi profilaksisi',
-      sb: 'SB DÖBYR 2026 (Tablo 2): ≥ 1 majör ya da ≥ 2 minör preeklampsi risk faktörü varsa, kontrendikasyon yoksa 12. haftadan itibaren aspirin (doz hekim belirler); her izlemde TA. Bu aracın işaretleri ACOG / USPSTF listesidir — SB ölçütüyle karşılaştırın; öneri, hekim kilitler.',
-      klinik: 'ACOG / SMFM (USPSTF 2021): ≥ 1 yüksek veya > 1 orta risk → 12–28. hafta arası başla, en iyisi 16. hafta öncesi; doğuma dek sürdür.',
+      sb: 'SB DÖBYR 2026 (Yayın No 1402), Tablo 2 (s. 7): majör — önceki gebelikte hipertansif hastalık, KBH, SLE / APS, tip 1–2 DM, kronik HT; minör — ilk gebelik, ≥ 40 yaş, > 10 yıl gebelik aralığı, BKİ ≥ 35, ailede preeklampsi, çoğul gebelik. ≥ 1 majör ya da ≥ 2 minör → kontrendikasyon yoksa 12. haftadan itibaren aspirin; doz hekim belirler.',
+      klinik: 'Uluslararası (ikincil): ACOG / SMFM, USPSTF 2021 — çoğul gebelik yüksek risk sayılır, yaş eşiği 35, obezite VKİ > 30; başlama 12–28. hafta, en iyisi 16. hafta öncesi. Türkiye\'de SB tablosu esastır.',
       cakisma: true, uiHint: UI_HINT_YASAL_VS_KLINIK,
     },
   }
 }
 
-/** GDM risk faktörleri — öneri listesi (hekim kilitler); eşikler bu repoda bir kaynaktan doğrulanmadı. 24–28 hf OGTT herkes için (DÖBYR). */
-export const GDM_RISK: RiskFaktoru[] = [
-  { kod: 'onceki_gdm', ad: 'Önceki gebelikte GDM' },
-  { kod: 'makrozomi', ad: 'Önceki iri bebek (makrozomi)' },
-  { kod: 'obezite', ad: 'Gebelik öncesi obezite' },
+/**
+ * Gestasyonel diyabet erken tarama — SB DÖBYR 2026 (Yayın No 1402), Tablo 4 (s. 9–10): BKİ ≥ 25 kg/m² (Asya kökenli
+ * bireylerde ≥ 23) VE aşağıdaki risk faktörlerinden en az biri → ilk izlemde kan şekeri (erken tarama). Herkes için
+ * 24–28. hafta 75 g ya da 50 g + 100 g OGTT (s. 9). Tanı eşikleri s. 9: AKŞ ≥ 126 / rastgele ≥ 200 mg/dl / HbA1c ≥ %6,5.
+ */
+export const GDM_SB_RISK: RiskFaktoru[] = [
   { kod: 'aile_dm', ad: 'Birinci derece akrabada diyabet' },
-  { kod: 'pkos', ad: 'PKOS' },
-  { kod: 'prediyabet', ad: 'Bilinen bozulmuş glukoz toleransı / prediyabet' },
+  { kod: 'kvh', ad: 'Kardiyovasküler hastalık öyküsü' },
+  { kod: 'ht', ad: 'Hipertansiyon (KB ≥ 130/80 ya da antihipertansif tedavi)' },
+  { kod: 'dislipidemi', ad: 'Dislipidemi (HDL < 35 ve / veya TG > 250 mg/dl)' },
+  { kod: 'pkos', ad: 'Polikistik over sendromu' },
+  { kod: 'inaktivite', ad: 'Fiziksel inaktivite' },
+  { kod: 'makrozomi', ad: '4000 g ve üzeri doğum öyküsü' },
+  { kod: 'onceki_gdm', ad: 'Gestasyonel diyabet öyküsü' },
+  { kod: 'insulin_direnci', ad: 'İnsülin direnciyle ilişkili durum (şiddetli obezite, akantozis nigrikans, yağlı karaciğer)' },
 ]
+export const GDM_SB_BKI = { genel: 25, asya: 23 } as const
 
-export function gdmDegerlendir(g: { secili: readonly string[]; edd: string | null; bugun: string }) {
-  const faktorler = GDM_RISK.filter((f) => g.secili.includes(f.kod)).map((f) => f.ad)
+export type GdmSonuc = {
+  faktorler: string[]
+  /** SB Tablo 4 ölçütü: true = erken tarama, false = karşılanmıyor, null = BKİ girilmedi (karar verilemez). */
+  erkenTarama: boolean | null
+  metin: string
+  pencere: string | null
+}
+
+export function gdmDegerlendir(g: { secili: readonly string[]; bki: number | null; asyaKokenli?: boolean; edd: string | null; bugun: string }): GdmSonuc {
+  const faktorler = GDM_SB_RISK.filter((f) => g.secili.includes(f.kod)).map((f) => f.ad)
+  const esik = g.asyaKokenli ? GDM_SB_BKI.asya : GDM_SB_BKI.genel
   let pencere: string | null = null
   if (g.edd) { const lmp = addDays(g.edd, -280); pencere = `${trTarih(addDays(lmp, 24 * 7))} – ${trTarih(addDays(lmp, 28 * 7))}` }
-  return {
-    faktorler,
-    metin: faktorler.length
-      ? 'Risk faktörü var: ilk vizitte erken glukoz değerlendirmesi hekimle tartışılır (öneri — hekim kilitler). 24–28. hafta OGTT yine yapılır.'
-      : 'İşaretli GDM risk faktörü yok — 24–28. hafta OGTT tüm gebelerde (DÖBYR).',
-    pencere,
+  const rutin = '24–28. haftada 75 g ya da 50 g + 100 g OGTT tüm gebelerde (SB DÖBYR 2026).'
+  let erkenTarama: boolean | null
+  let metin: string
+  if (g.bki == null) {
+    erkenTarama = null
+    metin = `BKİ girin — SB Tablo 4 ölçütü: BKİ ≥ ${GDM_SB_BKI.genel} (Asya kökenli ≥ ${GDM_SB_BKI.asya}) ve ≥ 1 risk faktörü. ${rutin}`
+  } else if (g.bki >= esik && faktorler.length) {
+    erkenTarama = true
+    metin = `SB Tablo 4 ölçütü karşılanıyor (BKİ ≥ ${esik} + ${faktorler.length} risk faktörü): ilk izlemde kan şekeri ile erken tarama. AKŞ ≥ 126 mg/dl, rastgele ≥ 200 mg/dl ya da HbA1c ≥ %6,5 → aşikar diyabet; altındaysa OGTT; negatifse 24–28. haftada OGTT tekrarlanır.`
+  } else {
+    erkenTarama = false
+    metin = `SB Tablo 4 erken tarama ölçütü karşılanmıyor (${g.bki < esik ? `BKİ < ${esik}` : 'risk faktörü işaretli değil'}). ${rutin}`
   }
+  return { faktorler, erkenTarama, metin, pencere }
 }
 
 // VBAC / SSVD tartışması — yapılandırılmış alanlar. Karar hekim + hastanındır; araç yalnız tartışma notlarını listeler.
