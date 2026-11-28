@@ -6098,3 +6098,10 @@ Built: rubric (7 criteria 0–2, harmful = automatic fail) + release bar (0 harm
 - **AKKS-PROF-PANEL — the blind Prof. comparison waits on panel members.** Owner: **Dr. Gökhan recruits** (Kaan to confirm), Claude runs it. Per branş: one Prof. answers 20 items blind (invite role "Prof. answers"), a different reviewer grades both answers blind (role "Third reviewer"). Until then every score is labelled "kılavuz-altın-cevaba göre" (vs guideline gold answers), never "Prof. ile karşılaştırma". Opened 2026-11-24.
 - **AKKS-BANKA-100 — grow every non-priority branş from 30 to 100 items.** Owner: Claude (2 450 more items: 70 × 35 branşlar), next AKKS sprint on Kaan's go; same format, same review flow. Opened 2026-11-24.
 - **AKKS-TAM-TABAN — baseline for the other 35 branşlar.** Owner: Claude, on Kaan's go (cost: about 1050 answer + 1050 grader calls). The first weekly run (Sunday) measures the tracking set of all 40 branşlar; a full baseline per branş after its gold items are reviewed. Opened 2026-11-24.
+
+- **TARIH-TR-GIRDI-KALAN — remaining native date fields follow the browser locale. Owner: Claude. Waits on: Claude. Added 2026-11-28.**
+  da4d17b2 moved the muayene notu vaccine rows, Yeni Seans and Ayşe's confirm card to `components/core/TrTarihGirdisi.tsx`
+  (gg.aa.yyyy whatever the browser language). About 47 other `<input type="date|datetime-local">` fields in the app still
+  render mm/dd/yyyy in an English browser (Kaan and Dr. Gökhan use US machines). Convert them all to TrTarihGirdisi (core,
+  all 40 branşlar), with tests. Same job: home-screen copy "SOAP'ı bitirin" → "Notu bitirin" (Dr. Gökhan: it is
+  "muayene notu", never SOAP) and the two "AI" labels on the note page (wording rule).
