@@ -58,8 +58,8 @@ export const PROTOCOL_SOURCES: ProtocolSource[] = [
   },
   {
     id: 'dsbyr',
-    title: 'Doğum Sonu Bakım Yönetim Rehberi',
-    year: 2018,
+    title: 'T.C. Sağlık Bakanlığı Doğum Sonu Bakım Yönetim Rehberi DSBYR 2026 HSGM Kadın ve Üreme Sağlığı DB Yayın No. 1407',
+    year: 2026,
     role: 'yasal_taban_sb',
     when_to_cite: 'lohusa izlem, taburculuk süreleri, emzirme',
   },

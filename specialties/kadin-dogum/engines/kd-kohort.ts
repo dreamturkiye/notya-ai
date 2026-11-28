@@ -102,7 +102,7 @@ export function kdKohortSatiri(g: KdKohortGirdi, bugun: string): KdKohortSatir {
       if (pp >= z1.gunBas && !gb.lohusaGunleri.some((d) => d >= z1.gunBas && d <= 7)) {
         ekle('lohusa_1hf', pp <= z1.gunBit ? `Doğum sonrası ${pp}. gün — 1. kontrol zamanı (${z1.gunBas}–${z1.gunBit}. gün)` : `Doğum sonrası ${pp}. gün — 1. hafta kontrolü kaydı yok`, addDays(gb.dogumTarihi, z1.gunBas), 0)
       }
-      // 6. hafta: DSBYR 3. lohusa izlemi 30–40. gün ("6. hafta kapanış"); 49. güne kadar yapılan kayıt kabul edilir.
+      // 6. hafta: DSBYR 2026 3. lohusa izlemi 30–42. gün ("6. hafta kapanış"); 49. güne kadar yapılan kayıt kabul edilir.
       if (pp >= z3.gunBas && !gb.lohusaGunleri.some((d) => d >= z3.gunBas && d <= 49)) {
         ekle('lohusa_6hf', pp <= z3.gunBit ? `Doğum sonrası ${pp}. gün — 6. hafta kontrol zamanı (${z3.gunBas}–${z3.gunBit}. gün)` : `Doğum sonrası ${pp}. gün — 6. hafta kontrolü kaydı yok`, addDays(gb.dogumTarihi, z3.gunBas), 0.5)
       }

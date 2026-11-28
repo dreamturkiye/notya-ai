@@ -42,12 +42,22 @@ Phase 2 progress (2026-11-27):
 - **BRANS-PAKETI-KAYNAK-CHROME — sources NOT REACHABLE ONLINE with WebSearch/WebFetch. Owner: Claude, in a Chrome pass with
   Kaan present. Added 2026-11-28.** Chrome pass done 2026-11-28: REZZY items (aligned word for word), ADA 2026 Rec 3.10,
   TİTCK isotretinoin programme (TEB-relayed TİTCK letter 30.10.2018/189059) and TEMD DM 2026 edition — CONFIRMED.
-  **Still open (owner Claude):** (1) SB *Doğum Öncesi* and *Doğum Sonu Bakım Yönetim Rehberi 2026* — hsgm.saglik.gov.tr
-  does not open from the US even in Kaan's Chrome; needs a Turkish connection (someone in Türkiye or the planned Istanbul
-  VPS) → then re-check kd-gebelik-*, kd-lohusa-* and the KD chapter's "DÖBYR 2026 / Yayın No 1402" claim; (2) read TEMD DM
+  **(1) CLOSED 2026-11-28:** Kaan downloaded the SB *Doğum Öncesi* (Yayın No 1402, ISBN 978-625-93191-7-9) and *Doğum Sonu
+  Bakım Yönetim Rehberi* (Yayın No 1407, ISBN 978-625-93191-6-2) 2026 PDFs from hsgm.saglik.gov.tr; kd-gebelik-*,
+  kd-hareket and kd-lohusa-* updated, "DÖBYR 2026 / Yayın No 1402" verified, registry entries sb-dobyr /
+  sb-dogum-sonu-bakim confirmed (docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md). Follow-up: KD-GEBE-TA-130-80 below.
+  **Still open (owner Claude):** (2) read TEMD DM
   2026, TEMD Dislipidemi 2021 and TEMD Tıbbi Beslenme ve Egzersiz Metabolizması 2023 texts against the dahiliye /
   endokrin / diyetisyen templates; (3) HSGM-hosted copy of the SB TB Rehberi 2019 (same Turkish-connection blocker).
   Monthly MEVZUAT-TAKIP keeps re-checking editions.
+
+- **KD-GEBE-TA-130-80 — pregnancy home-BP thresholds vs SB DÖB 2026. Owner: Claude (build) after Kaan's go. Waits on: Kaan. Added 2026-11-28.**
+  SB *Doğum Öncesi Bakım Yönetim Rehberi* 2026 (pp. 6, 19, 24): from week 32 the pregnant woman measures BP weekly and sees
+  a doctor when it is above 130/80; > 130/80 at a visit → 2 weeks of daily BP; ≥ 140/90 → KHDU referral; ≥ 160/110 → 112.
+  Notya's Bugün pregnancy profile (`lib/saglikEvi/hedefler.ts` GEBELIK_KB) notifies the doctor only from 140/90 (attention
+  135/85). The kd-gebelik-zaman template now tells the patient the SB 130/80 line; the Bugün thresholds were NOT changed
+  (alert behaviour change → needs Kaan's go). Proposal: attention / notify at > 130/80 from week 32, keep ≥ 140/90 notify and
+  ≥ 160/110 acil.
 
 ## TELESAGLIK-BEKLEMEDE — telehealth ON HOLD (Kaan, 2026-11-25: "Put the telehealth on hold for now"). Owner: Kaan. Waits on: Kaan.
 

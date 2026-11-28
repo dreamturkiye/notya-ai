@@ -21,12 +21,12 @@ export const KADIN_DOGUM_PROFILE: SpecialtyProfile = {
   ],
 
   hesaplayicilar: [
-    { id: 'gebelik-yasi', ad: 'Gebelik yaşı / TDT (Naegele, USG düzeltmeli)', kaynak: 'Naegele kuralı; SB DÖB Rehberi 2018', motor: 'lib/clinical/gebelik', deterministik: true },
-    { id: 'sb-izlem-takvimi', ad: 'SB dört izlem takvimi + tarama/takviye maddeleri', kaynak: 'T.C. SB HSGM, Doğum Öncesi Bakım Yönetim Rehberi, 2018', motor: 'lib/clinical/gebelik', deterministik: true },
+    { id: 'gebelik-yasi', ad: 'Gebelik yaşı / TDT (Naegele, USG düzeltmeli)', kaynak: 'Naegele kuralı; SB DÖB Rehberi 2026', motor: 'lib/clinical/gebelik', deterministik: true },
+    { id: 'sb-izlem-takvimi', ad: 'SB dört izlem takvimi + tarama/takviye maddeleri', kaynak: 'T.C. SB HSGM, Doğum Öncesi Bakım Yönetim Rehberi, 2026 (Yayın No. 1402)', motor: 'lib/clinical/gebelik', deterministik: true },
     { id: 'gebelik-uyarilari', ad: 'Rehber eşikli uyarılar (TA, proteinüri, FKA, Rh, postterm, gecikmiş izlem)', kaynak: 'SB DÖB + Riskli Gebelikler Yönetim Rehberi', motor: 'lib/clinical/gebelik', deterministik: true },
     { id: 'kilo-alim-hedefi', ad: 'Gebelik öncesi VKİ\'ye göre kilo alım hedefi', kaynak: 'SB/MEB DÖB modülü (IOM ile uyumlu)', motor: 'lib/clinical/gebelik', deterministik: true },
     { id: 'fetal-biyometri', ad: 'Fetal biyometri persentilleri (HC/BPD/AC/FL) + Hadlock EFW', kaynak: 'INTERGROWTH-21st (Papageorghiou ve ark., Lancet 2014) resmi tablolar, birebir gömülü; Hadlock 1985', motor: 'lib/clinical/fetalBiyometri', deterministik: true },
-    { id: 'lohusa-takvimi', ad: 'SB lohusa izlem takvimi (24 saat → 42. gün)', kaynak: 'T.C. SB Doğum Sonu Bakım Yönetim Rehberi (2014/2018)', motor: 'lib/clinical/lohusaVeJinekoloji', deterministik: true },
+    { id: 'lohusa-takvimi', ad: 'SB lohusa izlem takvimi (24 saat → 42. gün)', kaynak: 'T.C. SB HSGM, Doğum Sonu Bakım Yönetim Rehberi, 2026 (Yayın No. 1407)', motor: 'lib/clinical/lohusaVeJinekoloji', deterministik: true },
     { id: 'ketem-taramalari', ad: 'KETEM tarama durumu (serviks HPV 30-65/5y, mamografi 40-69/2y, kolorektal 50-70/2y)', kaynak: 'T.C. SB Kanser Tarama Standartları', motor: 'lib/clinical/lohusaVeJinekoloji', deterministik: true },
     { id: 'genetik-tarama-kayit', ad: 'Genetik/kromozomal tarama kaydı (ikili/üçlü-dörtlü/NIPT/invaziv) — RİSK HESAPLAMAZ, yalnız laboratuvar sonucunu kaydeder', kaynak: 'FMF Türkçe eğitim materyali (terminoloji/pencere), SB DÖB Rehberi, TJOD/Perinatoloji pratiği', motor: 'lib/clinical/genetikTarama', deterministik: true },
   ],
@@ -57,7 +57,7 @@ export const KADIN_DOGUM_PROFILE: SpecialtyProfile = {
   ekKaynaklar: [
     'ACOG Practice Bulletin / Committee Opinion / Clinical Consensus — TR hekim pratik gold (Dr. Gökhan Mamur)',
     'T.C. SB HSGM — Doğum Öncesi Bakım Yönetim Rehberi DÖBYR 2026 (Yayın No. 1402) — yasal taban',
-    'Doğum Sonu Bakım Yönetim Rehberi',
+    'T.C. SB HSGM — Doğum Sonu Bakım Yönetim Rehberi 2026 (Yayın No. 1407) — yasal taban',
     'Riskli Gebelikler Yönetim Rehberi',
     'Williams Obstetrik 26 (TR Tıraş/Çakıroğlu) — ders kitabı derinliği',
     'Berek & Novak 16–17 — jinekoloji',

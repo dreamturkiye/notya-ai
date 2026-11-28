@@ -11,7 +11,7 @@ export const KADIN_DOGUM_MANIFEST = {
   books: [
     { id: 'acog', role: 'pratik_altin_standart_tr_hekim', title: 'ACOG Practice Bulletin / Committee Opinion / Obstetric Care Consensus', year: 2024 },
     { id: 'dobyr-2026', role: 'yasal_taban_sb', title: 'T.C. Sağlık Bakanlığı Doğum Öncesi Bakım Yönetim Rehberi', year: 2026 },
-    { id: 'dsbyr', role: 'yasal_taban_sb', title: 'Doğum Sonu Bakım Yönetim Rehberi', year: 2018 },
+    { id: 'dsbyr', role: 'yasal_taban_sb', title: 'T.C. Sağlık Bakanlığı Doğum Sonu Bakım Yönetim Rehberi', year: 2026 },
     { id: 'riskli-gebelikler', role: 'yasal_taban_sb', title: 'Riskli Gebelikler Yönetim Rehberi', year: 2014 },
     { id: 'williams-26', role: 'obstetrik_ders_kitabi', title: 'Williams Obstetrik 26', year: 2025 },
     { id: 'berek-novak-16-17', role: 'jinekoloji-gold', title: 'Berek & Novak Jinekoloji 16–17', year: 2020 },

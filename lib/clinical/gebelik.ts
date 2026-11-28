@@ -1,7 +1,7 @@
 /**
  * NOTYA-KHD-01 (Kaan 2026-09-14): Gebelik takibi motoru — Kadın Hastalıkları ve Doğum chapter.
  * Kaynak: T.C. Sağlık Bakanlığı, Halk Sağlığı Genel Müdürlüğü, "Doğum Öncesi Bakım Yönetim
- * Rehberi" (2018) — 4 izlem takvimi, tarama/takviye maddeleri. Tamamen deterministik; LLM hiçbir
+ * Rehberi" (2026, Yayın No. 1402) — 4 izlem takvimi, tarama/takviye maddeleri. Tamamen deterministik; LLM hiçbir
  * hafta/tarih/risk hesabı yapmaz. Fetal biyometri PERSENTİLİ burada YOK (doğrulanmış açık tablo
  * gömülmeden uydurulmaz — uzman incelemesine bırakıldı); yalnız ölçümler kaydedilir.
  */
@@ -48,7 +48,7 @@ export const SB_IZLEM_TAKVIMI: IzlemPenceresi[] = [
     'Kilo, tansiyon, idrar (protein), fundus yüksekliği, fetal kalp atımı',
     '12. haftadan itibaren D vitamini 1200 IU/gün — başlandı mı?',
     'Demir desteği 40-60 mg/gün (SB demir akış şeması)',
-    'Ayrıntılı (anomali) USG 18-22. hafta',
+    'Ayrıntılı (anomali) USG 18-24. hafta',
     'Tetanoz aşısı (doz kontrolü)',
     'Nöral tüp defekti taraması / ikili-üçlü test sonuçlarının değerlendirilmesi',
   ]},
@@ -111,7 +111,7 @@ export function gebelikUyarilari(g: GebelikYasi | null, son: IzlemGirdisi | null
   }
   if (g.hafta >= 24 && g.hafta <= 28) u.push({ seviye: 'bilgi', metin: '24-28. hafta: glukoz tarama testi (GDM) zamanı.' })
   if (g.hafta >= 11 && g.hafta <= 14) u.push({ seviye: 'bilgi', metin: '11-14. hafta: ense saydamlığı USG penceresi.' })
-  if (g.hafta >= 18 && g.hafta <= 22) u.push({ seviye: 'bilgi', metin: '18-22. hafta: ayrıntılı (anomali) USG penceresi.' })
+  if (g.hafta >= 18 && g.hafta <= 24) u.push({ seviye: 'bilgi', metin: '18-24. hafta: ayrıntılı (anomali) USG penceresi.' })
   if (rhNegatif && g.hafta >= 28 && g.hafta <= 30) u.push({ seviye: 'dikkat', metin: 'Rh negatif — 28. hafta anti-D immünglobulin değerlendirmesi.' })
   if (g.hafta >= 41) u.push({ seviye: 'dikkat', metin: '41+ hafta — postterm izlem/doğum indüksiyonu değerlendirmesi.' })
   const gecikmis = izlemDurumlari(g.hafta, izlemler.map((i) => i.hafta)).filter((p) => p.durum === 'gecikmis')

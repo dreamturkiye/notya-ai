@@ -102,7 +102,7 @@ export default function KdKohortPaneli() {
         <div style={{ borderRadius: 14, overflow: 'hidden', border: '2px solid rgba(251,146,60,0.6)', marginBottom: 14 }}>
           <div style={{ background: 'rgba(234,88,12,0.22)', padding: '10px 14px' }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: '#FFEDD5', letterSpacing: '0.8px', textTransform: 'uppercase' }}>Lohusa — öncelikli ({lohusalar.length})</div>
-            <div style={{ fontSize: 13, color: '#FED7AA', marginTop: 2 }}>Doğum sonu kontroller sık atlanır; doğum sonrası haftalar ağır komplikasyonların görülebildiği dönemdir. 1. hafta (2–5. gün) ve 6. hafta (30–40. gün) izlemleri — Doğum Sonu Bakım Yönetim Rehberi.</div>
+            <div style={{ fontSize: 13, color: '#FED7AA', marginTop: 2 }}>Doğum sonu kontroller sık atlanır; doğum sonrası haftalar ağır komplikasyonların görülebildiği dönemdir. 1. hafta (2–5. gün) ve 6. hafta (30–42. gün) izlemleri — Doğum Sonu Bakım Yönetim Rehberi 2026.</div>
           </div>
           {lohusalar.map((s, i) => satir(s, i, i === lohusalar.length - 1))}
         </div>

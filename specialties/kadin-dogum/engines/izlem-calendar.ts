@@ -127,7 +127,7 @@ export const LOHUSA_DISCHARGE = {
   cs_min_hours: 48,
 }
 
-/** 6 lohusa visits: hospital 3 + ASM/home 3. Clinic windows days 2–5, 13–17, 30–40. */
+/** 6 lohusa visits: hospital 3 + ASM/home 3. Windows days 2–5, 13–17, 30–42 (SB Doğum Sonu Bakım Yönetim Rehberi 2026, s. 31, 39, 41). */
 export function lohusaCalendar(): PlannedVisit[] {
   const hastane: PlannedVisit[] = [
     { kind: 'lohusa_hastane', ga_or_pp_day: 0, sb_required: true, acog_recommended: true, source: 'both', duration_min: 20, checklist: ['doğum notu', 'kanama', 'KB', 'emzirme', `NSD ≥${LOHUSA_DISCHARGE.nsd_min_hours}s / CS ≥${LOHUSA_DISCHARGE.cs_min_hours}s taburcu`], layer: 'lohusa' },
@@ -137,7 +137,7 @@ export function lohusaCalendar(): PlannedVisit[] {
   const asm: PlannedVisit[] = [
     { kind: 'lohusa_asm', ga_or_pp_day: 3, sb_required: true, acog_recommended: true, source: 'both', duration_min: 20, checklist: ['ASM/ev ziyareti', 'pencere 2–5 gün', 'emzirme', 'yenidoğan'], layer: 'lohusa' },
     { kind: 'lohusa_asm', ga_or_pp_day: 15, sb_required: true, acog_recommended: true, source: 'both', duration_min: 20, checklist: ['pencere 13–17 gün', 'epizyotomi/kesi', 'duygu durum'], layer: 'lohusa' },
-    { kind: 'lohusa_asm', ga_or_pp_day: 35, sb_required: true, acog_recommended: true, source: 'both', duration_min: 20, checklist: ['pencere 30–40 gün', 'aile planlaması', '6. hafta kapanış'], layer: 'lohusa' },
+    { kind: 'lohusa_asm', ga_or_pp_day: 35, sb_required: true, acog_recommended: true, source: 'both', duration_min: 20, checklist: ['pencere 30–42 gün', 'aile planlaması', '6. hafta kapanış'], layer: 'lohusa' },
   ]
   return [...hastane, ...asm]
 }
@@ -235,8 +235,8 @@ export function markVisitsDone(
         const hi = v.ga_or_pp_day
         return { ...v, done: pp.some((d) => d >= lo && d <= hi) }
       }
-      // ASM windows: 2–5, 13–17, 30–40 (anchors 3 / 15 / 35)
-      const window = v.ga_or_pp_day <= 5 ? [2, 5] : v.ga_or_pp_day <= 17 ? [13, 17] : [30, 40]
+      // ASM windows: 2–5, 13–17, 30–42 (anchors 3 / 15 / 35)
+      const window = v.ga_or_pp_day <= 5 ? [2, 5] : v.ga_or_pp_day <= 17 ? [13, 17] : [30, 42]
       return { ...v, done: pp.some((d) => d >= window[0] && d <= window[1]) }
     }
     return { ...v, done: false }

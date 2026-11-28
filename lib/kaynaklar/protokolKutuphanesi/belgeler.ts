@@ -633,6 +633,34 @@ export const PROTOKOL_BELGELERI: ProtokolBelgesi[] = [
     not: 'Künye EKMUD sitesindeki kopyadan okundu (resmî HSGM dosyası araştırma araçlarıyla açılamadı). 2. baskı Mayıs 2019; daha yeni baskı bulunamadı.',
   },
   {
+    id: 'sb-dobyr',
+    baslik: 'Doğum Öncesi Bakım Yönetim Rehberi',
+    kisaAd: 'SB Doğum Öncesi Bakım Yönetim Rehberi',
+    yayinciKodu: 'SB-HSGM', yayinci: `${SB_HSGM} · Kadın ve Üreme Sağlığı Dairesi Başkanlığı (hsgm.saglik.gov.tr)`, tur: 'sb-rehber',
+    surum: '1. Baskı (Ankara, 2026)', yil: 2026, yayinNo: 1402, isbn: '978-625-93191-7-9',
+    url: null,
+    takipUrl: ['https://hsgm.saglik.gov.tr/tr/dokumanlar-kadin%C3%BCremesagligi.html'],
+    branslar: ['kadin-hastaliklari-dogum', 'aile-hekimligi'],
+    konu: ['doğum öncesi bakım', 'gebe izlem', 'antenatal', 'tehlike işaretleri', 'gestasyonel diyabet taraması', 'anti-d'],
+    atifAdlari: ['doğum öncesi bakım yönetim rehberi', 'döbyr'],
+    durum: 'guncel', sonDogrulama: '2026-11-28', dogrulamaYontemi: 'kunye', kurumKodlari: ['SB-BELGE'],
+    not: 'Künye 2026 PDF\'inin baskı sayfasından okundu (Kaan hsgm.saglik.gov.tr\'den indirdi, 2026-11-28; site araştırma araçlarına kapalı, bu yüzden dosya URL\'si yazılmadı). 2018 baskısının (Yayın No 925) yerini alır. En az 4 izlem: ilk 14 hafta, 18–24, 28–32, 36–38. hafta (docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md § Source verification).',
+  },
+  {
+    id: 'sb-dogum-sonu-bakim',
+    baslik: 'Doğum Sonu Bakım Yönetim Rehberi',
+    kisaAd: 'SB Doğum Sonu Bakım Yönetim Rehberi',
+    yayinciKodu: 'SB-HSGM', yayinci: `${SB_HSGM} · Kadın ve Üreme Sağlığı Dairesi Başkanlığı (hsgm.saglik.gov.tr)`, tur: 'sb-rehber',
+    surum: '1. Baskı (Ankara, 2026)', yil: 2026, yayinNo: 1407, isbn: '978-625-93191-6-2',
+    url: null,
+    takipUrl: ['https://hsgm.saglik.gov.tr/tr/dokumanlar-kadin%C3%BCremesagligi.html'],
+    branslar: ['kadin-hastaliklari-dogum', 'aile-hekimligi'],
+    konu: ['doğum sonu', 'lohusa', 'postpartum', 'lohusa izlemi', 'emzirme', 'edinburgh'],
+    atifAdlari: ['doğum sonu bakım yönetim rehberi', 'lohusalık bakım'],
+    durum: 'guncel', sonDogrulama: '2026-11-28', dogrulamaYontemi: 'kunye', kurumKodlari: ['SB-BELGE'],
+    not: 'Künye 2026 PDF\'inin baskı sayfasından okundu (Kaan hsgm.saglik.gov.tr\'den indirdi, 2026-11-28; site araştırma araçlarına kapalı, bu yüzden dosya URL\'si yazılmadı). 2018 baskısının yerini alır. En az 6 izlem: 0–1, 1–6, 6–24. saat (hastane), 2–5, 13–17, 30–42. gün; NSD ≥ 24 sa, sezaryen ≥ 48 sa yatış; EPDS kesme puanı 12.',
+  },
+  {
     id: 'sb-izlem-protokolleri-2018',
     baslik: 'Bebek, Çocuk, Ergen İzlem Protokolleri',
     kisaAd: 'SB Bebek, Çocuk, Ergen İzlem Protokolleri',
@@ -722,8 +750,6 @@ export const PROTOKOL_BELGELERI: ProtokolBelgesi[] = [
 
   // ─── SB rehberleri (resmî kopyası bulunamadı) ────────────────────────────────────────────────────────────────────
   ...[
-    ['sb-dobyr', 'Doğum Öncesi Bakım Yönetim Rehberi', ['kadin-hastaliklari-dogum', 'aile-hekimligi'], ['doğum öncesi bakım', 'gebe izlem', 'antenatal'], ['doğum öncesi bakım yönetim rehberi', 'döbyr'], '2018 baskısı (HSGM Yayın No. 925) WHO politika platformundaki kopyasından okundu (2026-11-27). HSGM "Dokümanlar / Yayınlarımız" listesi bir arama dizininde "Doğum Öncesi Bakım Yönetim Rehberi 2026" adını gösteriyor; HSGM sayfaları araştırma araçlarına kapalı (robots) — 2026 baskısının künyesi okunmadı, bu yüzden sürüm yazılmadı (docs/kaynak/TIBBI-BRANS-PAKETI-ARASTIRMA.md § Source verification).'],
-    ['sb-dogum-sonu-bakim', 'Doğum Sonu Bakım Yönetim Rehberi', ['kadin-hastaliklari-dogum', 'aile-hekimligi'], ['doğum sonu', 'lohusa', 'postpartum'], ['doğum sonu bakım yönetim rehberi', 'lohusalık bakım'], '2018 baskısı WHO politika platformundaki kopyasından okundu (2026-11-27; en az 6 izlem: 0–1 sa, 1–6 sa, 6–24 sa, 2–5., 13–17., 30–42. gün). HSGM listesi "Doğum Sonu Bakım Yönetim Rehberi 2026" adını gösteriyor; künyesi okunamadı (robots) — sürüm yazılmadı.'],
     ['sb-acil-obstetrik-bakim', 'Acil Obstetrik Bakım Yönetim Rehberi', ['kadin-hastaliklari-dogum', 'acil-tip'], ['acil obstetrik', 'postpartum kanama', 'eklampsi'], ['acil obstetrik bakım yönetim rehberi'], '2009 baskısı (AÇSAP GM, Ankara) üniversite sitesindeki kopyadan okundu (2026-11-27); daha yeni baskı bulunamadı, resmî (saglik.gov.tr) kopya bulunamadı.'],
     ['sb-dogum-sezaryen-eylemi', 'Doğum ve Sezaryen Eylemi Yönetim Rehberi', ['kadin-hastaliklari-dogum'], ['doğum eylemi', 'sezaryen', 'partograf'], ['doğum ve sezaryen eylemi yönetim rehberi'], 'Resmî kopya bulunamadı (yalnız üniversite sitelerinde kopyalar).'],
     ['sb-riskli-gebelikler', 'Riskli Gebelikler Yönetim Rehberi', ['kadin-hastaliklari-dogum'], ['riskli gebelik', 'preeklampsi', 'sevk'], ['riskli gebelikler yönetim rehberi'], 'Resmî kopya bulunamadı.'],

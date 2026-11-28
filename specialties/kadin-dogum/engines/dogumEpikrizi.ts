@@ -4,8 +4,8 @@
  * taburcu_checklist; the linked operation note for a caesarean; the patient's active medicines). Nothing clinical is
  * invented: a value that was not recorded prints as "—".
  *
- * The standard advice blocks follow T.C. Sağlık Bakanlığı Doğum Sonu Bakım Yönetim Rehberi (lohusa izlemleri at 2–5,
- * 13–17 and 30–40 days: LOHUSA_ZIYARETLERI) and WHO recommendations on maternal and newborn care for a positive
+ * The standard advice blocks follow T.C. Sağlık Bakanlığı Doğum Sonu Bakım Yönetim Rehberi 2026 (lohusa izlemleri at 2–5,
+ * 13–17 and 30–42 days: LOHUSA_ZIYARETLERI) and WHO recommendations on maternal and newborn care for a positive
  * postnatal experience (2022); the contraception lines come from the chapter's WHO-MEC engine
  * (postpartumKontrasepsiyonBaslangic). The doctor edits the printed advice before signing if needed.
  */

@@ -1,11 +1,11 @@
 /**
  * NOTYA-KHD-03 — Lohusa izlemi + jinekoloji (kadın sağlığı) motoru.
- * Kaynaklar: T.C. SB Doğum Sonu Bakım Yönetim Rehberi (2014/2018) — ilk 24 saat hastane protokolü,
+ * Kaynaklar: T.C. SB Doğum Sonu Bakım Yönetim Rehberi (2026, HSGM Yayın No. 1407) — ilk 24 saat hastane protokolü,
  * 24 saat → 42. gün doğum sonrası bakım protokolü; T.C. SB Kanser Tarama Standartları (KETEM):
  * serviks HPV/smear 30-65 yaş 5 yılda bir, meme mamografi 40-69 yaş 2 yılda bir, kolorektal
  * (GGK) 50-70 yaş 2 yılda bir; SB Aile Planlaması Danışmanlığı yöntem listesi.
- * Lohusa izlem pencerelerinin kesin gün aralıkları rehberin 2018 baskısından hekimle doğrulanacak
- * (specialistReview) — burada rehberin iki bölümlü yapısı + 42 gün bitiş noktası esas alındı.
+ * Lohusa izlem pencereleri 2026 baskısından doğrulandı (2026-11-28): 0–1 / 1–6 / 6–24. saat hastanede, ardından
+ * 2–5. gün (s. 31), 13–17. gün (s. 39), 30–42. gün (s. 41); EPDS 2–5. gün izleminde uygulanır (s. 33), kesme puanı 12 (s. 46).
  */
 
 export interface LohusaPenceresi { no: 1 | 2 | 3 | 4; etiket: string; gunBas: number; gunSon: number; maddeler: string[] }
@@ -21,7 +21,7 @@ export const SB_LOHUSA_TAKVIMI: LohusaPenceresi[] = [
     'Kanama (loşi) miktarı/kokusu, uterus involüsyonu, ateş, perine/insizyon iyileşmesi',
     'Meme/emzirme: tutuş, süt gelişi, meme başı sorunları, tıkanıklık/mastit belirtileri',
     'Demir desteğine devam (SB demir akış şeması), beslenme, sıvı',
-    'Duygu durumu, uyku, destek sistemi; tehlike işaretleri eğitimi',
+    'Duygu durumu, uyku, destek sistemi — Edinburgh (EPDS) uygulanır, ≥12 puan sevk; tehlike işaretleri eğitimi',
   ]},
   { no: 3, etiket: '3. izlem (13.-17. gün)', gunBas: 13, gunSon: 17, maddeler: [
     'Loşi değişimi, involüsyon, perine/insizyon, idrar/dışkı kontrolü',

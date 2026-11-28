@@ -245,18 +245,57 @@ describe('Turkish-source corrections (source verification 2026-11-28, docs/kayna
     assert.equal(kayitDegerlendir(v, { ishal: true })[0].duzey, 'hekime_bildir')
   })
 
-  it('doğum sonrası zaman: SB Doğum Sonu Bakım Yönetim Rehberi 2018 home visits (2–5, 13–17, 30–42. gün)', () => {
+  it('doğum sonrası zaman: SB Doğum Sonu Bakım Yönetim Rehberi 2026 (Yayın No 1407) visits and counselling', () => {
     const adim = paketModulu('kd-lohusa-zaman')!.varsayilan.adimlar!
     const metin = adim.map((a) => `${a.baslik} ${a.ayrinti}`).join(' ')
-    for (const p of ['2–5', '13–17', '30–42']) assert.ok(metin.includes(p), p)
+    for (const p of ['2–5', '13–17', '30–42']) assert.ok(metin.includes(p), p) // s. 31, 39, 41
     assert.ok(adim.some((a) => a.gun >= 13 && a.gun <= 17), 'a step inside days 13–17')
+    assert.match(metin, /üç kez kontrol/) // 0–1, 1–6, 6–24. saat (s. 1, 16, 22)
+    assert.match(metin, /en az 24 saat, sezaryenden sonra en az 48 saat/) // s. 25
+    assert.match(metin, /7–10\. günler arasında alınır/) // s. 26
+    assert.match(metin, /Edinburgh/) // 4. izlem EPDS (s. 33)
+    assert.match(metin, /yalnız anne sütü/) // en az 6 ay (s. 37)
+    assert.match(metin, /en az iki yıl/) // s. 37, 42
+    assert.match(metin, /6–12 hafta sonra şeker yükleme testi/) // GDM öyküsü (s. 42)
+    assert.match(metin, /azalmak yerine artarsa beklemeden/) // tehlike işareti (s. 38)
+    assert.doesNotMatch(metin, /genellikle 7\. günde/)
   })
 
-  it('doğum sonrası günlük: SB DSB 2018 danger signs — seizure / loss of consciousness acil; foul discharge, urinary symptoms reported', () => {
+  it('doğum sonrası günlük: SB DSB 2026 danger signs (s. 38) — seizure, rising bleeding, breathlessness, severe abdominal pain acil; foul discharge, urinary symptoms, fever, breast reported same day', () => {
     const v = paketModulu('kd-lohusa-gunluk')!.varsayilan
-    assert.equal(kayitDegerlendir(v, { nobet: true })[0].duzey, 'acil')
-    assert.equal(kayitDegerlendir(v, { akinti: true })[0].duzey, 'hekime_bildir')
-    assert.equal(kayitDegerlendir(v, { idrar: true })[0].duzey, 'hekime_bildir')
+    for (const a of ['nobet', 'kanama', 'nefes', 'karin', 'baldir', 'basagri']) { const b = kayitDegerlendir(v, { [a]: true })[0]; assert.equal(b.duzey, 'acil', a); assert.match(b.bayrak.hasta, /112/, a) }
+    for (const a of ['akinti', 'idrar', 'ates', 'meme']) { const b = kayitDegerlendir(v, { [a]: true })[0]; assert.equal(b.duzey, 'hekime_bildir', a); assert.match(b.bayrak.hasta, /bugün beklemeden/, a) }
+    assert.match(v.alanlar!.find((a) => a.id === 'kanama')!.etiket, /azalmak yerine artıyor/)
+    assert.match(v.alanlar!.find((a) => a.id === 'idrar')!.etiket, /gaita kaçırma/) // sevk kriteri 12 (s. 44)
+    assert.match(v.bayraklar!.find((b) => b.id === 'cokkun')!.hekim, /≥ 12 puan/) // EPDS kesme puanı (s. 46)
+    assert.match(v.not!, /Bugün sayfasından/) // kan basıncında yükselme → Bugün, not a diary field
+  })
+
+  it('gebelik yolculuğu: SB Doğum Öncesi Bakım Yönetim Rehberi 2026 (Yayın No 1402) windows', () => {
+    const adim = paketModulu('kd-gebelik-zaman')!.varsayilan.adimlar!
+    const metin = adim.map((a) => `${a.baslik} ${a.ayrinti}`).join(' ')
+    assert.match(metin, /ilk 14 haftası/) // 1. izlem (s. 1)
+    assert.match(metin, /11–14\. haftalarda/) // s. 10
+    assert.match(metin, /16–20\. haftalarda üçlü ya da dörtlü/) // s. 10
+    assert.match(metin, /18–24\. haftalar arasında bebeğin gelişimi ayrıntılı ultrasonla/) // s. 10, 16
+    assert.doesNotMatch(metin, /18–22/)
+    assert.match(metin, /20\. haftadan sonra hareketleri hiç hissetmediyseniz/) // risk formu C-33 (s. 29)
+    assert.match(metin, /24–28\. haftalarda şeker yükleme testi/) // s. 9, 16
+    assert.match(metin, /ilk kontrolde de isteyebilir/) // erken tarama (Tablo 4, s. 9)
+    assert.match(metin, /28\. haftada antikor testi \(indirekt Coombs\)/) // s. 8, 20
+    assert.match(metin, /haftada bir ölçüp Bugün sayfasına girin; 130\/80’in üzerindeyse/) // s. 19, 24
+    assert.match(metin, /36–38\. haftalar/) // 4. izlem (s. 22)
+    assert.equal(adim.find((a) => a.gun === 32 * 7)!.baslik, 'Büyüme kontrolü')
+  })
+
+  it('gebelik belirti günlüğü: every SB DÖB 2026 danger sign (s. 12–13) has a field; seizure / breathlessness acil', () => {
+    const v = paketModulu('kd-gebelik-belirti')!.varsayilan
+    for (const id of ['kusma', 'kanama', 'nobet', 'basagri', 'ates', 'halsiz', 'karin', 'nefes', 'sislik', 'su', 'kasinti']) assert.ok(v.alanlar!.some((a) => a.id === id), id)
+    for (const a of ['nobet', 'nefes']) { const b = kayitDegerlendir(v, { [a]: true })[0]; assert.equal(b.duzey, 'acil', a); assert.match(b.bayrak.hasta, /112/) }
+    for (const a of ['ates', 'halsiz', 'kasinti']) assert.equal(kayitDegerlendir(v, { [a]: true })[0].duzey, 'hekime_bildir', a)
+    assert.match(v.alanlar!.find((a) => a.id === 'sislik')!.etiket, /bacaklarda/)
+    // Reduced movements: SB danger sign (s. 12) — the movement diary is listed SB first, RCOG for the "no fixed count" wording.
+    assert.deepEqual(paketModulu('kd-hareket')!.kaynaklar, ['SB-DOGUM-ONCESI-BAKIM', 'RCOG-GTG57'])
   })
 
   it('isotretinoin: no blood donation during treatment AND 1 month after (TDD hasta broşürü), both modules', () => {

@@ -167,4 +167,4 @@ export function bebekGorevleri(b: BebekDogumBilgisi): { kod: string; ad: string;
   return out
 }
 
-export const LOHUSA_ZIYARETLERI = [{ kod: 'lohusa_1', ad: 'Lohusa izlem 1 (2–5. gün)', gunBas: 2, gunBit: 5 }, { kod: 'lohusa_2', ad: 'Lohusa izlem 2 (13–17. gün)', gunBas: 13, gunBit: 17 }, { kod: 'lohusa_3', ad: 'Lohusa izlem 3 (30–40. gün)', gunBas: 30, gunBit: 40 }]
+export const LOHUSA_ZIYARETLERI = [{ kod: 'lohusa_1', ad: 'Lohusa izlem 1 (2–5. gün)', gunBas: 2, gunBit: 5 }, { kod: 'lohusa_2', ad: 'Lohusa izlem 2 (13–17. gün)', gunBas: 13, gunBit: 17 }, { kod: 'lohusa_3', ad: 'Lohusa izlem 3 (30–42. gün)', gunBas: 30, gunBit: 42 }]

@@ -2,7 +2,8 @@
  * KD-KAYNAK-KILIDI — the only guideline numbers / years a KD note or chat answer may carry (lib/doktor/kaynakKilidi).
  * Nothing here is new: every entry is copied from a source already verified in the repo —
  *   ACOG: protocols/acog-map.ts (ACOG Combined List of Titles, September 2026) rows + the related documents named in its notes
- *   SB:   protocols/sources.ts (DÖBYR 2026, Yayın No. 1402) and lib/specialties/kadin-dogum.ts (SB DÖB Rehberi 2018)
+ *   SB:   protocols/sources.ts (DÖBYR 2026, Yayın No. 1402; DSBYR 2026, Yayın No. 1407 — imprints read 2026-11-28; the 2018
+ *         editions are superseded and no longer citable with a year)
  *   TJOD: engines/jinekoloji-v2.ts REF_ACIKLAMA (TJOD PKOS 2023, TJOD Endometriozis 2014 — the other TJOD refs carry no year)
  * Do not add a number or year here from memory; add it to its verified source first (tests check the ACOG rows against acog-map).
  *
@@ -66,7 +67,7 @@ export const KD_TR_TERCIH: Record<string, string | null> = {
   indicated_delivery_cs_vbac: null,
   gbs: null,
   fetal_surveillance_nst_bpp_doppler: 'SB DÖBYR 2026 — izlem NST',
-  postpartum_care: 'SB Doğum Sonu Bakım Yönetim Rehberi (taburculuk süreleri, lohusa izlemleri)',
+  postpartum_care: 'SB Doğum Sonu Bakım Yönetim Rehberi 2026 (taburculuk süreleri, lohusa izlemleri)',
 }
 
 export function kdDogrulanmisKaynaklar(): DogrulanmisKaynak[] {
@@ -80,8 +81,8 @@ export function kdDogrulanmisKaynaklar(): DogrulanmisKaynak[] {
   const dobyr = ['döbyr', 'dobyr', 'doğum öncesi bakım']
   const tr: DogrulanmisKaynak[] = [
     { aile: 'DÖBYR', numara: 2026, etiket: 'SB Doğum Öncesi Bakım Yönetim Rehberi — DÖBYR 2026 (HSGM Yayın No. 1402)', konu: dobyr },
-    { aile: 'DÖBYR', numara: 2018, etiket: 'SB Doğum Öncesi Bakım Yönetim Rehberi 2018 (önceki baskı)', konu: dobyr },
     { aile: 'SB-YAYIN', numara: 1402, etiket: 'HSGM Yayın No. 1402 (DÖBYR 2026)', konu: dobyr },
+    { aile: 'SB-YAYIN', numara: 1407, etiket: 'HSGM Yayın No. 1407 (Doğum Sonu Bakım Yönetim Rehberi 2026)', konu: ['doğum sonu', 'lohusa', 'postpartum'] },
     { aile: 'TJOD', numara: 2023, etiket: REF_ACIKLAMA.TJOD_PCOS23, konu: ['pkos', 'pcos', 'polikistik'] },
     { aile: 'TJOD', numara: 2014, etiket: REF_ACIKLAMA.TJOD_ENDO14, konu: ['endometriozis', 'endometriosis'] },
   ]
@@ -101,7 +102,7 @@ export function kdKaynakListesiBlogu(): string {
     '## Doğrulanmış kaynaklar (Kaynak kilidi — yalnız bunlar numara / yılla yazılabilir)',
     ...konular,
     `- jinekoloji (Türk kaynağı adıyla, numarasız): ${trJine}`,
-    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi, Riskli Gebelikler Yönetim Rehberi',
+    '- SB yasal taban: DÖBYR 2026 (HSGM Yayın No. 1402), Doğum Sonu Bakım Yönetim Rehberi 2026 (HSGM Yayın No. 1407), Riskli Gebelikler Yönetim Rehberi',
     'Numara yalnız kendi satırının konusu için yazılır; listede satırı olmayan konu (ör. postpartum kanama, ektopik, menopoz) numarasız anılır.',
     'Bu listede olmayan her numara / yıl (ör. başka bir ACOG PB/CO, RCOG Green-top, NICE NG, SMFM Consult Series, TJOD kılavuz yılı) yazılmaz; kaynak adıyla genel anılır.',
   ].join('\n')

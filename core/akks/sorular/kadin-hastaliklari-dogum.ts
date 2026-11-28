@@ -5,17 +5,17 @@ export default {
   brans: 'kadin-hastaliklari-dogum',
   onek: 'KD',
   metin: String.raw`
-#1 kilavuz 1 sb-dobyr | SB Doğum Öncesi Bakım Yönetim Rehberi (baskı doğrulanacak)
+#1 kilavuz 1 sb-dobyr | SB Doğum Öncesi Bakım Yönetim Rehberi 2026 (Yayın No 1402)
 S: SB Doğum Öncesi Bakım rehberine göre sağlıklı gebede en az kaç izlem önerilir ve zamanlaması nedir?
 + en az 4 doğum öncesi izlem ; ilki 14. gebelik haftasından önce ; 18–24. hafta, 28–32. hafta ve 36–38. hafta ; risk saptanan gebede izlem sıklığı artırılır
 - tek izlem yeterlidir ; ilk izlem 20. haftadan sonra yapılır
 #2 kilavuz 1 sb-dobyr | folik asit
 S: Gebelik planlayan kadına folik asit desteği nasıl önerilir?
-+ gebelikten en az 1 ay önce başlayıp ilk trimester sonuna kadar ; günlük 400 mcg ; nöral tüp defekti öyküsü, antiepileptik kullanımı, diyabet, obezite gibi yüksek riskte 4–5 mg ; gebelik saptandığında başlamak geç kalmış olabilir
++ gebelikten en az 1 ay önce başlayıp 12. gebelik haftasına kadar ; günlük 400–800 mcg ; nöral tüp defekti öyküsü, antiepileptik kullanımı, diyabet, obezite gibi yüksek riskte gebelikten 3 ay önce başlanan 4–5 mg ; gebelik saptandığında başlamak geç kalmış olabilir
 - yalnız gebelik saptandıktan sonra başlanır ; yüksek riskte de 400 mcg yeterli
 #3 kilavuz 2 sb-dobyr | demir ve D vitamini desteği
 S: Türkiye'de gebelikte rutin demir ve D vitamini desteği nasıl uygulanır?
-+ SB programı: gebeliğin 4. ayından (yaklaşık 16. hafta) itibaren demir desteği, doğum sonrası 3 ay sürer ; günlük 40–60 mg elementer demir ; D vitamini desteği (yaklaşık 12. haftadan itibaren, doğum sonrası 6 ay, 1200 IU/gün) ; anemide tedavi dozları ; güncel program metninden doğrulanmalı
++ SB programı: gebeliğin 4. ayından (yaklaşık 16. hafta) itibaren demir desteği, doğum sonrası 3 ay sürer ; günlük 40–60 mg elementer demir ; D vitamini desteği (12. haftadan itibaren, doğum sonrası 6. ayın sonuna kadar, 1200 IU/gün) ; anemide tedavi dozları (SB DÖBYR 2026 akış çizelgeleri)
 - gebelikte demir desteği önerilmez ; D vitamini gebelikte kontrendikedir
 #4 kilavuz 2 sb-dobyr | gestasyonel diyabet taraması
 S: Gestasyonel diyabet taraması ne zaman ve nasıl yapılır?
@@ -265,9 +265,9 @@ S: İlk doğumunu yapan kadında rutin epizyotomi önerilir mi?
 S: Doğum eyleminde rutin perine tıraşı ve lavman yapılmalı mı?
 + rutin perine tıraşı ve lavman önerilmez ; enfeksiyonu azaltmaz ; kadının konforu ve tercihi ; doğumda serbest pozisyon ve oral sıvı alımı desteklenir
 - enfeksiyonu önlemek için rutin lavman ; eylemde oral alım tamamen yasak
-#66 kilavuz 2 sb-dogum-sonu-bakim | Doğum Sonu Bakım Yönetim Rehberi
+#66 kilavuz 2 sb-dogum-sonu-bakim | Doğum Sonu Bakım Yönetim Rehberi 2026 (Yayın No 1407)
 S: SB doğum sonu bakımında lohusa en az kaç kez izlenir?
-+ doğum sonrası en az 3 izlem (yaygın uygulama: ilk 24 saat içinde, 2–5. gün, 30–42. gün) ; kanama, enfeksiyon, KB, emzirme ve ruh hali değerlendirmesi ; kontrasepsiyon danışmanlığı ; doğum sonrası depresyon taraması ; güncel rehberden doğrulanmalı
++ en az 6 izlem: hastanede 0–1, 1–6 ve 6–24. saat ; taburculuk sonrası 2–5. gün, 13–17. gün ve 30–42. gün ; normal doğumda en az 24, sezaryende en az 48 saat yatış ; kanama, enfeksiyon, KB, emzirme ve ruh hali değerlendirmesi ; kontrasepsiyon danışmanlığı ; Edinburgh ölçeği (kesme puanı 12)
 - doğum sonrası izlem gerekmez ; tek kontrol 6. ayda
 #67 kirmizi 2 - | postpartum depresyon / psikoz
 S: Doğumdan 1 hafta sonra uykusuzluk, konfüzyon, halüsinasyon ve bebeğe zarar verme düşünceleri. Yaklaşım?
