@@ -8,19 +8,24 @@ import { join } from 'node:path'
 import React, { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { demoBaglantisiCoz, demoCspGenislet, demoYoluMu } from './demoBaglantisi'
+import { DEMO_TR_GRUP_ETKINLIK, grupDemoBaglantisi } from './grupDemo'
 import { Hero } from '../../components/doktor-landing/hero'
 import { SiteNav } from '../../components/doktor-landing/site-nav'
 import { SABIT_META } from '../pazarlama/anaSayfa'
 import { DemoSection } from '../../components/doktor-landing/demo-section'
 import DemoPage from '../../app/demo/page'
+import GrupDemoSayfasi from '../../app/demo/grup/page'
 
 // The landing components use the automatic JSX runtime under Next; tsx compiles them with the classic one.
 ;(globalThis as { React?: typeof React }).React = React
 
 const ESKI = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL
+const ESKI_GRUP = process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
 afterEach(() => {
   if (ESKI === undefined) delete process.env.NEXT_PUBLIC_DEMO_BOOKING_URL
   else process.env.NEXT_PUBLIC_DEMO_BOOKING_URL = ESKI
+  if (ESKI_GRUP === undefined) delete process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
+  else process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL = ESKI_GRUP
 })
 
 describe('demoBaglantisiCoz', () => {
@@ -85,10 +90,12 @@ describe('demo CSP', () => {
     assert.doesNotMatch(g, /script-src-elem/)
   })
 
-  it('applies to /demo only', () => {
+  it('applies to /demo and /demo/grup only', () => {
     assert.equal(demoYoluMu('/demo'), true)
     assert.equal(demoYoluMu('/demo/'), true)
-    for (const p of ['/', '/doktor', '/demox', '/dashboard/doktor', '/api/demo']) assert.equal(demoYoluMu(p), false, p)
+    assert.equal(demoYoluMu('/demo/grup'), true)
+    assert.equal(demoYoluMu('/demo/grup/'), true)
+    for (const p of ['/', '/doktor', '/demox', '/demo/x', '/dashboard/doktor', '/api/demo']) assert.equal(demoYoluMu(p), false, p)
   })
 })
 
@@ -188,5 +195,28 @@ describe('NOTYA-DEMO-DIL-01 — /demo is entirely Turkish', () => {
     assert.ok(title && description, 'metadata title and description found')
     for (const metin of [title!, description!]) assert.doesNotMatch(metin.replace(MARKALAR, ' '), INGILIZCE, metin)
     assert.match(description!, /[çğışöüİ]/, 'the description reads as Turkish')
+  })
+})
+
+describe('TPK group demo — /demo/grup', () => {
+  it('defaults to han-mamur-sugmbo/demo-tr-grup, not the 1:1 demo-tr slot', () => {
+    delete process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
+    const g = grupDemoBaglantisi()
+    assert.equal(g?.calLink, `han-mamur-sugmbo/${DEMO_TR_GRUP_ETKINLIK}`)
+    assert.notEqual(g?.calLink, 'han-mamur-sugmbo/demo-tr')
+  })
+
+  it('embeds the group event and says 3–10 meslektaş; no English, no 1:1 lede', () => {
+    delete process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
+    const s = renderToStaticMarkup(createElement(GrupDemoSayfasi))
+    assert.match(s, /<h1[^>]*>Grup demo<\/h1>/)
+    assert.match(s, /3–10 meslektaş/)
+    assert.match(s, /aria-label="Grup demo randevu takvimi"/)
+    assert.doesNotMatch(s, /Dr\. Gökhan Mamur ile 30 dakikalık bir görüntülü görüşme/)
+    const INGILIZCE =
+      /\b(?:the|and|your|you|with|book|booking|schedule|select|choose|minutes?|video call|call|time ?zone|calendar|opens?|soon|handled|sign in|log ?in|free|trial|privacy|terms|pricing|security|branches|assistant|confirm|next|back)\b/i
+    const MARKALAR = /\b(?:notya|Notya|NOTYA|Cal\.com|Dr\.|AES-256|KVKK)\b/g
+    const sozler = s.replace(/<[^>]+>/g, ' ').replace(MARKALAR, ' ')
+    assert.equal(sozler.match(INGILIZCE), null, `"${sozler.match(INGILIZCE)?.[0]}" is not Turkish`)
   })
 })

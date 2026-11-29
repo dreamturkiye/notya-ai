@@ -72,6 +72,15 @@ const TR: DemoEpostaMetni = {
   altBilgi: 'Bu e-postayı notya.io üzerinden bir demo görüşmesi planladığınız için aldınız.',
 }
 
+const TR_GRUP: DemoEpostaMetni = {
+  ...TR,
+  govde: {
+    olustu: 'Dr. Gökhan Mamur ile 30 dakikalık Notya grup demo bakışınız onaylandı. Aynı saatte birkaç meslektaş birlikte katılır.',
+    yeniden: 'Dr. Gökhan Mamur ile Notya grup demo bakışınızın saati güncellendi. Yeni saat aşağıda.',
+    iptal: 'Dr. Gökhan Mamur ile planlanan Notya grup demo bakışınız iptal edildi.',
+  },
+}
+
 /** The English countries share a shape; each keeps its own spelling (cancelled / canceled) and date format. */
 function ingilizce(dil: string, iptal: 'cancelled' | 'canceled'): DemoEpostaMetni {
   return {
@@ -159,9 +168,10 @@ const RU: DemoEpostaMetni = {
   altBilgi: 'Вы получили это письмо, потому что записались на демо-звонок на сайте notya.io.',
 }
 
-/** Cal.com event slug → the country's e-mail. Only these seven slugs get a mail; any other event is ignored. */
+/** Cal.com event slug → the country's e-mail. The seven country events plus the TR group class; any other event is ignored. */
 export const DEMO_ETKINLIKLERI: Record<string, DemoEtkinligi> = {
   'demo-tr': { ulke: 'tr', demoSayfasi: 'https://www.notya.io/demo', varsayilanSaatDilimi: 'Europe/Istanbul', bolumler: [TR] },
+  'demo-tr-grup': { ulke: 'tr', demoSayfasi: 'https://www.notya.io/demo/grup', varsayilanSaatDilimi: 'Europe/Istanbul', bolumler: [TR_GRUP] },
   'demo-usa': { ulke: 'us', demoSayfasi: 'https://us.notya.io/us/demo', varsayilanSaatDilimi: 'America/New_York', bolumler: [ingilizce('en-US', 'canceled')] },
   'demo-uk': { ulke: 'gb', demoSayfasi: 'https://uk.notya.io/uk/demo', varsayilanSaatDilimi: 'Europe/London', bolumler: [ingilizce('en-GB', 'cancelled')] },
   'demo-ca': { ulke: 'ca', demoSayfasi: 'https://ca.notya.io/ca/demo', varsayilanSaatDilimi: 'America/Toronto', bolumler: [ingilizce('en-CA', 'cancelled')] },

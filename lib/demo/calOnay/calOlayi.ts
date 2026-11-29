@@ -7,6 +7,7 @@
  * Pure: no network, no environment.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { DEMO_GRUP_KOLTUK } from '../grupDemo'
 import type { DemoOlayi } from './metinler'
 
 export const IMZA_BASLIGI = 'x-cal-signature-256'
@@ -115,7 +116,7 @@ export function calOlayiCoz(govde: string): CozumSonucu {
   const baslangic = new Date(metin(p.startTime, 40))
   const bitis = new Date(metin(p.endTime, 40))
   if (Number.isNaN(baslangic.getTime()) || Number.isNaN(bitis.getTime()) || bitis <= baslangic) return { tur: 'hata', neden: 'zaman' }
-  const ham = Array.isArray(p.attendees) ? p.attendees.slice(0, 5) : []
+  const ham = Array.isArray(p.attendees) ? p.attendees.slice(0, DEMO_GRUP_KOLTUK) : []
   const katilimcilar: DemoKatilimci[] = []
   for (const a of ham) {
     if (!a || typeof a !== 'object') continue

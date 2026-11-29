@@ -58,7 +58,7 @@ export async function middleware(req: NextRequest) {
   // frame-src blob: — belge kasası PDF önizlemesi (DocumentViewer) şifresi çözülmüş dosyayı blob: iframe'de gösterir; default-src engelliyordu.
   // NOTYA-ILETISIM-03: connect.facebook.net (Facebook JS SDK, yalnız WhatsAppBaglan yükler) + *.facebook.com
   // (SDK'nın giriş/iletişim çerçeveleri ve istekleri) — "WhatsApp'ı bağla" (Embedded Signup) için.
-  // NOTYA-DEMO-01: /demo only — Cal.com inline embed (script app.cal.com, frame cal.com + app.cal.com, font cal.com).
+  // NOTYA-DEMO-01: /demo and /demo/grup — Cal.com inline embed (script app.cal.com, frame cal.com + app.cal.com, font cal.com).
   // SEO-2026-11: frame-src allows youtube-nocookie for the click-to-load video facade on the marketing pages
   // (the frame is created only after the visitor presses play). Thumbnails come via img-src https:.
   const csp =

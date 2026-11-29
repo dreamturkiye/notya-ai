@@ -21,6 +21,14 @@ export const RESEND_URL = 'https://api.resend.com/emails'
 export const VARSAYILAN_GONDEREN = 'Notya <merhaba@notya.io>'
 /** Later: merhaba@outreach.notya.io once that subdomain’s DNS is in Namecheap. */
 export const SITE_KOKU = 'https://www.notya.io'
+/** TPK outreach CTAs. {{demo}} is the group class page, not the 1:1 /demo embed. */
+export const PAZARLAMA_UTM = 'utm_source=email&utm_medium=email&utm_campaign=tpk'
+export const PAZARLAMA_DEMO_YOL = '/demo/grup'
+export const PAZARLAMA_KAYIT_YOL = '/kayit'
+
+export function pazarlamaSayfaUrl(yol: string, kok = SITE_KOKU): string {
+  return `${String(kok || SITE_KOKU).replace(/\/$/, '')}${yol}?${PAZARLAMA_UTM}`
+}
 
 export function isinmaGunlukTavan(warmupGunu: number): number {
   const gun = Math.max(1, Math.min(ISINMA_GUN, Math.floor(warmupGunu)))
