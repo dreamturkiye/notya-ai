@@ -4,6 +4,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { gazKarari } from './gaz'
+import { jsonbDogruMu } from './depo'
 import { isinmaGunlukTavan, MIN_ARALIK_MS, rastgeleAralikMs, SAATLIK_TAVAN } from './sabitler'
 
 const taban = {
@@ -16,6 +17,13 @@ const taban = {
 }
 
 describe('gazKarari', () => {
+  it('jsonbDogruMu: only true/\'true\' turn sending on', () => {
+    assert.equal(jsonbDogruMu(false), false)
+    assert.equal(jsonbDogruMu('false'), false)
+    assert.equal(jsonbDogruMu(null), false)
+    assert.equal(jsonbDogruMu(true), true)
+    assert.equal(jsonbDogruMu('true'), true)
+  })
   it('kapalıyken göndermez', () => {
     const k = gazKarari({ ...taban, gonderimAcik: false })
     assert.equal(k.izin, false)

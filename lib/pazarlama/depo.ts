@@ -35,6 +35,11 @@ export async function ayarOku<T>(sb: SupabaseClient, anahtar: string, varsayilan
   return (data as { deger: T }).deger
 }
 
+/** jsonb boolean-or-string. Only true/'true' is on — sending stays gated otherwise. */
+export function jsonbDogruMu(deger: unknown): boolean {
+  return deger === true || deger === 'true'
+}
+
 export async function diziSluglari(sb: SupabaseClient): Promise<Record<string, string>> {
   const { data } = await sb.from('pazarlama_sequences').select('id, slug').eq('aktif', true)
   const m: Record<string, string> = {}

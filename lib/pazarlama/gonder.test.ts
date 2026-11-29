@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { gonderenAdresi, resendGovdesi } from './gonder'
+import { izlemeOlayiCoz } from './izleme'
 import { VARSAYILAN_GONDEREN } from './sabitler'
 
 describe('Resend payload', () => {
@@ -20,5 +21,13 @@ describe('Resend payload', () => {
     assert.equal(g.from, 'Notya <merhaba@notya.io>')
     assert.equal(gonderenAdresi('evil@elsewhere.com'), VARSAYILAN_GONDEREN)
     assert.equal(gonderenAdresi('Notya <merhaba@outreach.notya.io>'), 'Notya <merhaba@outreach.notya.io>')
+  })
+  it('click webhook reads nested link', () => {
+    const r = izlemeOlayiCoz(JSON.stringify({
+      type: 'email.clicked',
+      data: { email_id: 're_1', to: 'hekim@ornek.tr', click: { link: 'https://www.notya.io/demo' } },
+    }))
+    assert.equal('olay' in r && r.olay, 'clicked')
+    if ('url' in r) assert.equal(r.url, 'https://www.notya.io/demo')
   })
 })

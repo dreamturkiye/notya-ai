@@ -66,8 +66,9 @@ export function izlemeOlayiCoz(govde: string): IzlemeOlayi | { tur: 'yoksay'; ne
   const resendId = typeof data.email_id === 'string' ? data.email_id
     : typeof data.id === 'string' ? data.id
       : null
-  const url = typeof data.click?.link === 'string' ? data.click.link
-    : typeof (data as { link?: string }).link === 'string' ? (data as { link: string }).link
+  const click = data.click && typeof data.click === 'object' ? data.click as { link?: unknown } : null
+  const url = typeof click?.link === 'string' ? click.link
+    : typeof data.link === 'string' ? data.link
       : null
   return { olay, resendId, email, url }
 }

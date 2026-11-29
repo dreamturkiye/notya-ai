@@ -3,7 +3,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bastirmaKaydi, gonderilebilirMi } from './abone'
-import { ajanYaz, ayarOku, diziSluglari, kisiEmail, kisiGetir } from './depo'
+import { ajanYaz, ayarOku, diziSluglari, jsonbDogruMu, kisiEmail, kisiGetir } from './depo'
 import { gazKarari, saatPencerisi } from './gaz'
 import { pazarlamaEpostasiGonder } from './gonder'
 import { icerikBelkiYenidenYaz, icerikUret } from './icerik'
@@ -193,7 +193,7 @@ export async function sendCalistir(
     sonGonderimMs: son?.[0] ? new Date(String((son[0] as { created_at: string }).created_at)).getTime() : null,
     simdiMs,
     warmupGunu,
-    gonderimAcik: acik === true || acik === 'true',
+    gonderimAcik: jsonbDogruMu(acik),
   }, opts.rastgele)
   if (!gaz.izin) {
     await ajanYaz(sb, 'send', `throttle ${gaz.neden}`, { seviye: 'info', meta: { neden: gaz.neden } })

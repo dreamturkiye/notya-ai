@@ -2,7 +2,7 @@
  * PAZARLAMA-AJAN-01 — founder dashboard aggregates. No patient fields.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ayarOku } from './depo'
+import { ayarOku, jsonbDogruMu } from './depo'
 import { MAMUR_DEMO_VARSAYILAN } from './sabitler'
 
 function oran(a: number, b: number) {
@@ -117,6 +117,6 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
     mamurKalan: Math.max(0, mamurToplam - demo),
     mamurToplam,
     kuyrukBekleyen,
-    gonderimAcik: gonderimHam === true || gonderimHam === 'true',
+    gonderimAcik: jsonbDogruMu(gonderimHam),
   }
 }
