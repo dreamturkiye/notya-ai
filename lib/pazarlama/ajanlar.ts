@@ -310,23 +310,65 @@ export async function intentUygulaOlay(
   return { intent: r.intent_score, bastirildi: !!r.bastir, yukselt: r.yukselt }
 }
 
+type KuyrukBaglam = {
+  contact_id: string
+  subject: string | null
+  video_id: string | null
+  a_b_variant: string | null
+  sequence_step_id: string | null
+}
+
+async function abSayacArtir(sb: SupabaseClient, stepId: string | null, varyant: string | null, olay: DokunusOlayi) {
+  if (!stepId || !varyant || (olay !== 'opened' && olay !== 'clicked')) return
+  const kolon = olay === 'opened' ? 'acilan' : 'tiklanan'
+  const { data: ab } = await sb.from('pazarlama_ab_tests').select(`id, ${kolon}`).eq('step_id', stepId).eq('varyant', varyant).maybeSingle()
+  if (!ab) return
+  const n = Number((ab as Record<string, unknown>)[kolon]) || 0
+  await sb.from('pazarlama_ab_tests').update({ [kolon]: n + 1, updated_at: simdi() }).eq('id', (ab as { id: string }).id)
+}
+
 export async function trackingIsle(sb: SupabaseClient, govde: string): Promise<{ islenen: number; yoksay: string | null }> {
   const c = izlemeOlayiCoz(govde)
   if ('tur' in c) return { islenen: 0, yoksay: c.neden }
   let kisi: PazarlamaKisi | null = null
+  let kuyruk: KuyrukBaglam | null = null
   if (c.resendId) {
-    const { data } = await sb.from('pazarlama_send_queue').select('contact_id, subject, video_id').eq('resend_id', c.resendId).maybeSingle()
-    if (data) kisi = await kisiGetir(sb, String((data as { contact_id: string }).contact_id))
+    const { data } = await sb.from('pazarlama_send_queue').select('contact_id, subject, video_id, a_b_variant, sequence_step_id').eq('resend_id', c.resendId).maybeSingle()
+    if (data) {
+      kuyruk = data as KuyrukBaglam
+      kisi = await kisiGetir(sb, String(kuyruk.contact_id))
+    }
   }
   if (!kisi && c.email) kisi = await kisiEmail(sb, c.email.trim().toLowerCase())
   if (!kisi) return { islenen: 0, yoksay: 'kisi-yok' }
+  let variant = kuyruk?.a_b_variant ?? null
+  let stepId = kuyruk?.sequence_step_id ?? null
+  let subject = kuyruk?.subject ?? null
+  let videoId = kuyruk?.video_id ?? null
+  if (!variant || !stepId) {
+    let q = sb.from('pazarlama_touch_history').select('a_b_variant, sequence_step_id, subject, video_id').eq('contact_id', kisi.id).eq('event', 'sent')
+    if (c.resendId) q = q.eq('resend_id', c.resendId)
+    const { data: onceki } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle()
+    const o = onceki as { a_b_variant?: string | null; sequence_step_id?: string | null; subject?: string | null; video_id?: string | null } | null
+    if (o) {
+      variant = variant || o.a_b_variant || null
+      stepId = stepId || o.sequence_step_id || null
+      subject = subject || o.subject || null
+      videoId = videoId || o.video_id || null
+    }
+  }
   await sb.from('pazarlama_touch_history').insert({
     contact_id: kisi.id,
+    sequence_step_id: stepId,
     event: c.olay,
     channel: 'email',
+    subject,
+    video_id: videoId,
+    a_b_variant: variant,
     resend_id: c.resendId,
     meta: { url: c.url },
   })
+  await abSayacArtir(sb, stepId, variant, c.olay)
   await intentUygulaOlay(sb, { contact: kisi, olay: c.olay })
   await ajanYaz(sb, 'tracking', `${c.olay} ${kisi.email_norm}`, { contactId: kisi.id })
   return { islenen: 1, yoksay: null }

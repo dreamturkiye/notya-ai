@@ -11,6 +11,7 @@ import { kurucuVerisiniAl } from '@/lib/kurucu/oturumBekle'
 import { CHROME_FONT, CHROME_FONT_HREF, CHROME_RENK as R } from '@/lib/doktor/chromeTheme'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import type { PazarlamaOzet } from '@/lib/pazarlama/ozet'
+import { KampanyaOzeti } from '@/components/pazarlama/KampanyaOzeti'
 
 type Durum = { tur: 'yukleniyor' } | { tur: 'yok' } | { tur: 'hata' } | { tur: 'tamam'; veri: PazarlamaOzet }
 
@@ -22,23 +23,6 @@ function Kutu({ etiket, deger }: { etiket: string; deger: number | string }) {
     <div style={kutu}>
       <div style={{ fontSize: 12, color: R.muted }}>{etiket}</div>
       <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 28, color: R.pine, marginTop: 4 }}>{deger}</div>
-    </div>
-  )
-}
-
-function Hun({ o }: { o: PazarlamaOzet['hun'] }) {
-  const adimlar: [string, number][] = [
-    ['Cold', o.cold],
-    ['Opened', o.opened],
-    ['Clicked', o.clicked],
-    ['Video watched', o.video],
-    ['Demo', o.demo],
-    ['Trial', o.trial],
-    ['Paid', o.paid],
-  ]
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
-      {adimlar.map(([e, d]) => <Kutu key={e} etiket={e} deger={d} />)}
     </div>
   )
 }
@@ -88,11 +72,8 @@ export default function PazarlamaKonsolu() {
           : d.tur === 'hata' ? <p style={{ color: R.warn }}>Could not load.</p>
           : (
             <>
-              <Hun o={d.veri.hun} />
+              <KampanyaOzeti o={d.veri} />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginTop: 12 }}>
-                <Kutu etiket="Unsubscribed" deger={d.veri.unsub} />
-                <Kutu etiket="Bounced" deger={d.veri.bounce} />
-                <Kutu etiket="Dr. Mamur demo slots left" deger={`${d.veri.mamurKalan} / ${d.veri.mamurToplam}`} />
                 <Kutu etiket="Queue" deger={d.veri.kuyrukBekleyen} />
                 <Kutu etiket="Intent average" deger={d.veri.niyet.ortalama} />
               </div>
