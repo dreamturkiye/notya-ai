@@ -12,13 +12,13 @@ describe('Resend payload', () => {
       text: 'x',
       unsubUrl: 'https://www.notya.io/api/pazarlama/unsub?t=abc',
       idempotencyKey: 'k',
-    }, 'Notya <meslek@notya.io>')
+    }, 'Notya <merhaba@notya.io>')
     const h = g.headers as Record<string, string>
     assert.equal(h['List-Unsubscribe'], '<https://www.notya.io/api/pazarlama/unsub?t=abc>')
     assert.equal(h['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
     assert.deepEqual(g.tags, [{ name: 'kanal', value: 'pazarlama' }])
-    assert.equal(g.from, 'Notya <meslek@notya.io>')
+    assert.equal(g.from, 'Notya <merhaba@notya.io>')
     assert.equal(gonderenAdresi('evil@elsewhere.com'), VARSAYILAN_GONDEREN)
-    assert.equal(gonderenAdresi('Notya <meslek@outreach.notya.io>'), 'Notya <meslek@outreach.notya.io>')
+    assert.equal(gonderenAdresi('Notya <merhaba@outreach.notya.io>'), 'Notya <merhaba@outreach.notya.io>')
   })
 })

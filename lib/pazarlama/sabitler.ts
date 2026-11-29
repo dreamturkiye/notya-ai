@@ -17,9 +17,9 @@ export const STANDART_ESIK = 40
 export const YUKSEK_DIZI = 'yuksek-7gun'
 export const STANDART_DIZI = 'standart-15gun'
 export const RESEND_URL = 'https://api.resend.com/emails'
-/** Live verified domain (Resend DKIM + MAIL FROM send.notya.io already in DNS). Dedicated mailbox — not demo@. */
-export const VARSAYILAN_GONDEREN = 'Notya <meslek@notya.io>'
-/** Preferred later: meslek@outreach.notya.io once that subdomain is added in Resend + Namecheap. */
+/** Live verified domain (Resend DKIM + MAIL FROM send.notya.io already in DNS). Product From — not meslek@, not a first-name mailbox, not demo@. */
+export const VARSAYILAN_GONDEREN = 'Notya <merhaba@notya.io>'
+/** Later: merhaba@outreach.notya.io once that subdomain’s DNS is in Namecheap. */
 export const SITE_KOKU = 'https://www.notya.io'
 
 export function isinmaGunlukTavan(warmupGunu: number): number {

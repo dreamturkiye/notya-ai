@@ -12,7 +12,7 @@ import { uyumDenetle } from './uyum'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'pazarlama-unsub-secret-32ch'
 process.env.RESEND_API_KEY = 're_test'
-process.env.PAZARLAMA_RESEND_FROM = 'Notya <meslek@outreach.notya.io>'
+process.env.PAZARLAMA_RESEND_FROM = 'Notya <merhaba@outreach.notya.io>'
 
 const SIR = process.env.PAZARLAMA_UNSUB_SECRET
 const id = () => randomUUID()
