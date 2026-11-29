@@ -43,3 +43,21 @@ export function gonderilebilirMi(k: Pick<PazarlamaKisi, 'status' | 'unsubscribed
 export function kuyrukIptalFiltresi(contactId: string): { contact_id: string; status: 'pending' } {
   return { contact_id: contactId, status: 'pending' }
 }
+
+/** HTTP result for GET/POST /api/pazarlama/unsub. Never a NextResponse — that union hid `.durum` from tsc. */
+export type UnsubSonuc = { ok: true } | { ok: false; durum: 400 | 404 | 429 }
+
+export function unsubSonuc(girdi: {
+  izinli: boolean
+  contactId: string | null
+  uygulandi?: boolean
+}): UnsubSonuc {
+  if (!girdi.izinli) return { ok: false, durum: 429 }
+  if (!girdi.contactId) return { ok: false, durum: 400 }
+  if (girdi.uygulandi === false) return { ok: false, durum: 404 }
+  return { ok: true }
+}
+
+export function unsubHttpDurum(r: UnsubSonuc): number {
+  return r.ok ? 200 : r.durum
+}

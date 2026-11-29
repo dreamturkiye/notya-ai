@@ -5,7 +5,7 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { SahteVeritabani } from '../security/testing/sahteSupabase'
-import { bastirmaKaydi, gonderilebilirMi } from './abone'
+import { bastirmaKaydi, gonderilebilirMi, unsubHttpDurum, unsubSonuc } from './abone'
 import { sendCalistir, unsubUygula } from './ajanlar'
 import { aboneJetonu, aboneJetonuCoz } from './jeton'
 import { uyumDenetle } from './uyum'
@@ -31,6 +31,27 @@ describe('jeton + bastırma', () => {
     assert.equal(k.next_action, null)
     assert.equal(gonderilebilirMi({ status: 'unsub', unsubscribed_at: k.unsubscribed_at }), false)
     assert.equal(gonderilebilirMi({ status: 'cold', unsubscribed_at: null }), true)
+  })
+  it('unsub HTTP sonucu is a status object, never a Response — 429/400/404/200', () => {
+    const fazla = unsubSonuc({ izinli: false, contactId: null })
+    assert.equal(fazla.ok, false)
+    if (!fazla.ok) assert.equal(fazla.durum, 429)
+    assert.equal(unsubHttpDurum(fazla), 429)
+
+    const jeton = unsubSonuc({ izinli: true, contactId: null })
+    assert.equal(jeton.ok, false)
+    if (!jeton.ok) assert.equal(jeton.durum, 400)
+    assert.equal(unsubHttpDurum(jeton), 400)
+
+    const yok = unsubSonuc({ izinli: true, contactId: id(), uygulandi: false })
+    assert.equal(yok.ok, false)
+    if (!yok.ok) assert.equal(yok.durum, 404)
+    assert.equal(unsubHttpDurum(yok), 404)
+
+    const tamam = unsubSonuc({ izinli: true, contactId: id(), uygulandi: true })
+    assert.equal(tamam.ok, true)
+    assert.equal(unsubHttpDurum(tamam), 200)
+    assert.equal('durum' in tamam, false)
   })
   it('uyum, unsub kişisine gönderimi bloklar', () => {
     const r = uyumDenetle({
