@@ -82,3 +82,26 @@ Append under "Queue" with: id, date, what it is (one line), main commits, migrat
 - (none yet under this queue — earlier core changes were ported in their own change sets, e.g. the envelope message icon 2026-11-22 and the colleague personas 2026-11-24)
 
 - **ESNEK-KBB2** — 2026-11-25 — El Notu reader, KBB batch 2 (core, all 40 branşlar; branş differences are data): plain-sheet name-heading guard + identity-overflow guard on the device (privacy), WhatsApp-quality capture gate (640 px), form-template REGISTRY placed by printed labels (`core/elNotu/kayit.ts`, `core/elNotu/tohum/sablonlarTr.ts` — KBB anatomi formu with drawing note areas and sides; GET /sablon returns `kayitli` for the doctor's branş), the doctor's frequent written words as a recognition aid (`sikSozcukler`, `yaziDagarcigi`), drawing words confirmed only when a page read saw them; harness `--ogren` learning loop. No migration. Country notes: the guards and the anchor registration are language-neutral (printed-label keys are data); each country needs its OWN registry forms (their printed labels and drawings, e.g. English "Name / Date of birth / Complaints" sheets) and its own country words; the country El Notu pipeline itself is not ported yet (ESNEK-AB-ULKE). Status: OPEN.
+
+- **SEO-2026-11** — 2026-11-29 — public-site SEO structure (core marketing, not app): branş hub + one page per branş
+  (`lib/pazarlama/branslar.ts`, tool lists read from the product catalogs, assistant name from the persona registry),
+  feature pages, a sourced article section with an editorial-review gate (noindex until a doctor review is recorded),
+  a videos page with click-to-load YouTube facades, per-page metadata helper (`lib/pazarlama/site.ts`: title ≤ 60
+  with the brand at the end, 140–155 description, canonical, OG), sitemap of indexable pages only with fixed lastmod,
+  JSON-LD (Organization / WebSite / SoftwareApplication with real offers / FAQPage / VideoObject / BreadcrumbList /
+  Article; never Review / AggregateRating), nav + footer internal links, consented-only testimonial block, guard tests
+  (`lib/pazarlama/pazarlama.test.ts`). Commits: see `git log --grep SEO-2026-11` on main. No migration. Country notes —
+  adapt, don't copy: (1) **language and keywords per country** — keyword research in English for AU (and Uzbek Latin /
+  Cyrillic + Russian for UZ) on the country's own search terms (AU: "clinical notes software", "GP scribe", "practice
+  management software"; UZ: local terms) — never a translation of the Turkish keyword map; (2) the branş list per
+  country after the **regulatory recognition gate** (only branşlar the country's regulator recognises, as in the
+  country build); assistant names = the country personas; tool lists from the country catalogs; (3) clinical articles
+  only from the country's own official sources (AU: NHMRC / RACGP / ATAGI immunisation schedule / Australian growth
+  charts per ANZSPED; UZ: Ministry of Health protocols), each with its own doctor review gate, noindex until reviewed;
+  (4) no integration claims for the country's systems (AU: My Health Record, Medicare/MBS; UZ: national e-health) unless
+  live; privacy page facts from the country's law (AU Privacy Act / APPs; UZ personal-data law) and the country's real
+  hosting; (5) the same look (one-look rule): reuse `components/pazarlama/*` with injected words; (6) **hreflang** only
+  after both sides list each other: add a `tr` entry to `lib/ulke/seo/siteler.ts` on the release branches AND the
+  country alternates on main, for pages that are true translations (today none are); fix the Uzbek URL mismatch
+  (`uz.notya.io/uzbek` on main vs `notya.io/uzbek` in the country kit) first; (7) sitemap/robots per country domain;
+  Search Console property per country domain (owner: Kaan). Status: OPEN.

@@ -1,5 +1,42 @@
 # OPEN COMMITMENTS — Notya AI
 
+## SEO-2026-11 — organic search for Turkish physicians (logged 2026-11-29). Built by Claude; owner items below.
+
+Kaan 2026-11-29: make notya.io rank far better organically, like a top SEO agency. Shipped on main (see
+`docs/seo/SEO-PLANI.md`, audit `docs/seo/SEO-DENETIM-2026-11.md`): /branslar (40 pages), /ozellikler (10), /rehber (7,
+noindex), /videolar, copy fixes (no "yapay zekâ" / "SOAP" / unmeasured "2 saat"), metadata, sitemap, JSON-LD, video
+facade, internal links. Open:
+- **SEO-2026-11-GSC** — 2026-11-29 — waits on **Kaan**: verify `notya.io` in Google Search Console (Domain property,
+  DNS TXT at Namecheap; Claude can add the record if Kaan pastes the token) and submit
+  `https://www.notya.io/sitemap.xml`; then Bing Webmaster Tools (import from GSC). Claude: request indexing for the
+  4 key pages and read the first query data after ~4 weeks.
+- **SEO-2026-11-REHBER-INCELEME** — 2026-11-29 — waits on **Kaan / Dr. Gökhan**: a doctor's review of the 7 /rehber
+  articles. Until recorded in `lib/pazarlama/rehber.ts` (`inceleme: { durum: "tamam", hekim, tarih }`) each stays
+  noindex, out of the sitemap, with the visible "hekim incelemesi bekleniyor" note; no doctor is named as author.
+- **SEO-2026-11-VIDEO** — 2026-11-29 — waits on **Kaan**: (1) the individual video IDs of the "Notya Nasıl Yapılır?"
+  playlist (the playlist link given, `list=PLLfv3w0VfEGo`, looks truncated — real playlist IDs are 34 characters;
+  please re-copy it) — Claude then puts each video on its feature page; (2) the intro video's upload date from
+  YouTube Studio (VideoObject `uploadDate`, needed for the video rich result); (3) YouTube "About" + video
+  descriptions linking to the matching notya.io pages; (4) the channel ID (UC…) for schema `sameAs` — the @NotyaAI
+  handle is not used in schema because it contains "AI".
+- **SEO-2026-11-REFERANS** — 2026-11-29 — waits on **Kaan**: written, consented testimonials from beta doctors (their
+  own words; name/title/city as approved; consent filed). Claude adds them to `lib/pazarlama/hekimGorusleri.ts`; the
+  section stays hidden while the list is empty.
+- **SEO-2026-11-BACKLINK** — 2026-11-29 — waits on **Kaan / Dr. Gökhan**: links to notya.io from every tıbbi dernek /
+  kongre page that lists Dr. Gökhan's talk or a Notya webinar, from Dr. Gökhan's own profiles, and from the LinkedIn /
+  Instagram company pages. Google Business Profile only with a real, verifiable address (none in Türkiye today).
+- **SEO-2026-11-HUKUK** — 2026-11-29 — waits on **Kaan**: `/kvkk` legal body still says "Notya AI" and lists
+  `kvkk@notya.ai` as the contact (the brand domain is notya.io) — confirm the mailbox or approve switching the address;
+  the "yapay zekâ" processor disclosure in /kvkk and /klinik-karar-destegi bodies was left as is (legal text).
+- **SEO-2026-11-LEGACY** — 2026-11-29 — waits on **Kaan** (decision): `/home`, `/avukat`, `/mali` are now noindex but
+  still public, with "Notya AI" / "AI" wording; rewrite, redirect to /doktor, or retire.
+- **SEO-2026-11-UI-YAZIM** — 2026-11-29 — **Claude** (small, in-app): portal module labels "Nörolojimm" / "Ürolojimm"
+  (lib/specialties/*.ts portal nav) look like typos for "Nörolojim" / "Ürolojim"; the public pages already use the
+  correct spelling. Fix in the app after Kaan confirms they are not intentional.
+- **SEO-2026-11-OLCUM** — 2026-11-29 — **Claude**, waits on data: the "günde 2 saat" figure was removed from the site
+  because it is not measured. Measure note-time saved on the beta doctors' sessions (method written down) before any
+  number returns to marketing copy.
+
 ## BRANS-PAKETI-FAZ2 — branş signature portal modules for the 30 medical branşlar (Claude, 2026-11-27). Owner: Claude. BUILT 2026-11-27 (both batches on main); open items below.
 
 Kaan 2026-11-27: "Diyetisyen için yapacağın hasta portalını bütün branşlar için gerektiği şekilde yap." Phase 1 (10 Özel
