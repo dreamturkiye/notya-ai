@@ -1,0 +1,99 @@
+/**
+ * PAZARLAMA-AJAN-01 — one-click unsub immediately suppresses CRM and cancels the send queue.
+ */
+import { describe, it, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { SahteVeritabani } from '../security/testing/sahteSupabase'
+import { bastirmaKaydi, gonderilebilirMi } from './abone'
+import { sendCalistir, unsubUygula } from './ajanlar'
+import { aboneJetonu, aboneJetonuCoz } from './jeton'
+import { uyumDenetle } from './uyum'
+
+process.env.PAZARLAMA_UNSUB_SECRET = 'pazarlama-unsub-secret-32ch'
+process.env.RESEND_API_KEY = 're_test'
+process.env.PAZARLAMA_RESEND_FROM = 'Notya <merhaba@outreach.notya.io>'
+
+const SIR = process.env.PAZARLAMA_UNSUB_SECRET
+const id = () => randomUUID()
+
+describe('jeton + bastırma', () => {
+  it('imzalı jeton doğrulanır; bozulan reddedilir', () => {
+    const cid = id()
+    const t = aboneJetonu(cid, SIR)
+    assert.ok(t)
+    assert.deepEqual(aboneJetonuCoz(t!, SIR), { contactId: cid })
+    assert.equal(aboneJetonuCoz(t!.slice(0, -2) + 'aa', SIR), null)
+  })
+  it('unsub kaydı gönderilebilirliği kapatır', () => {
+    const k = bastirmaKaydi({ neden: 'unsub', simdiIso: '2026-11-29T12:00:00.000Z' })
+    assert.equal(k.status, 'unsub')
+    assert.equal(k.next_action, null)
+    assert.equal(gonderilebilirMi({ status: 'unsub', unsubscribed_at: k.unsubscribed_at }), false)
+    assert.equal(gonderilebilirMi({ status: 'cold', unsubscribed_at: null }), true)
+  })
+  it('uyum, unsub kişisine gönderimi bloklar', () => {
+    const r = uyumDenetle({
+      status: 'unsub',
+      unsubscribed_at: '2026-11-29T12:00:00.000Z',
+      subject: 'Ayşe Kaya',
+      bodyText: 'Akıllı Meslektaşınız Muayene Notu listeden {{unsub}}',
+      unsubUrl: 'https://www.notya.io/api/pazarlama/unsub?t=x',
+      physicalAddress: 'Notya · İstanbul',
+      jetonAnahtari: SIR,
+    })
+    assert.equal(r.ok, false)
+    if (!r.ok) assert.ok(r.nedenler.includes('unsub'))
+  })
+})
+
+describe('unsub → kuyruk iptal → send reddi', () => {
+  let db: SahteVeritabani
+  beforeEach(() => { db = new SahteVeritabani() })
+
+  it('unsubUygula bekleyen kuyruğu iptal eder; sendCalistir o kişiyi göndermez', async () => {
+    const cid = id()
+    const qid = id()
+    db.ekle('pazarlama_contacts', {
+      id: cid, email: 'hekim@ornek.tr', email_norm: 'hekim@ornek.tr',
+      ad_soyad: 'Test Hekim', unvan: 'Uzm. Dr.', uzmanlik: 'Çocuk sağlığı',
+      yan_dal: null, kurum: null, il: 'Ankara', telefon: null, orcid: null,
+      data_quality_score: 80, segment: 'yuksek', status: 'cold',
+      owner_agent: null, last_touch: null, next_action: new Date().toISOString(),
+      intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+      unsubscribed_at: null, sequence_id: null, sequence_step_index: 1, source: 'test',
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    })
+    db.ekle('pazarlama_send_queue', {
+      id: qid, contact_id: cid, sequence_step_id: null,
+      scheduled_at: new Date(Date.now() - 1000).toISOString(), status: 'pending',
+      subject: 'Ayşe Kaya — Muayene Notu',
+      body_html: '<p>Akıllı Meslektaşınız</p>',
+      body_text: 'Akıllı Meslektaşınız Ayşe Kaya. Listeden çıkmak: https://x/unsub',
+      video_id: null, a_b_variant: 'A', resend_id: null, skip_reason: null,
+      created_at: new Date().toISOString(), sent_at: null,
+    })
+    db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: true })
+    db.ekle('pazarlama_ayar', { anahtar: 'warmup_started_at', deger: '2020-01-01T00:00:00.000Z' })
+    db.ekle('pazarlama_brand_voice', {
+      slug: 'tr-pediatri', gonderen_adres: 'Notya · İstanbul', kvkk_footer: 'listeden',
+      video_map: {}, forbidden_words: [], preferred_phrases: [], onay_durumu: 'taslak',
+    })
+
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const oldu = await unsubUygula(sb, cid)
+    assert.equal(oldu, true)
+    const kisi = db.tablo('pazarlama_contacts')[0]
+    assert.equal(kisi.status, 'unsub')
+    assert.ok(kisi.unsubscribed_at)
+    assert.equal(db.tablo('pazarlama_send_queue')[0].status, 'cancelled')
+
+    let resend = 0
+    const r = await sendCalistir(sb, {
+      fetchFn: (async () => { resend++; return new Response(JSON.stringify({ id: 're_1' }), { status: 200 }) }) as typeof fetch,
+    })
+    assert.equal(resend, 0)
+    assert.equal(r.gonderilen, 0)
+    assert.equal(db.tablo('pazarlama_touch_history').filter((t) => t.event === 'sent').length, 0)
+  })
+})
