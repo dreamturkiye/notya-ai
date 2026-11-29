@@ -187,6 +187,7 @@ describe('visit counter — the beacon is mounted on public pages only', () => {
     ['app/doktor/layout.tsx', '/doktor'],
     ['app/notya-klinik/(vitrin)/layout.tsx', '/notya-klinik'],
     ['app/demo/layout.tsx', '/demo'],
+    ['app/(pazarlama)/layout.tsx', '/branslar'],
     ['app/home/page.tsx', '/home'],
     ['app/avukat/page.tsx', '/avukat'],
     ['app/mali/page.tsx', '/mali'],

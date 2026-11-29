@@ -5,6 +5,8 @@ import { Fraunces, Outfit } from "next/font/google";
 // `doktor-lp` scope) so it reads as part of the same site. Listed in tailwind.doktor.config.js `content`.
 import "../doktor/utilities.css";
 import "../doktor/landing.css";
+import { sayfaMetadata } from "@/lib/pazarlama/site";
+import { SABIT_META } from "@/lib/pazarlama/anaSayfa";
 import ZiyaretSayaci from '@/components/ziyaret/ZiyaretSayaci'
 
 const fraunces = Fraunces({
@@ -19,10 +21,8 @@ const outfit = Outfit({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Demo planla — Notya",
-  description: "Dr. Gökhan Mamur ile 30 dakikalık görüntülü demo görüşmesi planlayın.",
-};
+// SEO-2026-11: canonical + Open Graph via the shared helper.
+export const metadata: Metadata = sayfaMetadata(SABIT_META.demo);
 
 export default function DemoLayout({ children }: { children: ReactNode }) {
   return (

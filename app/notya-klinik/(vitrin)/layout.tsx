@@ -8,6 +8,8 @@ import { Fraunces, Outfit } from "next/font/google";
 // (masa) and must not inherit doktor-lp.
 import "../../doktor/utilities.css";
 import "../../doktor/landing.css";
+import { sayfaMetadata } from "@/lib/pazarlama/site";
+import { SABIT_META } from "@/lib/pazarlama/anaSayfa";
 import ZiyaretSayaci from '@/components/ziyaret/ZiyaretSayaci'
 
 const fraunces = Fraunces({
@@ -22,11 +24,8 @@ const outfit = Outfit({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Notya Klinik — Kliniğiniz ve hastanız aynı sayfada",
-  description:
-    "Saç ekimi, estetik, fizyoterapi ve sağlık klinikleri için: kliniğinizin dalına göre kurulan çalışma alanı ve her hastaya uygulama gerektirmeyen, şifreli bir sayfa.",
-};
+// SEO-2026-11: canonical + Open Graph via the shared helper; title ≤ 60 with the brand at the end.
+export const metadata: Metadata = sayfaMetadata(SABIT_META.notyaKlinik);
 
 export default function KlinikVitrinLayout({ children }: { children: ReactNode }) {
   return (

@@ -1,36 +1,54 @@
 /**
  * NOTYA-DOKTOR-SEO-01 — head tags and structured data for the Turkish /doktor landing page (main).
- * Mirrors the country kit's SEO framework (lib/ulke/seo/) at the same quality bar; kept separate on
- * purpose because main is the pre-split application and is not built from the ülke kit. Facts only:
- * operator Notya LLC (Baltimore, MD, US), contact kaan@notya.io — the same facts the country builds
- * use (lib/ulke/seo/yapisalVeri.ts on the release/* branches). No fabricated numbers anywhere here.
+ * Facts only: operator Notya LLC (Baltimore, MD, US), contact kaan@notya.io. No fabricated numbers, no ratings,
+ * no reviews (no AggregateRating / Review schema — standing rule, Kaan 2026-11-29).
+ *
+ * SEO-2026-11 (Kaan, 2026-11-29):
+ * - title / description without "yapay zekâ" (brand line "Notya | Hekimlerin Akıllı Meslektaşı"), brand at the end;
+ * - hreflang to the six country homes REMOVED: the country builds' lib/ulke/seo/siteler.ts has no Türkiye entry, so
+ *   the pairs were one-sided (Google ignores non-reciprocal hreflang), the country homes are not translations of
+ *   /doktor, and four of the six sites are frozen. Canonical only;
+ * - SoftwareApplication offers come from the real price table (components/doktor-landing/content.ts).
  */
+import { INDIVIDUAL_PLANS } from "@/components/doktor-landing/content";
+
 export const SITE_URL = "https://www.notya.io";
 export const DOKTOR_URL = `${SITE_URL}/doktor`;
 
-export const DOKTOR_TITLE = "Notya — Hekimler için yapay zekâ klinik asistanı";
+export const DOKTOR_TITLE = "Hekimlerin Akıllı Meslektaşı: Muayene Notu Hazır | Notya";
 export const DOKTOR_DESCRIPTION =
-  "Muayeneyi dinler, notunuzu yazar, reçete ve rapor taslağını hazırlar, hastanızı takipte tutar. Hasta portalı dahil, 30 branş. Her karar hekim onayıyla.";
+  "Notya muayeneyi dinler, muayene notunu Türkçe yazar; reçete, rapor ve takip taslaklarını hazırlar. 30 branş, 10 özel branş, hasta portalı. Hekim onaylı.";
 
 const OPERATOR = { ad: "Notya LLC", sehir: "Baltimore", bolge: "MD", ulke: "US", eposta: "kaan@notya.io" } as const;
 
 /**
- * Home pages of the six country builds, for hreflang cross-linking from the Turkish page. Mirrors
- * lib/ulke/seo/siteler.ts's SITELER table on the release/* branches (kept in sync by hand: the two
- * codebases do not share a build graph, so neither file imports the other).
+ * Public profiles of the brand (schema.org sameAs). Empty for now: the YouTube handle contains "AI" and the standing
+ * rule keeps "AI" out of schema and URLs — add the channel's /channel/UC… URL (no handle) once Kaan sends the
+ * channel ID, plus LinkedIn / Instagram URLs (docs/OPEN-COMMITMENTS.md SEO-2026-11-SAHIP).
  */
-const COUNTRY_HOMES: Readonly<Record<string, string>> = {
-  "en-AU": "https://au.notya.io/",
-  "en-US": "https://us.notya.io/",
-  "en-GB": "https://uk.notya.io/",
-  "en-CA": "https://ca.notya.io/",
-  "en-NZ": "https://nz.notya.io/",
-  "uz-Latn": "https://uz.notya.io/uzbek",
-};
+const SAME_AS: readonly string[] = [];
 
-/** hreflang alternates for /doktor: itself, x-default, and the six country homes. */
-export function doktorHreflang(): Record<string, string> {
-  return { tr: DOKTOR_URL, "x-default": DOKTOR_URL, ...COUNTRY_HOMES };
+/** "2.490" → 2490; plans without a number ("Fiyat alın") are not offers. */
+function fiyat(metin: string): number | null {
+  const n = Number(metin.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function doktorTeklifleri(): Record<string, unknown>[] {
+  return INDIVIDUAL_PLANS.flatMap((p) => {
+    const tutar = fiyat(p.price);
+    if (tutar == null) return [];
+    return [
+      {
+        "@type": "Offer",
+        name: p.name,
+        price: String(tutar),
+        priceCurrency: "TRY",
+        url: `${SITE_URL}${p.href}`,
+        priceSpecification: { "@type": "UnitPriceSpecification", price: String(tutar), priceCurrency: "TRY", unitText: "ay", billingDuration: "P1M" },
+      },
+    ];
+  });
 }
 
 /** Organization + WebSite + SoftwareApplication, matching the country builds' schema shape and facts. */
@@ -44,9 +62,12 @@ export function doktorYapisalVeri(): Record<string, unknown> {
         name: "Notya",
         legalName: OPERATOR.ad,
         url: SITE_URL,
+        logo: `${SITE_URL}/icon-512.png`,
+        slogan: "Hekimlerin Akıllı Meslektaşı",
         email: OPERATOR.eposta,
+        ...(SAME_AS.length ? { sameAs: [...SAME_AS] } : {}),
         address: { "@type": "PostalAddress", addressLocality: OPERATOR.sehir, addressRegion: OPERATOR.bolge, addressCountry: OPERATOR.ulke },
-        contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: OPERATOR.eposta },
+        contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: OPERATOR.eposta, availableLanguage: ["tr"] },
       },
       { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: SITE_URL, name: "Notya", inLanguage: "tr", publisher: { "@id": `${SITE_URL}/#org` } },
       {
@@ -55,10 +76,12 @@ export function doktorYapisalVeri(): Record<string, unknown> {
         name: "Notya",
         description: DOKTOR_DESCRIPTION,
         url: DOKTOR_URL,
-        applicationCategory: "BusinessApplication",
+        applicationCategory: "MedicalApplication",
+        applicationSubCategory: "BusinessApplication",
         operatingSystem: "Web",
         inLanguage: "tr",
         provider: { "@id": `${SITE_URL}/#org` },
+        offers: doktorTeklifleri(),
       },
     ],
   };

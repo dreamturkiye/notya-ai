@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { demoBaglantisiCoz, demoCspGenislet, demoYoluMu } from './demoBaglantisi'
 import { Hero } from '../../components/doktor-landing/hero'
 import { SiteNav } from '../../components/doktor-landing/site-nav'
+import { SABIT_META } from '../pazarlama/anaSayfa'
 import { DemoSection } from '../../components/doktor-landing/demo-section'
 import DemoPage from '../../app/demo/page'
 
@@ -179,10 +180,11 @@ describe('NOTYA-DEMO-DIL-01 — /demo is entirely Turkish', () => {
   })
 
   it('<title> and meta description (app/demo/layout.tsx)', () => {
+    // SEO-2026-11: the layout reads its head tags from SABIT_META.demo (lib/pazarlama/anaSayfa.ts) via sayfaMetadata().
     const kaynak = readFileSync(join(__dirname, '../../app/demo/layout.tsx'), 'utf8')
-    const meta = kaynak.match(/export const metadata[\s\S]*?\n\};/)?.[0] ?? ''
-    const title = meta.match(/title:\s*"([^"]+)"/)?.[1]
-    const description = meta.match(/description:\s*"([^"]+)"/)?.[1]
+    assert.match(kaynak, /sayfaMetadata\(SABIT_META\.demo\)/, 'layout uses the shared demo metadata')
+    const title: string = SABIT_META.demo.baslik
+    const description: string = SABIT_META.demo.aciklama
     assert.ok(title && description, 'metadata title and description found')
     for (const metin of [title!, description!]) assert.doesNotMatch(metin.replace(MARKALAR, ' '), INGILIZCE, metin)
     assert.match(description!, /[çğışöüİ]/, 'the description reads as Turkish')

@@ -18,11 +18,14 @@
  */
 import { createHash } from 'node:crypto'
 import { sinirlayici } from '@/lib/kurucu/imza'
+import { PAZARLAMA_YOLLARI } from '@/lib/pazarlama/yollar'
 
 /** The public marketing pages that are counted: Türkiye's and the country builds' (route paths, without a base path). */
 export const SAYILAN_SAYFALAR: readonly string[] = [
   // Türkiye (main)
   '/doktor', '/notya-klinik', '/home', '/avukat', '/mali', '/kayit', '/giris', '/giris/doktor', '/giris/notya-klinik', '/giris/avukat', '/giris/mali', '/demo',
+  // SEO-2026-11 content pages (/branslar, /ozellikler, /rehber, /videolar and their sub-pages)
+  ...PAZARLAMA_YOLLARI,
   // country builds
   '/', '/for-clinics', '/login', '/signup', '/founding', '/dietitian-beta',
 ]
