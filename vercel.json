@@ -137,6 +137,22 @@
     {
       "path": "/api/cron/ayse-kalite",
       "schedule": "*/15 1-4 * * *"
+    },
+    {
+      "path": "/api/pazarlama/segment",
+      "schedule": "15 2 * * *"
+    },
+    {
+      "path": "/api/pazarlama/optimizer",
+      "schedule": "40 2 * * *"
+    },
+    {
+      "path": "/api/pazarlama/nurture",
+      "schedule": "10 3 * * *"
+    },
+    {
+      "path": "/api/pazarlama/send",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

@@ -1,0 +1,42 @@
+/**
+ * PAZARLAMA-AJAN-01 — one-click unsubscribe. GET (link) and POST (List-Unsubscribe=One-Click).
+ * Immediate CRM suppression. Public.
+ */
+import { NextRequest, NextResponse } from 'next/server'
+import { unsubUygula } from '@/lib/pazarlama/ajanlar'
+import { servisSupabase } from '@/lib/doktor/serverAuth'
+import { aboneJetonuCoz } from '@/lib/pazarlama/jeton'
+import { hizSiniri, istekIp } from '@/lib/belge/hizSiniri'
+
+export const dynamic = 'force-dynamic'
+
+const sinir = hizSiniri(60, 60_000)
+
+function jeton(req: NextRequest): string | null {
+  const t = req.nextUrl.searchParams.get('t') || req.nextUrl.searchParams.get('token')
+  return t && t.length < 200 ? t : null
+}
+
+async function uygula(req: NextRequest) {
+  if (!sinir.izinli(istekIp(req.headers))) {
+    return NextResponse.json({ hata: 'cok-fazla-istek' }, { status: 429 })
+  }
+  const t = jeton(req)
+  const c = t ? aboneJetonuCoz(t) : null
+  if (!c) return { ok: false as const, durum: 400 }
+  const oldu = await unsubUygula(servisSupabase(), c.contactId)
+  return { ok: oldu, durum: oldu ? 200 : 404 }
+}
+
+const HTML = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Listeden çıktınız</title></head><body style="font-family:Georgia,serif;background:#f4eee3;color:#3b2e24;padding:48px 20px;max-width:40rem;margin:auto"><h1>Listeden çıktınız</h1><p>Meslekî tanıtım iletilerini bu adrese artık göndermeyeceğiz. Karar anında işlendi.</p></body></html>`
+
+export async function GET(req: NextRequest) {
+  const r = await uygula(req)
+  if (!r.ok) return new NextResponse('Bağlantı geçersiz.', { status: r.durum, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' } })
+  return new NextResponse(HTML, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+}
+
+export async function POST(req: NextRequest) {
+  const r = await uygula(req)
+  return NextResponse.json(r.ok ? { tamam: true } : { hata: 'jeton' }, { status: r.ok ? 200 : r.durum, headers: { 'Cache-Control': 'no-store' } })
+}
