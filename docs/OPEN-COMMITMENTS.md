@@ -15,10 +15,10 @@ facade, internal links. Open:
   noindex, out of the sitemap, with the visible "hekim incelemesi bekleniyor" note; no doctor is named as author.
 - **SEO-2026-11-VIDEO** — 2026-11-29 — (1) and (2) DONE 2026-11-29: all 10 "Notya Nasıl Yapılır?" IDs and every
   upload date read from YouTube Studio by Claude, wired into lib/pazarlama/videolar.ts (feature pages + /videolar);
-  the playlist link `list=PLLfv3w0VfEGo` is valid. Still open, owner **Claude** (needs Kaan's OK to edit public
-  YouTube content): (3) YouTube "About" + video descriptions linking to the matching notya.io pages, and removing the
-  private old v2 (Gytn32_PS9c) from the "Notya Tanıtım" playlist; (4) channel UCgoLL0-CKWyxnfZSlZu7kmQ as
-  Organization `sameAs`.
+  the playlist link `list=PLLfv3w0VfEGo` is valid. (3) DONE 2026-11-29: private v2 (Gytn32_PS9c) removed
+  from the "Notya Tanıtım" playlist; channel links (notya.io, /demo, /kayit) and every how-to description's /kayit +
+  /demo links were already in place. Still open, owner **Claude**: (4) channel UCgoLL0-CKWyxnfZSlZu7kmQ as
+  Organization `sameAs` (bundle into the next marketing-site build).
 - **SEO-2026-11-REFERANS** — 2026-11-29 — waits on **Kaan**: written, consented testimonials from beta doctors (their
   own words; name/title/city as approved; consent filed). Claude adds them to `lib/pazarlama/hekimGorusleri.ts`; the
   section stays hidden while the list is empty.
