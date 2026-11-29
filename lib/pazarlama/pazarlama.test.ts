@@ -21,7 +21,7 @@ import { ACIKLAMA_ALT_SINIR, ACIKLAMA_UST_SINIR, BASLIK_UST_SINIR, SITE_URL, say
 import { BRANS_SAYFALARI, BRANSLAR_HUB } from "./branslar";
 import { OZELLIK_SAYFALARI, OZELLIKLER_HUB } from "./ozellikler";
 import { REHBER_HUB, REHBER_YAZILARI, rehberDizinlenir } from "./rehber";
-import { VIDEOLAR, TANITIM_VIDEOSU } from "./videolar";
+import { VIDEOLAR, TANITIM_VIDEOSU, videoGomme } from "./videolar";
 import { HEKIM_GORUSLERI, yayinlanabilirGorusler } from "./hekimGorusleri";
 import { DOKTOR_SSS, SABIT_META } from "./anaSayfa";
 import { bransAraclari, bransAsistanAdi } from "./bransVerisi";
@@ -273,7 +273,17 @@ describe("SEO-2026-11 · JSON-LD", () => {
       for (const k of ["name", "description", "thumbnailUrl", "embedUrl", "contentUrl"]) assert.ok(v![k], `${s.yol} VideoObject.${k}`);
       if (TANITIM_VIDEOSU.yuklemeTarihi) assert.equal(v!.uploadDate, TANITIM_VIDEOSU.yuklemeTarihi);
     }
-    for (const v of VIDEOLAR) assert.match(v.id, /^[A-Za-z0-9_-]{11}$/);
+    for (const v of VIDEOLAR) {
+      assert.match(v.id, /^[A-Za-z0-9_-]{11}$/);
+      assert.match(v.yuklemeTarihi ?? "", /^\d{4}-\d{2}-\d{2}$/, `${v.id} has no upload date`);
+      const sayfalar = SAYFALAR.filter((x) => x.html.includes(`/vi/${v.id}/`));
+      assert.ok(sayfalar.some((x) => x.yol === v.sayfa), `${v.id} is not shown on its page ${v.sayfa}`);
+      for (const x of sayfalar) {
+        const vo = (jsonLdBloklari(x.html) as Record<string, unknown>[]).find((b) => b["@type"] === "VideoObject" && b.embedUrl === videoGomme(v.id));
+        assert.ok(vo, `${x.yol} embeds ${v.id} without its VideoObject`);
+        assert.equal(vo!.uploadDate, v.yuklemeTarihi);
+      }
+    }
   });
 
   it("first paint has no YouTube iframe (click-to-load facade only)", () => {

@@ -13,12 +13,12 @@ facade, internal links. Open:
 - **SEO-2026-11-REHBER-INCELEME** — 2026-11-29 — waits on **Kaan / Dr. Gökhan**: a doctor's review of the 7 /rehber
   articles. Until recorded in `lib/pazarlama/rehber.ts` (`inceleme: { durum: "tamam", hekim, tarih }`) each stays
   noindex, out of the sitemap, with the visible "hekim incelemesi bekleniyor" note; no doctor is named as author.
-- **SEO-2026-11-VIDEO** — 2026-11-29 — waits on **Kaan**: (1) the individual video IDs of the "Notya Nasıl Yapılır?"
-  playlist (the playlist link given, `list=PLLfv3w0VfEGo`, looks truncated — real playlist IDs are 34 characters;
-  please re-copy it) — Claude then puts each video on its feature page; (2) the intro video's upload date from
-  YouTube Studio (VideoObject `uploadDate`, needed for the video rich result); (3) YouTube "About" + video
-  descriptions linking to the matching notya.io pages; (4) the channel ID (UC…) for schema `sameAs` — the @NotyaAI
-  handle is not used in schema because it contains "AI".
+- **SEO-2026-11-VIDEO** — 2026-11-29 — (1) and (2) DONE 2026-11-29: all 10 "Notya Nasıl Yapılır?" IDs and every
+  upload date read from YouTube Studio by Claude, wired into lib/pazarlama/videolar.ts (feature pages + /videolar);
+  the playlist link `list=PLLfv3w0VfEGo` is valid. Still open, owner **Claude** (needs Kaan's OK to edit public
+  YouTube content): (3) YouTube "About" + video descriptions linking to the matching notya.io pages, and removing the
+  private old v2 (Gytn32_PS9c) from the "Notya Tanıtım" playlist; (4) channel UCgoLL0-CKWyxnfZSlZu7kmQ as
+  Organization `sameAs`.
 - **SEO-2026-11-REFERANS** — 2026-11-29 — waits on **Kaan**: written, consented testimonials from beta doctors (their
   own words; name/title/city as approved; consent filed). Claude adds them to `lib/pazarlama/hekimGorusleri.ts`; the
   section stays hidden while the list is empty.

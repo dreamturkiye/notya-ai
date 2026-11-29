@@ -4,7 +4,7 @@ import { OZELLIK_SAYFALARI, OZELLIKLER_HUB, ozellikSayfasi } from "@/lib/pazarla
 import { bransSayfasi } from "@/lib/pazarlama/branslar";
 import { rehberYazisi } from "@/lib/pazarlama/rehber";
 import { sayfaMetadata } from "@/lib/pazarlama/site";
-import { NASIL_YAPILIR_LISTESI, TANITIM_VIDEOSU } from "@/lib/pazarlama/videolar";
+import { NASIL_YAPILIR_LISTESI, TANITIM_VIDEOSU, sayfaVideosu } from "@/lib/pazarlama/videolar";
 import { BaglantiKartlari, CtaBant, IcerikBolumu, SayfaBasligi, SayfaKabugu, VideoBolumu } from "@/components/pazarlama/Kabuk";
 import { SSS } from "@/components/pazarlama/SSS";
 
@@ -49,9 +49,9 @@ export default function OzellikSayfasi({ params }: { params: { slug: string } })
       {o.bolumler.map((bl, i) => (
         <IcerikBolumu key={bl.baslik} ton={i % 2 === 0 ? "paper-2" : "paper"} baslik={bl.baslik} metin={bl.metin} maddeler={bl.maddeler} />
       ))}
-      {o.tanitimVideosu ? (
+      {sayfaVideosu(yol) || o.tanitimVideosu ? (
         <VideoBolumu
-          video={TANITIM_VIDEOSU}
+          video={sayfaVideosu(yol) ?? TANITIM_VIDEOSU}
           sayfaYolu={yol}
           alt={
             <a href={NASIL_YAPILIR_LISTESI.url} rel="noopener" target="_blank" className="border-b border-pine text-pine">
