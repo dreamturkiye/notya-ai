@@ -6,7 +6,7 @@ import { bastirmaKaydi, gonderilebilirMi } from './abone'
 import { ajanYaz, ayarOku, diziSluglari, jsonbDogruMu, kisiEmail, kisiGetir } from './depo'
 import { gazKarari, saatPencerisi } from './gaz'
 import { pazarlamaEpostasiGonder } from './gonder'
-import { icerikBelkiYenidenYaz, icerikUret } from './icerik'
+import { adimSec, icerikBelkiYenidenYaz, icerikUret } from './icerik'
 import { izlemeOlayiCoz } from './izleme'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
@@ -85,6 +85,17 @@ async function ilgiVarMi(sb: SupabaseClient, contactId: string): Promise<boolean
   return !!(data && data.length)
 }
 
+async function oldurulenAdimlar(sb: SupabaseClient, stepIds: string[]): Promise<Set<string>> {
+  if (!stepIds.length) return new Set()
+  const { data } = await sb.from('pazarlama_ab_tests').select('step_id').in('step_id', stepIds).eq('olduruldu', true)
+  return new Set((data || []).map((r) => String((r as { step_id: string }).step_id)).filter(Boolean))
+}
+
+async function siraAdimi(sb: SupabaseClient, liste: AdimSablonu[], sira: number, contactId: string): Promise<AdimSablonu | undefined> {
+  const ids = liste.filter((a) => a.sira === sira).map((a) => a.id)
+  return adimSec(liste, sira, contactId, await oldurulenAdimlar(sb, ids))
+}
+
 async function sesOku(sb: SupabaseClient) {
   const { data } = await sb.from('pazarlama_brand_voice').select('*').eq('slug', 'tr-pediatri').maybeSingle()
   const r = data as { video_map?: Record<string, string>; kvkk_footer?: string; gonderen_adres?: string } | null
@@ -111,11 +122,11 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
     if (!gonderilebilirMi(k)) { atlanan++; continue }
     const liste = await adimlar(sb, k.sequence_id!)
     let sira = k.sequence_step_index + 1
-    let adim = liste.find((a) => a.sira === sira)
+    let adim = await siraAdimi(sb, liste, sira, k.id)
     if (adim && adim.sira === 2 && adim.video_id === 'howto') {
       if (!(await ilgiVarMi(sb, k.id))) {
         sira = 3
-        adim = liste.find((a) => a.sira === 3)
+        adim = await siraAdimi(sb, liste, 3, k.id)
       }
     }
     if (!adim) {
@@ -131,6 +142,7 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
       il: k.il,
       contactId: k.id,
       videoUrlMap: ses.videoMap,
+      kampanya: adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${adim.sira}`,
     })
     const taslak = await icerikBelkiYenidenYaz(taslak0)
     const unsub = aboneBaglantisi(k.id)
@@ -364,7 +376,7 @@ export async function optimizerCalistir(sb: SupabaseClient): Promise<{ oldurulen
   let oldurulen = 0, kazanan = 0
   const grup = new Map<string, Array<Record<string, unknown>>>()
   for (const r of data || []) {
-    const k = String((r as { step_id: string | null }).step_id || (r as { ad: string }).ad)
+    const k = String((r as { ad: string }).ad)
     const arr = grup.get(k) || []
     arr.push(r as Record<string, unknown>)
     grup.set(k, arr)
@@ -420,11 +432,12 @@ export async function contentOnizleme(sb: SupabaseClient, contactId: string): Pr
   const k = await kisiGetir(sb, contactId)
   if (!k?.sequence_id) return { hata: 'kisi' }
   const liste = await adimlar(sb, k.sequence_id)
-  const adim = liste.find((a) => a.sira === k.sequence_step_index + 1) || liste[0]
+  const adim = (await siraAdimi(sb, liste, k.sequence_step_index + 1, k.id)) || liste[0]
   if (!adim) return { hata: 'adim' }
   const ses = await sesOku(sb)
   const t = icerikUret({
     adim, adSoyad: k.ad_soyad, unvan: k.unvan, kurum: k.kurum, il: k.il, contactId: k.id, videoUrlMap: ses.videoMap,
+    kampanya: adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${adim.sira}`,
   })
   return { subject: t.subject, bodyText: t.bodyText }
 }
