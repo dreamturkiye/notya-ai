@@ -115,10 +115,10 @@ export function Branslar() {
 
         <div className="mt-12 grid gap-6 sm:grid-cols-3">
           {BRANS.examples.map((e) => (
-            <article key={e.k} className="rounded-xl bg-paper p-6 shadow-border">
+            <a key={e.k} href={e.href} className="block rounded-xl bg-paper p-6 shadow-border transition-colors hover:bg-paper-2">
               <h3 className="font-display text-2xl italic leading-none text-pine">{e.k}</h3>
               <p className="mt-3 font-outfit text-sm leading-relaxed text-ink-2">{e.v}</p>
-            </article>
+            </a>
           ))}
         </div>
 
@@ -126,9 +126,19 @@ export function Branslar() {
           className="mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-6 font-outfit text-sm text-ink-muted"
           aria-label="Branşlar"
         >
+          {/* SEO-2026-11: each branş links to its own page. */}
           {SPECIALTIES.map((s) => (
-            <li key={s.key}>{s.label}</li>
+            <li key={s.key}>
+              <a href={`/branslar/${s.key}`} className="hover:text-ink">
+                {s.label}
+              </a>
+            </li>
           ))}
+          <li>
+            <a href="/branslar#ozel-branslar" className="text-pine hover:text-pine-2">
+              Özel Branşlar →
+            </a>
+          </li>
         </ul>
       </div>
     </section>

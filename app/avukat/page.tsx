@@ -1,6 +1,10 @@
 
 import Link from "next/link"
 import ZiyaretSayaci from '@/components/ziyaret/ZiyaretSayaci'
+
+// SEO-2026-11: legacy vertical outside Notya's current scope (doktor + Notya Klinik) — kept reachable, not indexed,
+// so it does not compete with the physician pages for notya.io's relevance.
+export const metadata = { title: 'Notya Avukat', robots: { index: false, follow: true } }
 export default function AvukatPage() {
   const HERO_IMG    = "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=1600&q=80&fit=crop&crop=center"
   const CONSULT_IMG = "https://images.unsplash.com/photo-1521791055366-0d553872952f?w=900&q=80&fit=crop"

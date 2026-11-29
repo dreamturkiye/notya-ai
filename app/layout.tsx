@@ -14,15 +14,17 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 }
 
+// SEO-2026-11 (Kaan, 2026-11-29): the site-wide default no longer says "AI" / "yapay zekâ" and no longer
+// overclaims ("dünyaca ünlü uzman", "tanı al"). Marketing pages set their own title/description/canonical.
 export const metadata: Metadata = {
-  title: "Notya AI — Yapay Zekâ Uzman Asistanı",
-  description: "Doktorun cebindeki dünyaca ünlü uzman. Sesli komutla hasta oluştur, tanı al, reçete yaz.",
+  title: "Notya | Hekimlerin Akıllı Meslektaşı",
+  description: "Notya muayeneyi dinler, muayene notunu Türkçe yazar; reçete, rapor ve takip taslaklarını hazırlar. Her adım hekim onaylı.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     // Opaque light bar. black-translucent drew the clock/signal/Wi-Fi over the cream chrome.
     statusBarStyle: "default",
-    title: "Notya AI",
+    title: "Notya",
     startupImage: ["/splash.png"],
   },
   formatDetection: { telephone: false },
@@ -42,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Notya AI" />
+        <meta name="apple-mobile-web-app-title" content="Notya" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body style={{margin:0,background:"#0A1628"}}>

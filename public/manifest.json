@@ -1,7 +1,7 @@
 {
-  "name": "Notya AI",
+  "name": "Notya",
   "short_name": "Notya",
-  "description": "AI Uzman Asistan — Konuş, Biz Yazalım",
+  "description": "Hekimlerin Akıllı Meslektaşı",
   "start_url": "/dashboard/doktor",
   "scope": "/",
   "display": "standalone",
@@ -30,9 +30,9 @@
   ],
   "shortcuts": [
     {
-      "name": "AI Asistan",
+      "name": "Asistan",
       "url": "/asistan",
-      "description": "Prof. Elif ile konuş"
+      "description": "Asistanınızla konuşun"
     },
     {
       "name": "Yeni Seans",

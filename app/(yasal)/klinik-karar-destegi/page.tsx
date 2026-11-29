@@ -3,8 +3,9 @@ import Link from 'next/link'
 import { YS, YasalKabuk } from '@/components/yasal/YasalKabuk'
 
 export const metadata = {
-  title: 'Yapay Zekâ ve Klinik Karar Desteği — Notya',
-  description: 'Notya ve Ayşe karar destek aracıdır: tanı koymaz, tedaviye karar vermez; klinik sorumluluk hekimdedir.',
+  // SEO-2026-11: the search-result title/description carry no "yapay zekâ"; the legal body text is unchanged.
+  title: 'Klinik Karar Desteği Bildirimi — Notya',
+  description: 'Notya ve asistanı karar destek aracıdır: tanı koymaz, tedaviye karar vermez; klinik sorumluluk hekimdedir.',
 }
 
 /**

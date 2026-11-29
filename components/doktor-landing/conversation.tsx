@@ -19,7 +19,7 @@ export function Conversation() {
             <span className="block italic font-normal text-pine">gibi konuşun.</span>
           </h2>
           <p className="mt-6 max-w-md font-outfit text-lede font-light leading-relaxed text-ink-2">
-            Bir kez dokunun, Prof. Ayşe dinlemeye başlar. Araya girdiğinizde susar. Tuşa basmanız
+            Bir kez dokunun, Ayşe dinlemeye başlar. Araya girdiğinizde susar. Tuşa basmanız
             gerekmez.
           </p>
           <ul className="mt-8 flex flex-col gap-3 font-outfit text-sm text-ink-2">
@@ -29,7 +29,7 @@ export function Conversation() {
             </li>
             <li className="flex items-center gap-3">
               <span className="inline-block size-1.5 bg-pine" aria-hidden="true" />
-              SOAP notu, seans biter bitmez
+              Muayene notu, seans biter bitmez
             </li>
           </ul>
         </div>

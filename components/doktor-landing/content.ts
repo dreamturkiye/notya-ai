@@ -32,27 +32,30 @@ export const DEMO = {
   },
 } as const;
 
+// SEO-2026-11: site-wide navigation (real pages, not only in-page anchors) so every marketing page links to the hubs.
 export const NAV = [
-  { href: "#konusma", label: "Asistan", index: "01" },
-  { href: "#portal", label: "Portal", index: "03" },
-  { href: "#brans", label: "Branşlar", index: "06" },
-  { href: "#guvenlik", label: "Güvenlik", index: "09" },
-  { href: "#fiyat", label: "Fiyat", index: "11" },
+  { href: "/branslar", label: "Branşlar", index: "01" },
+  { href: "/ozellikler", label: "Özellikler", index: "02" },
+  { href: "/rehber", label: "Rehber", index: "03" },
+  { href: "/videolar", label: "Videolar", index: "04" },
+  { href: "/doktor#fiyat", label: "Fiyat", index: "05" },
 ] as const;
 
+// SEO-2026-11 (Kaan, 2026-11-29): no "yapay zekâ"; the unmeasured "günde 2 saat / 4 ek hasta" figures are gone —
+// the promise stays, without a number, until a real measurement exists.
 export const HERO = {
-  eyebrow: "Türkiye'deki hekimler için yapay zekâ klinik asistanı",
-  title: "Günde 2 saat",
-  titleItalic: "size kalsın.",
+  eyebrow: "Notya | Hekimlerin Akıllı Meslektaşı",
+  title: "Muayene biter,",
+  titleItalic: "muayene notunuz hazırdır.",
   lede:
-    "8 saatlik bir klinik günde Notya, not tutma, reçete, takip ve ön büro işlerinden size yaklaşık 2 saat kazandırır. Bu süreyi kendinize ayırabilir veya günde 4 ek hasta bakabilirsiniz — hem de daha kaliteli bakım vererek.",
+    "Notya muayeneyi dinler, muayene notunu Türkçe yazar; reçete ve rapor taslağını, kontrol randevusunu ve hastanın takibini hazırlar. Her adım sizin onayınızla kesinleşir. Not yazmaya giden saatler size kalsın.",
 } as const;
 
 export const HERO_STRIP = [
-  "Günde ~2 saat tasarruf",
+  "Muayene notu, seans biter bitmez",
   "30 branş + 10 özel branş",
   "Türkiye'ye özel, hekimler tarafından",
-  "Kolay kullanım, güçlü sonuç",
+  "Her karar hekim onayıyla",
 ] as const;
 
 export const BRANCHES = [
@@ -98,7 +101,7 @@ export const INDIVIDUAL_PLANS = [
     items: [
       "100 seans / ay",
       "Dinler, metin yanıtlar",
-      "SOAP + reçete/rapor taslağı",
+      "Muayene notu + reçete/rapor taslağı",
       "Branşa özel alan",
       "SUT / doz uyarıları",
       "Hasta dosyası ve arşiv",
@@ -251,9 +254,9 @@ export const BRANS = {
   titleItalic: "Sizin branşınız.",
   body: "30 branş + 10 özel branşta, o branşın gündelik işine göre hazırlanmış çalışma alanı. Türkiye'de pratik yapan hekimler tarafından, Türkiye'nin ihtiyaçlarına göre tasarlandı. Kayıt olurken branşınızı seçersiniz; ekranınız ona göre kurulur.",
   examples: [
-    { k: "Pediatri", v: "Büyüme, aşı ve gelişim takibi tek bakışta." },
-    { k: "Kadın Hastalıkları ve Doğum", v: "Gebelik takvimi ve izlem pencereleri kendiliğinden." },
-    { k: "Göz", v: "Görme takibi, vizitten vizite karşılaştırmalı." },
+    { k: "Pediatri", v: "Büyüme, aşı ve gelişim takibi tek bakışta.", href: "/branslar/pediatri" },
+    { k: "Kadın Hastalıkları ve Doğum", v: "Gebelik takvimi ve izlem pencereleri kendiliğinden.", href: "/branslar/kadin-hastaliklari-dogum" },
+    { k: "Dermatoloji", v: "Lezyon fotoğrafları, skorlar ve tedavi kontrolleri tek dosyada.", href: "/branslar/dermatoloji" },
   ],
 } as const;
 
@@ -297,7 +300,7 @@ export const CONVO_SCENES: ChartScene[] = [
   {
     id: "pedia",
     meta: "Seans 01",
-    specialist: "Prof. Ayşe",
+    specialist: "Ayşe Kaya",
     field: "Pediatri",
     time: "09:14",
     turns: [
@@ -316,7 +319,7 @@ export const CONVO_SCENES: ChartScene[] = [
   {
     id: "safety",
     meta: "Güvenlik ağı",
-    specialist: "Prof. Ayşe",
+    specialist: "Ayşe Kaya",
     field: "Pediatri",
     time: "18:47",
     turns: [
@@ -335,7 +338,7 @@ export const CONVO_SCENES: ChartScene[] = [
   {
     id: "memory",
     meta: "Seans 10",
-    specialist: "Prof. Ayşe",
+    specialist: "Ayşe Kaya",
     field: "Pediatri",
     time: "11:03",
     turns: [

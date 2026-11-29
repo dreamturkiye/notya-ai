@@ -62,7 +62,7 @@ export function Pricing() {
             >
               {plan.highlight ? (
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-pine px-3 py-1 font-outfit text-xs uppercase tracking-widest text-cream">
-                  En çok tercih
+                  Önerilen
                 </span>
               ) : null}
 
@@ -107,7 +107,7 @@ export function Pricing() {
         </div>
 
         <p className="mt-10 text-center font-outfit text-sm text-ink-muted">
-          İlk 15 gün ücretsiz. Kredi kartı gerekmez. Yıllık ödemede 2 ay bizden.
+          İlk 15 gün ücretsiz. Kredi kartı olmadan denemek için plan seçmeden kaydolun. Yıllık ödemede 2 ay bizden.
         </p>
       </div>
     </section>

@@ -37,7 +37,7 @@ function Fiyat() {
                   <span className="font-display text-3xl italic">{plan.name}</span>
                   {plan.highlight ? (
                     <span className="rounded-full bg-pine px-2.5 py-1 font-outfit text-xs uppercase tracking-widest text-cream">
-                      En çok tercih
+                      Önerilen
                     </span>
                   ) : null}
                 </p>

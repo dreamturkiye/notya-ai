@@ -8,12 +8,12 @@ import { Button } from "./button";
 import { ArrowUpRight, IconClose, IconMenu } from "./icons";
 
 /**
- * `home` prefixes the section anchors and the logo when the nav sits on a page other than the landing
- * (NOTYA-DEMO-01: /demo passes "/doktor" so "#nasil" becomes "/doktor#nasil").
+ * `home` prefixes the logo's anchor when the nav sits on a page other than the landing (/demo and the
+ * SEO-2026-11 marketing pages pass "/doktor"). NAV items are absolute paths, the same on every page.
+ * `demoGizle`: on /demo itself the bar does not link to the page it is on.
  */
-export function SiteNav({ home = "" }: { home?: string } = {}) {
-  // On /demo itself (home set) the bar does not link to the page it is on.
-  const demoAcik = !home && demoBaglantisi() !== null;
+export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoGizle?: boolean } = {}) {
+  const demoAcik = !demoGizle && demoBaglantisi() !== null;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -40,12 +40,12 @@ export function SiteNav({ home = "" }: { home?: string } = {}) {
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <a href={`${home}#top`} className="font-display text-2xl italic leading-none tracking-tight">
+          <a href={`${home}#top`} className="font-display text-2xl italic leading-none tracking-tight" aria-label="Notya ana sayfa">
             notya
           </a>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Bölümler">
             {NAV.map((item) => (
-              <a key={item.href} href={`${home}${item.href}`} className="group flex items-baseline gap-2 text-sm font-outfit">
+              <a key={item.href} href={item.href} className="group flex items-baseline gap-2 text-sm font-outfit">
                 <span className="font-outfit text-xs uppercase tracking-widest text-ink-muted">
                   {item.index}
                 </span>
@@ -89,7 +89,7 @@ export function SiteNav({ home = "" }: { home?: string } = {}) {
             {NAV.map((item) => (
               <a
                 key={item.href}
-                href={`${home}${item.href}`}
+                href={item.href}
                 onClick={() => setOpen(false)}
                 className="flex items-baseline justify-between border-b border-line py-4"
               >

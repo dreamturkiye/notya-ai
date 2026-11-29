@@ -14,7 +14,7 @@ export function Learning() {
         <div className="relative">
           <img
             src="/landing/desk-notes.jpg"
-            alt="Sabah ışığında bir hekim masası: SOAP notları, cep defteri, stetoskop ve kalem"
+            alt="Sabah ışığında bir hekim masası: muayene notları, cep defteri, stetoskop ve kalem"
             className="aspect-[3/2] w-full rounded-xl object-cover"
           />
           <p className="mt-3 font-outfit text-xs uppercase tracking-[0.18em] text-ink-muted">

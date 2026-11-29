@@ -1,36 +1,75 @@
 import { LINKS } from "./content";
 
+// SEO-2026-11: the footer is the one block every marketing page shares, so it carries the internal links to the hubs
+// and to Notya's first-market branşlar. No "yapay zekâ" (Kaan, 2026-11-20); brand line "Hekimlerin Akıllı Meslektaşı".
+// No /demo link here: the demo buttons follow NEXT_PUBLIC_DEMO_BOOKING_URL (NOTYA-DEMO-01) and /demo never links to itself.
+const SUTUNLAR: { baslik: string; baglantilar: { ad: string; href: string }[] }[] = [
+  {
+    baslik: "Notya",
+    baglantilar: [
+      { ad: "Branşlar", href: "/branslar" },
+      { ad: "Özellikler", href: "/ozellikler" },
+      { ad: "Rehber", href: "/rehber" },
+      { ad: "Videolar", href: "/videolar" },
+      { ad: "Notya Klinik", href: "/notya-klinik" },
+      { ad: "Fiyat", href: "/doktor#fiyat" },
+    ],
+  },
+  {
+    baslik: "Branşlar",
+    baglantilar: [
+      { ad: "Pediatri", href: "/branslar/pediatri" },
+      { ad: "Kadın Hastalıkları ve Doğum", href: "/branslar/kadin-hastaliklari-dogum" },
+      { ad: "Dermatoloji", href: "/branslar/dermatoloji" },
+      { ad: "Aile Hekimliği", href: "/branslar/aile-hekimligi" },
+      { ad: "Tüm branşlar", href: "/branslar" },
+    ],
+  },
+  {
+    baslik: "Özellikler",
+    baglantilar: [
+      { ad: "Muayene notu", href: "/ozellikler/muayene-notu" },
+      { ad: "Aşı takibi", href: "/ozellikler/asi-takibi" },
+      { ad: "Büyüme eğrileri", href: "/ozellikler/buyume-egrileri" },
+      { ad: "Hasta portalı", href: "/ozellikler/hasta-portali" },
+      { ad: "KVKK ve güvenlik", href: "/ozellikler/kvkk-ve-guvenlik" },
+    ],
+  },
+  {
+    baslik: "Hesap",
+    baglantilar: [
+      { ad: "Giriş", href: LINKS.login },
+      { ad: "Ücretsiz deneyin", href: LINKS.signup },
+      { ad: "KVKK", href: LINKS.kvkk },
+      { ad: "Kullanım Koşulları", href: LINKS.kosullar },
+      { ad: "Gizlilik", href: LINKS.gizlilik },
+      { ad: "Tüm yasal metinler", href: LINKS.yasal },
+    ],
+  },
+];
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-paper">
-      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-12 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-5">
         <div>
           <p className="font-display text-3xl italic">notya</p>
-          <p className="mt-2 max-w-xs font-outfit text-sm leading-relaxed text-ink-muted">
-            Hekimler için yapay zekâ klinik asistanı. İstanbul.
-          </p>
+          <p className="mt-2 max-w-xs font-outfit text-sm leading-relaxed text-ink-muted">Hekimlerin Akıllı Meslektaşı.</p>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 font-outfit text-sm" aria-label="Alt bağlantılar">
-          <a href={LINKS.login} className="text-ink-2 hover:text-ink">
-            Giriş
-          </a>
-          <a href={LINKS.signup} className="text-ink-2 hover:text-ink">
-            Kayıt
-          </a>
-          <a href={LINKS.kvkk} className="text-ink-2 hover:text-ink">
-            KVKK
-          </a>
-          {/* HUKUK-01: yasal metinler */}
-          <a href={LINKS.kosullar} className="text-ink-2 hover:text-ink">
-            Kullanım Koşulları
-          </a>
-          <a href={LINKS.gizlilik} className="text-ink-2 hover:text-ink">
-            Gizlilik
-          </a>
-          <a href={LINKS.yasal} className="text-ink-2 hover:text-ink">
-            Tüm yasal metinler
-          </a>
-        </nav>
+        {SUTUNLAR.map((s) => (
+          <nav key={s.baslik} aria-label={s.baslik} className="font-outfit text-sm">
+            <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">{s.baslik}</p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {s.baglantilar.map((b) => (
+                <li key={b.href}>
+                  <a href={b.href} className="text-ink-2 hover:text-ink">
+                    {b.ad}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
       </div>
       <div className="mx-auto flex max-w-7xl flex-col gap-2 border-t border-line px-5 py-6 font-outfit text-xs uppercase tracking-[0.14em] text-ink-muted sm:flex-row sm:justify-between sm:px-8">
         <p>© {new Date().getFullYear()} Notya</p>

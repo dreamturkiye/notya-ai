@@ -22,7 +22,8 @@ export const LINKS = {
 
 export const NAV = [
   { href: "#portal", label: "Hasta portalı", index: "01" },
-  { href: "/ozel-branslar", label: "Özel Branşlar", index: "02" },
+  // SEO-2026-11: the public Özel Branşlar pages (/ozel-branslar is the signed-in tools area, disallowed in robots.txt).
+  { href: "/branslar#ozel-branslar", label: "Özel Branşlar", index: "02" },
   { href: "#fiyat", label: "Fiyat", index: "04" },
 ] as const;
 
@@ -41,18 +42,18 @@ export const PORTAL = {
   body: "Bakım talimatları ve klinikle mesajlaşma tek bağlantıda. Uygulama indirmek gerekmez.",
 } as const;
 
-/** Names only, in the owner's order. Slugs live in lib/specialties/klinikDikey.ts. */
+/** In the owner's order. Product slugs live in lib/specialties/klinikDikey.ts; hrefs are the public pages (SEO-2026-11). */
 export const DALLAR = [
-  "Saç ekimi",
-  "Medikal estetik",
-  "Estetik cerrahi",
-  "Dermatoloji",
-  "Fizyoterapi",
-  "Ergoterapi",
-  "Diyetisyen",
-  "Klinik psikolog",
-  "Odyoloji",
-  "Longevity",
+  { ad: "Saç ekimi", href: "/branslar/sac-ekimi" },
+  { ad: "Medikal estetik", href: "/branslar/medikal-estetik" },
+  { ad: "Estetik cerrahi", href: "/branslar/estetik-cerrahi" },
+  { ad: "Dermatoloji", href: "/branslar/dermatoloji-merkezi" },
+  { ad: "Fizyoterapi", href: "/branslar/fizyoterapi" },
+  { ad: "Ergoterapi", href: "/branslar/ergoterapi" },
+  { ad: "Diyetisyen", href: "/branslar/diyetisyen" },
+  { ad: "Klinik psikolog", href: "/branslar/klinik-psikoloji" },
+  { ad: "Odyoloji", href: "/branslar/odyoloji" },
+  { ad: "Longevity", href: "/branslar/longevity" },
 ] as const;
 
 export const GUVEN_SATIRI = "Notya kayıt ve takip aracıdır; tanı ve tedavi kararı hekime aittir.";

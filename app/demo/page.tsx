@@ -14,7 +14,7 @@ export default function DemoPage() {
   const baglanti = demoBaglantisi();
   return (
     <div className="relative bg-paper text-ink">
-      <SiteNav home="/doktor" />
+      <SiteNav home="/doktor" demoGizle />
       <main>
         <section className="mx-auto max-w-7xl px-5 pb-10 pt-24 sm:px-8 lg:pb-14 lg:pt-28">
           <p className="flex items-center gap-3 font-outfit text-xs uppercase tracking-[0.28em] text-ink-muted">

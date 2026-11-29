@@ -4,7 +4,7 @@ import { CHROME_RENK, CHROME_FONT, CHROME_FONT_HREF } from '@/lib/doktor/chromeT
 import { RIZA_TAM_ARA_BASLIK, RIZA_TAM_BASLIK, RIZA_TAM_GIRIS, RIZA_TAM_MADDELER } from '@/lib/asistan/sesProfili/rizaMetni'
 
 export const metadata = {
-  title: 'KVKK Aydınlatma Metni — Notya AI',
+  title: 'KVKK Aydınlatma Metni | Notya',
   description: '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aydınlatma metni.',
 }
 
@@ -25,7 +25,7 @@ export default function KvkkPage() {
     {/* eslint-disable-next-line @next/next/no-page-custom-font */}
     <link rel="stylesheet" href={CHROME_FONT_HREF} />
     <div style={S.page}>
-      <Link href="/doktor" style={{ fontSize: '13px', color: '#2f4334', textDecoration: 'none' }}>← Notya AI</Link>
+      <Link href="/doktor" style={{ fontSize: '13px', color: '#2f4334', textDecoration: 'none' }}>← Notya</Link>
       <h1 style={S.h1}>Kişisel Verilerin Korunması ve İşlenmesi Aydınlatma Metni</h1>
       <p style={S.meta}>6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) madde 10 uyarınca · Son güncelleme: 2026-10-17 (v6)</p>
 

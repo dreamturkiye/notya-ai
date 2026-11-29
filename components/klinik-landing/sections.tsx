@@ -86,7 +86,11 @@ export function Dallar() {
         <p className="mt-10 font-outfit text-xs font-semibold uppercase tracking-[0.18em] text-pine">Özel Branşlar</p>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-3 border-t border-line pt-8 font-display text-title italic leading-snug text-ink-2">
           {DALLAR.map((d) => (
-            <li key={d}>{d}</li>
+            <li key={d.href}>
+              <a href={d.href} className="border-b border-transparent hover:border-pine">
+                {d.ad}
+              </a>
+            </li>
           ))}
         </ul>
       </div>
@@ -167,9 +171,10 @@ export function KlinikFooter() {
           <a href={LINKS.kosullar} className="hover:text-ink">Kullanım Koşulları</a>
           <a href={LINKS.gizlilik} className="hover:text-ink">Gizlilik</a>
           <a href={LINKS.yasal} className="hover:text-ink">Tüm yasal metinler</a>
-          <a href="/ozel-branslar" className="hover:text-ink">Özel Branşlar</a>
+          <a href="/branslar#ozel-branslar" className="hover:text-ink">Özel Branşlar</a>
           <a href={LINKS.doktor} className="hover:text-ink">Notya Doktor</a>
-          <a href={LINKS.home} className="hover:text-ink">Notya</a>
+          <a href="/ozellikler" className="hover:text-ink">Özellikler</a>
+          <a href="/rehber" className="hover:text-ink">Rehber</a>
           <a href={LINKS.login} className="hover:text-ink">Giriş</a>
         </nav>
         <p className="font-outfit text-xs text-ink-muted">© {new Date().getFullYear()} Notya</p>
