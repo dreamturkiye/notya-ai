@@ -1,6 +1,8 @@
 /**
- * MBYS-BILDIR-01 — "Muayeneyi Bildir": one click on an approved muayene, behind a mandatory doctor confirmation.
- * Doctor only (the muayene part of MBYS is the physician's; a secretary gets 403).
+ * MBYS-BILDIR-01 — "Muayeneyi Bildir": one click on an approved muayene, behind a mandatory confirmation.
+ * The doctor; SEKRETER-01 (Kaan, 2026-11-30): also a secretary whose doctor turned on "MBYS bildirimini benim adıma
+ * yapabilir" (personel.mbys_bildirim) — for that doctor only. Everyone else (switch off, asistan, danışman) gets 403.
+ * Every audit row carries who did it (yapan_id, yapan_rol) next to the responsible doctor (doctor_id).
  *
  *   GET  ?notId=…                                  → preview: the record the doctor will confirm + its fingerprint
  *   POST { islem: 'onayla', notId, onay, ozet }    → gate (approved note, no missing data, patient allows e-Nabız,
@@ -19,7 +21,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
 import { notKaydiHazirla } from '@/lib/enabiz/mbys/sunucu'
 import { adaptorSec, devirSonucuCoz, type GunlukSatiri } from '@/lib/enabiz/mbys/bildir'
-import { bildirimOnayla, bildirimOnizle, devirKaydet, type BildirimDeposu } from '@/lib/enabiz/mbys/bildirAkis'
+import { bildirimOnayla, bildirimOnizle, devirKaydet, type BildirimDeposu, type Yapan } from '@/lib/enabiz/mbys/bildirAkis'
+import { bildirebilir, MBYS_BILDIR_YETKI_MESAJI } from '@/lib/enabiz/mbys/bildir'
+import { mbysTamYetki } from '@/lib/enabiz/mbys/yetki'
+import { yapanEtiketleri } from '@/lib/enabiz/mbys/sunucu'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,13 +50,16 @@ function depoKur(supabase: SupabaseClient): BildirimDeposu {
         .maybeSingle()
       return (data as { id: string; note_id: string; patient_id: string; payload_hash: string } | null) ?? null
     },
-    async aktarildiIsaretle(doktorId, hastaId, notId) {
-      const { data: mevcut } = await supabase.from('mbys_aktarimlar').select('durum').eq('doctor_id', doktorId).eq('note_id', notId).maybeSingle()
+    async aktarildiIsaretle(doktorId, hastaId, notId, yapan?: Yapan) {
+      const { data: mevcut } = await supabase.from('mbys_aktarimlar').select('durum').eq('doctor_id', doktorId).eq('note_id', notId).eq('kalem', 'muayene').maybeSingle()
       if ((mevcut as { durum?: string } | null)?.durum === 'kaydedildi') return // never downgrade the doctor's own "Kaydettim"
       const simdi = new Date().toISOString()
       await supabase
         .from('mbys_aktarimlar')
-        .upsert({ doctor_id: doktorId, patient_id: hastaId, note_id: notId, durum: 'aktarildi', aktarildi_at: simdi, updated_at: simdi }, { onConflict: 'doctor_id,note_id' })
+        .upsert(
+          { doctor_id: doktorId, patient_id: hastaId, note_id: notId, kalem: 'muayene', durum: 'aktarildi', aktarildi_at: simdi, updated_at: simdi, yapan_id: yapan?.id ?? null, yapan_rol: yapan?.rol ?? null, hata_notu: null, hata_at: null },
+          { onConflict: 'doctor_id,note_id,kalem' },
+        )
     },
   }
 }
@@ -61,8 +69,9 @@ const hata = (h: { durum: number; mesaj: string; kod?: string }) => NextResponse
 export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId, rol } = oturum
-  if (rol !== 'doktor') return hata({ durum: 403, mesaj: 'Muayeneyi yalnız hekim bildirebilir.' })
+  const { supabase, doktorId, rol, personelId } = oturum
+  const yetkili = await mbysTamYetki(supabase, { rol, doktorId, personelId })
+  if (!bildirebilir(rol, yetkili)) return hata({ durum: 403, mesaj: MBYS_BILDIR_YETKI_MESAJI })
   const notId = String(req.nextUrl.searchParams.get('notId') || '').trim()
   if (!UUID.test(notId)) return hata({ durum: 400, mesaj: 'Geçersiz not.' })
   const r = await bildirimOnizle(depoKur(supabase), { doktorId, notId })
@@ -70,11 +79,12 @@ export async function GET(req: NextRequest) {
   // Recent audit rows of this visit (ids and outcomes only).
   const { data: gecmis } = await supabase
     .from('mbys_bildirim_gunlugu')
-    .select('olay, kanal, created_at')
+    .select('olay, kanal, created_at, yapan_id, yapan_rol')
     .eq('doctor_id', doktorId)
     .eq('note_id', notId)
     .order('created_at', { ascending: false })
     .limit(10)
+  const etiketler = await yapanEtiketleri(supabase, doktorId, (gecmis || []) as { yapan_id?: unknown; yapan_rol?: unknown }[])
   const ad = adaptorSec()
   return NextResponse.json({
     notId,
@@ -86,14 +96,17 @@ export async function GET(req: NextRequest) {
     metin: r.metin,
     ozet: r.ozet,
     adaptor: { ad: ad.ad, gercek: ad.gercek },
-    gecmis: gecmis || [],
+    gecmis: ((gecmis || []) as { olay: string; kanal: string | null; created_at: string; yapan_id?: string | null }[]).map((g) => ({
+      olay: g.olay, kanal: g.kanal, created_at: g.created_at, yapan: g.yapan_id ? etiketler.get(String(g.yapan_id)) || '' : '',
+    })),
   })
 }
 
 export async function POST(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId, rol } = oturum
+  const { supabase, doktorId, rol, personelId, user } = oturum
+  const sekreterYetkili = await mbysTamYetki(supabase, { rol, doktorId, personelId })
   const govde = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const islem = String(govde.islem || '')
   const depo = depoKur(supabase)
@@ -101,7 +114,7 @@ export async function POST(req: NextRequest) {
   if (islem === 'onayla') {
     const notId = String(govde.notId || '').trim()
     if (!UUID.test(notId)) return hata({ durum: 400, mesaj: 'Geçersiz not.' })
-    const r = await bildirimOnayla(depo, { doktorId, rol, notId, onay: govde.onay === true, gonderilenOzet: String(govde.ozet || '') })
+    const r = await bildirimOnayla(depo, { doktorId, rol, notId, onay: govde.onay === true, gonderilenOzet: String(govde.ozet || ''), yapanId: user.id, sekreterYetkili })
     if (!r.ok) return hata(r)
     return NextResponse.json({ ok: true, onayId: r.onayId, hastaAd: r.hastaAd, kayit: r.kayit, metin: r.metin, adaptor: r.adaptor })
   }
@@ -110,7 +123,7 @@ export async function POST(req: NextRequest) {
     const onayId = String(govde.onayId || '').trim()
     const sonuc = devirSonucuCoz(govde.sonuc)
     if (!UUID.test(onayId) || !sonuc) return hata({ durum: 400, mesaj: 'Geçersiz istek.' })
-    const r = await devirKaydet(depo, { doktorId, rol, onayId, sonuc })
+    const r = await devirKaydet(depo, { doktorId, rol, onayId, sonuc, yapanId: user.id, sekreterYetkili })
     if (!r.ok) return hata(r)
     return NextResponse.json({ ok: true, durum: r.durum })
   }

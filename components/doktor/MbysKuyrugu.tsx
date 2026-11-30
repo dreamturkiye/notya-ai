@@ -4,6 +4,12 @@
  * MBYS-YARDIMCI-01 — Gün sonu MBYS kuyruğu (e-Nabız aracı içinde).
  * The day's closed visits that still need MBYS entry, the pre-send checks with a fix for each, and the hand-over to
  * the browser helper ("MBYS'ye aktar") with a clipboard copy as the fallback. Notya never calls a Ministry address.
+ *
+ * SEKRETER-01 (Kaan, 2026-11-30) — "Günün MBYS listesi": for the doctor and for a secretary whose doctor turned on
+ * "MBYS bildirimini benim adıma yapabilir", every visit also lists its items (muayene, reçete, rapor, epikriz, …) with a
+ * status each (Bekliyor / Aktarıldı / Bildirildi / Hata), one-tap copies of each MBYS field group in MBYS order, who
+ * did what ("Dr. X adına, Y tarafından") and the day-end reminder. Without the switch the secretary keeps exactly the
+ * old identity-only queue.
  */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth'
@@ -22,9 +28,20 @@ import {
 } from '@/lib/enabiz/mbys/kontrol'
 import { MBYS_ADRES, yardimciKuruluMu, yardimciyaGonder } from '@/lib/enabiz/mbys/yardimci'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
+import { hekimSec, seciliHekim } from '@/lib/doktor/hekimSecimi'
+import { GUNLUK_DURUM_AD, MBYS_SAYI_OLAY, type AlanGrubu, type GunlukDurum, type MbysKalem } from '@/lib/enabiz/mbys/gunlukListe'
+import MbysBildirButonu from '@/components/doktor/MbysBildirButonu'
 
 type KimlikOzet = { kayitTuru: MbysKayitTuru | ''; ad: string; soyad: string; cinsiyet: string; dogumTarihi: string; uyruk: string }
-type Satir = { notId: string; hastaId: string; hastaAd: string; saat: string; durum: MbysDurum; eksikler: MbysEksik[]; kimlik: KimlikOzet }
+type Kalem = { kalem: MbysKalem; ad: string; durum: GunlukDurum; durumAd: string; hataNotu: string; yapan: string; zaman: string }
+type Satir = { notId: string; hastaId: string; hastaAd: string; saat: string; durum: MbysDurum; eksikler: MbysEksik[]; kimlik: KimlikOzet; kilit?: boolean; kalemler?: Kalem[] }
+
+const KALEM_RENK: Record<GunlukDurum, { zemin: string; yazi: string }> = {
+  bekliyor: { zemin: '#F2EDE3', yazi: '#5E5246' },
+  aktarildi: { zemin: '#EAF0FA', yazi: '#2D4A7A' },
+  bildirildi: { zemin: '#EEF5EF', yazi: '#2E6E4E' },
+  hata: { zemin: '#FBECEC', yazi: '#8C2F2F' },
+}
 type KimlikForm = KimlikOzet & { tcKimlikNo: string; pasaportNo: string; sahisNo: string }
 
 const API = '/api/doktor/araclar/enabiz/mbys'
@@ -35,6 +52,8 @@ const DURUM_RENK: Record<MbysDurum, { zemin: string; yazi: string }> = {
   aktarildi: { zemin: '#EAF0FA', yazi: '#2D4A7A' },
   kaydedildi: { zemin: '#EEF5EF', yazi: '#2E6E4E' },
 }
+
+const sayiDegisti = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(MBYS_SAYI_OLAY)) }
 
 function trBugun(): string {
   return new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
@@ -75,6 +94,13 @@ export default function MbysKuyrugu() {
   const [kimlikAcik, setKimlikAcik] = useState<string>('')
   const [kimlikTaslak, setKimlikTaslak] = useState<KimlikForm | null>(null)
   const [mesgul, setMesgul] = useState('')
+  const [tamYetki, setTamYetki] = useState(false)
+  const [bildirilmemis, setBildirilmemis] = useState(0)
+  const [hekimler, setHekimler] = useState<{ doktorId: string; doktorAdi: string }[]>([])
+  const [seciliDr, setSeciliDr] = useState('')
+  /** `${notId}:${kalem}` → the field groups being shown. */
+  const [gruplar, setGruplar] = useState<Record<string, AlanGrubu[] | 'yukleniyor'>>({})
+  const [kopyalanan, setKopyalanan] = useState('')
 
   const yukle = useCallback(async (g: string) => {
     setYukleniyor(true)
@@ -85,6 +111,8 @@ export default function MbysKuyrugu() {
       setAyar(j.ayar || null)
       // Any staff role counts as staff here (the server already leaves the muayene part out for every non-doctor).
       setRol(j.rol && j.rol !== 'doktor' ? 'sekreter' : 'doktor')
+      setTamYetki(j.tamYetki === true)
+      setBildirilmemis(Number(j.ozet?.bildirilmemis) || 0)
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kuyruk yüklenemedi.')
     } finally {
@@ -94,6 +122,86 @@ export default function MbysKuyrugu() {
 
   useEffect(() => { void yukle(gun) }, [gun, yukle])
   useEffect(() => { void yardimciKuruluMu().then(setYardimci) }, [])
+  // A secretary who works for several doctors picks the doctor here too (the same device-wide choice as the menu).
+  useEffect(() => {
+    if (rol === 'doktor') return
+    void (async () => {
+      try {
+        const r = await doktorFetch('/api/personel/me', { cache: 'no-store' })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok && Array.isArray(j.hekimler)) { setHekimler(j.hekimler); setSeciliDr(String(j.doktorId || seciliHekim() || '')) }
+      } catch { /* single doctor: no selector */ }
+    })()
+  }, [rol])
+
+  const kalemGuncelle = (notId: string, kalem: MbysKalem, k: Partial<Kalem>) =>
+    setSatirlar((l) => l.map((x) => (x.notId === notId && x.kalemler ? { ...x, kalemler: x.kalemler.map((y) => (y.kalem === kalem ? { ...y, ...k } : y)) } : x)))
+
+  /** Status of one item. Every change is written to the audit trail on the server with who did it. */
+  const kalemIsaretle = async (s: Satir, k: Kalem, durum: 'aktarildi' | 'bildirildi' | 'hata') => {
+    let hataNotu = ''
+    if (durum === 'hata') {
+      const n = typeof window !== 'undefined' ? window.prompt('MBYS ne dedi? (kısa not, isteğe bağlı)', k.hataNotu || '') : ''
+      if (n === null) return
+      hataNotu = n
+    }
+    const anahtar = `${s.notId}:${k.kalem}`
+    setMesgul(anahtar)
+    setHata('')
+    try {
+      const j = await yetkili(API, { method: 'POST', body: JSON.stringify({ islem: 'durum', notId: s.notId, kalem: k.kalem, durum, hataNotu }) })
+      const yeni = (j.gunlukDurum as GunlukDurum) || (durum === 'bildirildi' ? 'bildirildi' : durum)
+      kalemGuncelle(s.notId, k.kalem, { durum: yeni, durumAd: GUNLUK_DURUM_AD[yeni], yapan: String(j.yapan || ''), hataNotu: durum === 'hata' ? hataNotu.trim() : '', zaman: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }) })
+      if (k.kalem === 'muayene') {
+        const md: MbysDurum = durum === 'bildirildi' ? 'kaydedildi' : durum === 'aktarildi' ? 'aktarildi' : s.durum
+        setSatirlar((l) => l.map((x) => (x.notId === s.notId ? { ...x, durum: md } : x)))
+      }
+      setBildirilmemis((b) => Math.max(0, b + (k.durum !== 'bildirildi' && yeni === 'bildirildi' ? -1 : k.durum === 'bildirildi' && yeni !== 'bildirildi' ? 1 : 0)))
+      sayiDegisti()
+    } catch (e) {
+      setHata(e instanceof Error ? e.message : 'Kaydedilemedi.')
+    } finally {
+      setMesgul('')
+    }
+  }
+
+  /** Field groups in MBYS order: the muayene from the MBYS record, any other item from the e-Nabız masa. */
+  const gruplariAc = async (s: Satir, k: Kalem) => {
+    const anahtar = `${s.notId}:${k.kalem}`
+    if (gruplar[anahtar]) { setGruplar((g) => { const y = { ...g }; delete y[anahtar]; return y }); return }
+    setGruplar((g) => ({ ...g, [anahtar]: 'yukleniyor' }))
+    try {
+      let liste: AlanGrubu[] = []
+      if (k.kalem === 'muayene') {
+        const j = await yetkili(`${API}?notId=${encodeURIComponent(s.notId)}`)
+        liste = Array.isArray(j.gruplar) ? j.gruplar : []
+      } else {
+        const j = await yetkili(`/api/doktor/araclar/enabiz?notId=${encodeURIComponent(s.notId)}&tur=${encodeURIComponent(k.kalem)}`)
+        const alanlar = j.tur === k.kalem && Array.isArray(j.cikti?.alanlar) ? (j.cikti.alanlar as { etiket: string; deger: string }[]) : []
+        if (alanlar.length) {
+          const a = alanlar.map((x) => ({ etiket: String(x.etiket), deger: String(x.deger || '') }))
+          liste = [{ id: 'muayene', baslik: k.ad, alanlar: a, metin: a.map((x) => `${x.etiket}: ${x.deger || '—'}`).join('\n') }]
+        }
+      }
+      if (!liste.length) throw new Error('Bu kayıt için kopyalanacak alan bulunamadı.')
+      setGruplar((g) => ({ ...g, [anahtar]: liste }))
+    } catch (e) {
+      setGruplar((g) => { const y = { ...g }; delete y[anahtar]; return y })
+      setHata(e instanceof Error ? e.message : 'Alanlar yüklenemedi.')
+    }
+  }
+
+  const kopyala = async (s: Satir, k: Kalem, metin: string, iz: string) => {
+    try {
+      await navigator.clipboard.writeText(metin)
+      setKopyalanan(iz)
+      setTimeout(() => setKopyalanan((x) => (x === iz ? '' : x)), 1500)
+      // The first copy of a waiting item means it is on its way into MBYS.
+      if (k.durum === 'bekliyor') await kalemIsaretle(s, k, 'aktarildi')
+    } catch {
+      setHata('Panoya kopyalanamadı. Tarayıcınızın pano iznini kontrol edin.')
+    }
+  }
 
   const aktar = async (s: Satir) => {
     setMesgul(s.notId)
@@ -109,6 +217,7 @@ export default function MbysKuyrugu() {
       if (!yardimciAldi && !panoda) throw new Error('Kayıt aktarılamadı: yardımcı bulunamadı ve panoya kopyalanamadı.')
       await yetkili(API, { method: 'POST', body: JSON.stringify({ islem: 'durum', notId: s.notId, durum: 'aktarildi' }) })
       setSatirlar((l) => l.map((x) => (x.notId === s.notId ? { ...x, durum: 'aktarildi' } : x)))
+      if (s.kalemler) kalemGuncelle(s.notId, 'muayene', { durum: 'aktarildi', durumAd: GUNLUK_DURUM_AD.aktarildi })
       setBilgi({
         notId: s.notId,
         metin: yardimciAldi
@@ -128,6 +237,7 @@ export default function MbysKuyrugu() {
       await yetkili(API, { method: 'POST', body: JSON.stringify({ islem: 'durum', notId: s.notId, durum: 'kaydedildi' }) })
       setSatirlar((l) => l.map((x) => (x.notId === s.notId ? { ...x, durum: 'kaydedildi' } : x)))
       if (bilgi?.notId === s.notId) setBilgi(null)
+      sayiDegisti()
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kaydedilemedi.')
     } finally {
@@ -192,10 +302,11 @@ export default function MbysKuyrugu() {
       <div style={{ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 15, color: '#6d6055', marginBottom: 4 }}>
         <a href="/doktor-tools/enabiz" style={{ color: 'inherit', textDecoration: 'none' }}>Araçlar · e-Nabız</a>
       </div>
-      <h1 style={{ margin: 0, fontFamily: CHROME_FONT.serif, fontWeight: 500, fontSize: 30, color: '#2e251d', lineHeight: 1.2 }}>Gün sonu MBYS kuyruğu</h1>
+      <h1 style={{ margin: 0, fontFamily: CHROME_FONT.serif, fontWeight: 500, fontSize: 30, color: '#2e251d', lineHeight: 1.2 }}>{tamYetki ? 'Günün MBYS listesi' : 'Gün sonu MBYS kuyruğu'}</h1>
       <p style={{ marginTop: 8, color: CHROME_RENK.muted, fontSize: 14, lineHeight: 1.5 }}>
-        Günün kapanmış vizitleri. “MBYS'ye aktar” kaydı tarayıcınızdaki MBYS Yardımcısı'na verir; MBYS'de alanları o doldurur.
-        Sorgula, Kaydet ve diğer bütün MBYS düğmelerine yalnız siz basarsınız.
+        {tamYetki
+          ? <>Hekimin gün içinde onayladığı her muayene, reçete ve rapor buraya kendiliğinden düşer. Akşam her kaydın alanlarını MBYS sırasıyla kopyalayıp MBYS'ye girin, sonra “Bildirildi olarak işaretle”ye dokunun. Notya MBYS'ye kendisi göndermez; MBYS'deki düğmelere siz basarsınız.</>
+          : <>Günün kapanmış vizitleri. “MBYS'ye aktar” kaydı tarayıcınızdaki MBYS Yardımcısı'na verir; MBYS'de alanları o doldurur. Sorgula, Kaydet ve diğer bütün MBYS düğmelerine yalnız siz basarsınız.</>}
       </p>
 
       <div style={{ ...toolsCard, marginTop: 14, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -237,8 +348,36 @@ export default function MbysKuyrugu() {
         <div style={{ fontWeight: 700, color: CHROME_RENK.ink, minWidth: 220, textAlign: 'center' }}>{gunAdi(gun)}</div>
         <button type="button" style={ikincilBtn} onClick={() => setGun((g) => gunKaydir(g, 1))} disabled={gun >= trBugun()} aria-label="Sonraki gün">›</button>
         {gun !== trBugun() && <button type="button" style={linkBtn} onClick={() => setGun(trBugun())}>Bugün</button>}
-        {!yukleniyor && satirlar.length > 0 && <span style={{ marginLeft: 'auto', fontSize: 13, color: CHROME_RENK.muted }}>{bekleyen} vizit MBYS bekliyor</span>}
+        <input
+          type="date"
+          aria-label="Tarih seçin"
+          value={gun}
+          max={trBugun()}
+          onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setGun(e.target.value > trBugun() ? trBugun() : e.target.value) }}
+          style={{ ...toolsInput, width: 'auto', minHeight: 40, padding: '6px 10px' }}
+        />
+        {hekimler.length > 1 && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: CHROME_RENK.muted }}>
+            Hekim
+            <select
+              value={seciliDr}
+              onChange={(e) => { hekimSec(e.target.value); window.location.reload() }}
+              style={{ ...toolsInput, width: 'auto', minHeight: 40, padding: '6px 10px' }}
+            >
+              {hekimler.map((h) => <option key={h.doktorId} value={h.doktorId}>{h.doktorAdi}</option>)}
+            </select>
+          </label>
+        )}
+        {!yukleniyor && satirlar.length > 0 && !tamYetki && <span style={{ marginLeft: 'auto', fontSize: 13, color: CHROME_RENK.muted }}>{bekleyen} vizit MBYS bekliyor</span>}
       </div>
+
+      {tamYetki && !yukleniyor && !hata && satirlar.length > 0 && (
+        <div role="status" style={{ marginTop: 12, borderRadius: 12, padding: '10px 14px', fontSize: 14, fontWeight: 700, background: bildirilmemis ? '#FFF6E5' : '#EEF5EF', color: bildirilmemis ? '#7A5B1E' : '#2E6E4E' }}>
+          {bildirilmemis
+            ? `${gun === trBugun() ? 'Bugün' : gunAdi(gun)} bildirilmemiş ${bildirilmemis} kayıt var.`
+            : `${gun === trBugun() ? 'Bugünün' : `${gunAdi(gun)} gününün`} bütün kayıtları bildirildi.`}
+        </div>
+      )}
 
       {hata && <p style={{ color: '#8C2F2F', fontSize: 13 }}>{hata}</p>}
       {yukleniyor && <p style={{ color: CHROME_RENK.muted, fontSize: 13 }}>Yükleniyor…</p>}
@@ -271,7 +410,7 @@ export default function MbysKuyrugu() {
                     {mesgul === s.notId ? 'Aktarılıyor…' : s.durum === 'aktarildi' ? 'Yeniden aktar' : "MBYS'ye aktar"}
                   </button>
                 )}
-                {s.durum === 'aktarildi' && (
+                {s.durum === 'aktarildi' && !s.kalemler && (
                   <button type="button" disabled={mesgul === s.notId} onClick={() => void kaydettim(s)} style={ikincilBtn}>Kaydettim</button>
                 )}
               </div>
@@ -290,6 +429,71 @@ export default function MbysKuyrugu() {
                       {duzelt(s, e)}
                     </li>
                   ))}
+                </ul>
+              )}
+
+              {s.kalemler && s.kalemler.length > 0 && (
+                <ul style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', display: 'grid', gap: 8 }}>
+                  {s.kalemler.map((k) => {
+                    const anahtar = `${s.notId}:${k.kalem}`
+                    const g = gruplar[anahtar]
+                    const kr = KALEM_RENK[k.durum]
+                    const mesgulMu = mesgul === anahtar
+                    return (
+                      <li key={k.kalem} style={{ border: `1px solid ${CHROME_RENK.border}`, borderRadius: 12, padding: '10px 12px', background: '#FFFDF8' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 800, fontSize: 14, color: CHROME_RENK.ink, minWidth: 92 }}>{k.ad}</span>
+                          <span style={{ background: kr.zemin, color: kr.yazi, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 800 }}>{k.durumAd}</span>
+                          {k.yapan && <span style={{ fontSize: 12, color: CHROME_RENK.muted }}>{k.yapan}{k.zaman ? ` · ${k.zaman}` : ''}</span>}
+                          <span style={{ flex: 1 }} />
+                          {!s.kilit && (
+                            <button type="button" style={ikincilBtn} onClick={() => void gruplariAc(s, k)} aria-expanded={!!g}>
+                              {g ? 'Alanları gizle' : 'Alanları kopyala'}
+                            </button>
+                          )}
+                          {!s.kilit && k.durum !== 'bildirildi' && (
+                            <button type="button" disabled={mesgulMu} onClick={() => void kalemIsaretle(s, k, 'bildirildi')} style={{ ...toolsPrimaryBtn(mesgulMu), width: 'auto', padding: '8px 12px' }}>
+                              Bildirildi olarak işaretle
+                            </button>
+                          )}
+                          {!s.kilit && k.durum !== 'hata' && (
+                            <button type="button" disabled={mesgulMu} onClick={() => void kalemIsaretle(s, k, 'hata')} style={{ ...linkBtn, color: '#8C2F2F' }}>Hata</button>
+                          )}
+                          {k.kalem === 'muayene' && !s.kilit && k.durum !== 'bildirildi' && <MbysBildirButonu notId={s.notId} onayli />}
+                        </div>
+                        {k.durum === 'hata' && k.hataNotu && <div style={{ marginTop: 6, fontSize: 12.5, color: '#8C2F2F' }}>{k.hataNotu}</div>}
+                        {g === 'yukleniyor' && <div style={{ marginTop: 8, fontSize: 13, color: CHROME_RENK.muted }}>Alanlar hazırlanıyor…</div>}
+                        {Array.isArray(g) && (
+                          <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                            {g.map((grp, gi) => (
+                              <div key={`${grp.id}-${gi}`} style={{ background: '#F6F1E6', borderRadius: 10, padding: '8px 10px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                                  <span style={{ fontSize: 12, fontWeight: 800, color: CHROME_RENK.pine }}>{gi + 1}. {grp.baslik}</span>
+                                  <span style={{ flex: 1 }} />
+                                  <button type="button" style={linkBtn} onClick={() => void kopyala(s, k, grp.metin, `${anahtar}:${gi}`)}>
+                                    {kopyalanan === `${anahtar}:${gi}` ? 'Kopyalandı ✓' : 'Grubu kopyala'}
+                                  </button>
+                                </div>
+                                <div style={{ display: 'grid', gap: 4 }}>
+                                  {grp.alanlar.map((a, ai) => (
+                                    <div key={`${a.etiket}-${ai}`} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13 }}>
+                                      <span style={{ color: CHROME_RENK.muted, minWidth: 110, flexShrink: 0 }}>{a.etiket}</span>
+                                      <span style={{ flex: 1, color: CHROME_RENK.ink, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{a.deger || '—'}</span>
+                                      {a.deger && (
+                                        <button type="button" style={{ ...linkBtn, fontSize: 11.5 }} onClick={() => void kopyala(s, k, a.deger, `${anahtar}:${gi}:${ai}`)}>
+                                          {kopyalanan === `${anahtar}:${gi}:${ai}` ? '✓' : 'Kopyala'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
 

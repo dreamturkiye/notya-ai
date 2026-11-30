@@ -137,8 +137,8 @@ export default function EnabizMasa({ gizliBaslik }: { gizliBaslik?: boolean }) {
           style={{ ...toolsCard, marginTop: 12, display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: CHROME_RENK.ink }}
         >
           <div>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>Gün sonu MBYS kuyruğu</div>
-            <div style={{ color: CHROME_RENK.muted, fontSize: 12, marginTop: 4 }}>Günün kapanmış vizitleri, eksik kontrolü ve MBYS Yardımcısı ile aktarım.</div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>Günün MBYS listesi</div>
+            <div style={{ color: CHROME_RENK.muted, fontSize: 12, marginTop: 4 }}>Günün onaylı muayene, reçete ve raporları; eksik kontrolü, MBYS sırasıyla kopyalama ve durum takibi.</div>
           </div>
           <span style={{ color: CHROME_RENK.pine, fontWeight: 700 }}>Aç ›</span>
         </a>

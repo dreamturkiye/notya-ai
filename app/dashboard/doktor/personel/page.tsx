@@ -22,6 +22,8 @@ interface PersonelSatiri {
   email: string;
   rol: string;
   aktif: boolean;
+  /** SEKRETER-01: "MBYS bildirimini benim adıma yapabilir" (secretaries only). */
+  mbysBildirim?: boolean;
   davetBeklemede: boolean;
   davetSuresiDoldu: boolean;
 }
@@ -101,6 +103,22 @@ export default function PersonelPage() {
       });
       await yukle();
     } catch { /* ignore */ }
+  }
+
+  // SEKRETER-01 (Kaan, 2026-11-30): per-secretary MBYS switch. Off by default; the server logs every change.
+  async function mbysDegistir(p: PersonelSatiri, acik: boolean) {
+    if (acik && !confirm(`${p.adSoyad || 'Bu sekreter'} sizin adınıza MBYS paketinin tamamını (kimlik, muayene, tanılar) görüp doldurabilecek ve “Muayeneyi Bildir”i çalıştırabilecek. Sorumlu hekim siz olarak kalırsınız; her işlem kimin yaptığıyla kaydedilir. Açılsın mı?`)) return;
+    try {
+      const t = await token();
+      if (!t) return;
+      const r = await doktorFetch(`/api/doktor/personel/${p.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mbysBildirim: acik }),
+      });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); setHata(String(j.error || 'Ayar kaydedilemedi.')); }
+      await yukle();
+    } catch { setHata('Ayar kaydedilemedi. Bağlantınızı kontrol edin.'); }
   }
 
   async function rolDegistir(id: string, rol: PersonelRol, eski: string) {
@@ -236,6 +254,22 @@ export default function PersonelPage() {
                     {!p.davetSuresiDoldu && p.davetBeklemede && <span style={{ color: '#B4832F' }}>Davet bekleniyor</span>}
                     {!p.davetBeklemede && <span style={{ color: p.aktif ? '#3F7D4A' : CHROME_RENK.muted }}>{p.aktif ? 'Aktif' : 'Pasif'}</span>}
                   </div>
+                  {(p.rol === 'sekreter' || !personelRoluMu(p.rol)) && (
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 8, fontSize: 13, color: CHROME_RENK.ink, cursor: 'pointer', minHeight: 32 }}>
+                      <input
+                        type="checkbox"
+                        checked={p.mbysBildirim === true}
+                        onChange={(e) => mbysDegistir(p, e.target.checked)}
+                        style={{ width: 18, height: 18, marginTop: 1, accentColor: CHROME_RENK.pine }}
+                      />
+                      <span>
+                        <b style={{ fontWeight: 600 }}>MBYS bildirimini benim adıma yapabilir</b>
+                        <span style={{ display: 'block', fontSize: 12, color: CHROME_RENK.muted, marginTop: 2 }}>
+                          Açıkken Günün MBYS listesinden muayene, reçete ve raporlarınızı MBYS’ye girer ve bildirir. Her kayıtta sizin adınıza ve onun tarafından yapıldığı yazar. Kapalıyken yalnız hasta kimliğini hazırlar.
+                        </span>
+                      </span>
+                    </label>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                   <select

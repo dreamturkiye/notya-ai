@@ -303,7 +303,7 @@ export const ROL_KISA_ETIKETI_TR: Record<PersonelRol, string> = {
 }
 export const ROL_ACIKLAMASI_TR: Record<PersonelRol, string> = {
   // SEKRETER-DENETIM-2026-11: say what she can and cannot do (the old text ended with an internal "rights unchanged" note).
-  sekreter: 'Randevu ve takvim, hasta kaydı, mesajlar ve hasta iletişimi, bilgi formları ve hasta portalı bağlantıları, gelen belgeler, aşı stoğu, faturalama ve tahsilat, e-Nabız masası ve MBYS kimlik hazırlığı. Muayene notu ekranını açamaz, not silemez, not onaylayamaz, reçete yazamaz. e-Nabız masasında notun e-Nabız’a girilecek alanlarını (şikâyet, tanı, plan, ilaçlar) görür.',
+  sekreter: 'Randevu ve takvim, hasta kaydı, mesajlar ve hasta iletişimi, bilgi formları ve hasta portalı bağlantıları, gelen belgeler, aşı stoğu, faturalama ve tahsilat, e-Nabız masası ve MBYS kimlik hazırlığı. Muayene notu ekranını açamaz, not silemez, not onaylayamaz, reçete yazamaz. e-Nabız masasında notun e-Nabız’a girilecek alanlarını (şikâyet, tanı, plan, ilaçlar) görür. “MBYS bildirimini benim adıma yapabilir” açıksa MBYS paketinin tamamını doldurur ve muayeneyi sizin adınıza bildirir.',
   asistan: 'Hasta dosyası ve notları yalnızca görüntüler; ölçüm/vital ve ek ekler; randevuları görür. Not onaylayamaz, fatura ve ayarlara erişemez.',
   hasta_danismani: 'Randevu, hasta iletişimi, bilgi formları ve hasta portalı bağlantıları. Klinik not içeriğini, faturayı ve ayarları göremez.',
 }

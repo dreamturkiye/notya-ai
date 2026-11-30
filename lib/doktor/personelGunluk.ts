@@ -5,7 +5,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type PersonelOlayi = 'davet' | 'rol_degisti' | 'aktiflik_degisti' | 'kaldirildi'
+export type PersonelOlayi = 'davet' | 'rol_degisti' | 'aktiflik_degisti' | 'kaldirildi' | 'mbys_yetkisi_degisti'
 
 export async function personelGunlugeYaz(
   supabase: SupabaseClient,
@@ -18,6 +18,9 @@ export async function personelGunlugeYaz(
     yeniRol?: string | null
     eskiAktif?: boolean | null
     yeniAktif?: boolean | null
+    /** SEKRETER-01: "MBYS bildirimini benim adıma yapabilir" before / after (migration 222). */
+    eskiMbys?: boolean | null
+    yeniMbys?: boolean | null
     yapanId: string
   },
 ): Promise<void> {
@@ -31,6 +34,7 @@ export async function personelGunlugeYaz(
       yeni_rol: g.yeniRol ?? null,
       eski_aktif: g.eskiAktif ?? null,
       yeni_aktif: g.yeniAktif ?? null,
+      ...(g.olay === 'mbys_yetkisi_degisti' ? { eski_mbys: g.eskiMbys ?? null, yeni_mbys: g.yeniMbys ?? null } : {}),
       yapan_id: g.yapanId,
       kaynak: 'api',
     })

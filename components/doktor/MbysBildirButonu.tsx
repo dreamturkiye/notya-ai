@@ -95,7 +95,7 @@ export default function MbysBildirButonu({ notId, onayli }: { notId: string; ona
             {onizleme?.kilit ? <div style={{ fontSize: 13, color: '#9B2C2C', marginBottom: 8 }}>Hasta e-Nabız’a gönderilmesini istemiyor; bildirim yapılamaz.</div> : null}
             {onizleme && onizleme.eksikler.length > 0 && !onizleme.kilit ? (
               <div style={{ fontSize: 13, color: '#9B2C2C', marginBottom: 8 }}>
-                Eksik bilgi: {onizleme.eksikler.map((e) => e.mesaj).join('; ')}. Tamamlamak için Araçlar → e-Nabız → Gün sonu MBYS kuyruğu.
+                Eksik bilgi: {onizleme.eksikler.map((e) => e.mesaj).join('; ')}. Tamamlamak için e-Nabız → Günün MBYS listesi.
               </div>
             ) : null}
             {onizleme && !onizleme.kilit ? (

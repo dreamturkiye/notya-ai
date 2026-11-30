@@ -55,6 +55,11 @@ export function kayitOzeti(kayit: MbysKayit): string {
 
 export type KapiGirdi = {
   rol: PratikRol
+  /**
+   * SEKRETER-01: the doctor turned on "MBYS bildirimini benim adıma yapabilir" for THIS secretary (personel row of the
+   * doctor this request acts for). Ignored for every other role.
+   */
+  sekreterYetkili?: boolean
   notOnayli: boolean
   /** The patient refused e-Nabız sharing. */
   kilit: boolean
@@ -71,9 +76,16 @@ export type KapiSonucu =
   | { izin: true }
   | { izin: false; kod: 'rol' | 'not_onaysiz' | 'hasta_izni_yok' | 'eksik' | 'onay_yok' | 'ozet_uyusmuyor'; mesaj: string; durum: number }
 
+export const MBYS_BILDIR_YETKI_MESAJI = 'Muayeneyi hekim ya da hekimin MBYS izni verdiği sekreter bildirebilir.'
+
+/** The doctor, or a secretary whose switch is on (SEKRETER-01). The doctor stays the responsible party. */
+export function bildirebilir(rol: PratikRol, sekreterYetkili?: boolean): boolean {
+  return rol === 'doktor' || (rol === 'sekreter' && sekreterYetkili === true)
+}
+
 /** Order matters: who is asking, then what the record is, then whether the doctor confirmed exactly this record. */
 export function bildirimKapisi(g: KapiGirdi): KapiSonucu {
-  if (g.rol !== 'doktor') return { izin: false, kod: 'rol', durum: 403, mesaj: 'Muayeneyi yalnız hekim bildirebilir.' }
+  if (!bildirebilir(g.rol, g.sekreterYetkili)) return { izin: false, kod: 'rol', durum: 403, mesaj: MBYS_BILDIR_YETKI_MESAJI }
   if (!g.notOnayli) return { izin: false, kod: 'not_onaysiz', durum: 409, mesaj: 'Muayene notu henüz onaylanmadı. Önce notu onaylayın.' }
   if (g.kilit) return { izin: false, kod: 'hasta_izni_yok', durum: 409, mesaj: 'Hasta e-Nabız’a gönderilmesini istemiyor.' }
   if (g.eksikler.length) return { izin: false, kod: 'eksik', durum: 422, mesaj: `Bildirim için eksik bilgi var: ${g.eksikler.map((e) => e.mesaj).join('; ')}` }
@@ -139,11 +151,16 @@ export type GunlukSatiri = {
   /** Field names that were missing; never values. */
   eksik_alanlar: string[]
   gonderildi: false
+  /** SEKRETER-01: who did it (auth user id) and in which role. The doctor of the practice is doctor_id. */
+  yapan_id: string | null
+  yapan_rol: PratikRol | null
 }
 
 /** No clinical text, identity or diagnosis ever goes into the log: ids, the fingerprint and the outcome only. */
-export function gunlukSatiri(g: Omit<GunlukSatiri, 'gonderildi' | 'eksik_alanlar'> & { eksik_alanlar?: string[] }): GunlukSatiri {
-  return { ...g, eksik_alanlar: g.eksik_alanlar ?? [], gonderildi: false }
+export function gunlukSatiri(
+  g: Omit<GunlukSatiri, 'gonderildi' | 'eksik_alanlar' | 'yapan_id' | 'yapan_rol'> & { eksik_alanlar?: string[]; yapan_id?: string | null; yapan_rol?: PratikRol | null },
+): GunlukSatiri {
+  return { ...g, eksik_alanlar: g.eksik_alanlar ?? [], gonderildi: false, yapan_id: g.yapan_id ?? null, yapan_rol: g.yapan_rol ?? null }
 }
 
 export function devirOlayi(s: DevirSonucu): { olay: BildirimOlay; kanal: BildirimKanal | null } {

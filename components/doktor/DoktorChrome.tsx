@@ -32,6 +32,7 @@ import BransDegistir from './BransDegistir';
 import BransSecimKapisi from './BransSecimKapisi';
 import GelenBelgeBirak from './gelenBelgeler/GelenBelgeBirak';
 import { GELEN_OLAY, GELEN_SAYI_OLAY } from '@/lib/gelenBelgeler/istemci';
+import { MBYS_SAYAC_YOLU, MBYS_SAYI_OLAY } from '@/lib/enabiz/mbys/gunlukListe';
 import { CHROME_RENK, CHROME_FONT, saatTRT } from '@/lib/doktor/chromeTheme';
 import { KADIN_HASTALIKLARI_DOGUM_KISA_ETIKETI } from '@/lib/doktor/specialties';
 import KullanimIzle from './KullanimIzle';
@@ -77,6 +78,8 @@ interface NavItem {
   sadeceSekreter?: boolean;
   /** NOTYA-GELEN-BELGELER: shown to a secretary only when the doctor opened access (server decides). */
   gelenBelge?: boolean;
+  /** SEKRETER-01: shown to a secretary only when her doctor turned on "MBYS bildirimini benim adıma yapabilir" (server decides). */
+  mbysListe?: boolean;
   /** MOBIL-PERSONEL-01: capability a NEW staff role (asistan / hasta_danismani) needs to see this item. No yetki = hidden for them. */
   yetki?: Yetki;
 }
@@ -101,6 +104,8 @@ const navItems: (NavItem & { grup: 'asistan' | 'calisma' | 'diger' })[] = [
   { label: 'Hasta iletişimi', route: '/doktor-tools/hasta-iletisimi', sadeceSekreter: true, grup: 'calisma' },
   { label: 'Geri çağırma', route: '/doktor-tools/geri-cagirma', sadeceSekreter: true, grup: 'calisma' },
   { label: 'Faturalama', route: '/dashboard/doktor/entegrasyonlar/faturalama', sadeceSekreter: true, grup: 'calisma' },
+  // SEKRETER-01 (Kaan, 2026-11-30): the evening MBYS list, with today's not-yet-reported count as its badge.
+  { label: 'Günün MBYS listesi', route: '/doktor-tools/enabiz/mbys', sadeceSekreter: true, mbysListe: true, grup: 'calisma' },
   { label: 'Raporlar', route: '/dashboard/doktor/raporlar', sadeceDoktor: true, grup: 'diger' },
   { label: 'e-Nabız', route: '/doktor-tools/enabiz', grup: 'diger' },
   { label: 'Araçlar', route: '/doktor-tools', sadeceDoktor: true, grup: 'diger' },
@@ -124,6 +129,7 @@ const NAV_IKON_ANAHTARI: Record<string, string> = {
   '/dashboard/doktor/entegrasyonlar/faturalama': 'raporlar',
   '/dashboard/doktor/raporlar': 'raporlar',
   '/doktor-tools/enabiz': 'belge',
+  '/doktor-tools/enabiz/mbys': 'belge',
   '/doktor-tools': 'araclar',
   '/dashboard/doktor/kaynaklar': 'belge',
   '/dashboard/doktor/ayarlar': 'ayarlar',
@@ -176,6 +182,8 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
   const [doktorAdi, setDoktorAdi] = useState('');
   const [mesajUnread, setMesajUnread] = useState(0);
   const [gelenSayi, setGelenSayi] = useState(0);
+  const [mbysErisim, setMbysErisim] = useState(false);
+  const [mbysSayi, setMbysSayi] = useState(0);
   const [gelenErisim, setGelenErisim] = useState(false);
   const [ad, setAd] = useState('');
   const [brans, setBrans] = useState('');
@@ -307,6 +315,21 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
     return () => { window.removeEventListener(GELEN_OLAY, yukle); window.removeEventListener(GELEN_SAYI_OLAY, yukle); };
   }, []);
 
+  // SEKRETER-01: the secretary's MBYS badge (one small read; only for a secretary — 403 when her switch is off).
+  useEffect(() => {
+    if (rol !== 'sekreter') return;
+    const yukle = async () => {
+      try {
+        const r = await doktorFetch(MBYS_SAYAC_YOLU, { cache: 'no-store' });
+        if (r.ok) { const d = await r.json(); setMbysErisim(true); setMbysSayi(Number(d.sayi) || 0); }
+        else setMbysErisim(false);
+      } catch { /* no badge */ }
+    };
+    void yukle();
+    window.addEventListener(MBYS_SAYI_OLAY, yukle);
+    return () => window.removeEventListener(MBYS_SAYI_OLAY, yukle);
+  }, [rol]);
+
   // NOTYA-OTURUM-01: the session check / keep-alive / expired-session redirect lives in <OturumBekcisi /> below.
 
   // NOTYA-ASISTAN-YUZEN-01: istemci tarafı gezinme — window.location tam sayfa yüklemesi yapıp
@@ -347,7 +370,8 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
     if (rol === 'asistan' || rol === 'hasta_danismani') return !!i.yetki && !i.sadeceDoktor && izinVarMi(rol, i.yetki);
     return !(i.sadeceDoktor && rol === 'sekreter')
       && !(i.sadeceSekreter && rol !== 'sekreter')
-      && !(i.gelenBelge && !gelenErisim);
+      && !(i.gelenBelge && !gelenErisim)
+      && !(i.mbysListe && !mbysErisim);
   });
   const asistanItem = gorunurItems.find((i) => i.grup === 'asistan');
   const calismaItems = gorunurItems.filter((i) => i.grup === 'calisma');
@@ -366,8 +390,9 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
     id: item.route,
     label: item.label,
     ikon: NAV_IKON_ANAHTARI[item.route],
-    aktif: Boolean(pathname === item.route || (item.route !== '/dashboard/doktor' && pathname?.startsWith(item.route))),
-    rozet: item.route === '/dashboard/doktor/mesajlar' && mesajUnread > 0 ? mesajUnread : item.route === '/dashboard/doktor/gelen-belgeler' ? gelenSayi : 0,
+    aktif: Boolean(pathname === item.route || (item.route !== '/dashboard/doktor' && pathname?.startsWith(item.route)
+      && !(item.route === '/doktor-tools/enabiz' && mbysErisim && pathname?.startsWith('/doktor-tools/enabiz/mbys')))),
+    rozet: item.route === '/dashboard/doktor/mesajlar' && mesajUnread > 0 ? mesajUnread : item.route === '/dashboard/doktor/gelen-belgeler' ? gelenSayi : item.route === '/doktor-tools/enabiz/mbys' ? mbysSayi : 0,
   });
   const sekmeOge = (item: NavItem): KabukOge => ({ ...oge(item), aktif: sekmeAktif(item.route, pathname), rozet: item.route === '/dashboard/doktor/mesajlar' ? mesajUnread : 0 });
   const asistanOge = (item: NavItem): KabukOge => ({ ...oge(item), label: 'Asistana sor' });

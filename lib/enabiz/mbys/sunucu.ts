@@ -22,6 +22,9 @@ import {
   type MbysKayit,
 } from './kontrol'
 import { mbysKayitKur, type MbysKimlikEk } from './kayit'
+import { yapanEtiketi } from './gunlukListe'
+import { hekimAdi } from '@/lib/doktor/hekimAdi'
+import { personelGorunenAd } from '@/lib/doktor/personelAd'
 
 type Sb = SupabaseClient
 
@@ -93,7 +96,7 @@ export async function notKaydiHazirla(supabase: Sb, doktorId: string, notId: str
   const h = (await hastaBilgileri(supabase, doktorId, [hastaId])).get(hastaId)
   if (!h) return null
   const ayar = await ayarOku(supabase, doktorId)
-  const { data: akt } = await supabase.from('mbys_aktarimlar').select('durum').eq('doctor_id', doktorId).eq('note_id', notId).maybeSingle()
+  const { data: akt } = await supabase.from('mbys_aktarimlar').select('durum').eq('doctor_id', doktorId).eq('note_id', notId).eq('kalem', 'muayene').maybeSingle()
   const kayit = mbysKayitKur({ hastaAd: h.ad, dogum: h.dogum, cinsiyet: h.cinsiyet, kartTc: h.kartTc, form: h.form, ek: h.ek, not: n, ayar, muayeneDahil })
   const eksikler = [...(h.kilit ? [KILIT_EKSIK] : []), ...mbysKontrol(kayit)]
   return {
@@ -107,4 +110,34 @@ export async function notKaydiHazirla(supabase: Sb, doktorId: string, notId: str
     metin: h.kilit ? '' : mbysDuzMetin(kayit),
     durum: mbysDurum(eksikler, mbysDurumCoz((akt as { durum?: string } | null)?.durum)),
   }
+}
+
+/**
+ * SEKRETER-01: "Dr. X adına, Y tarafından" for every actor id in `yapanlar` (auth user ids from mbys_aktarimlar /
+ * mbys_bildirim_gunlugu). Two reads in parallel, whatever the number of rows: the doctor's name and this doctor's own
+ * staff rows (doktor_id = the practice — a foreign id never resolves to a name).
+ */
+export async function yapanEtiketleri(
+  supabase: Sb,
+  doktorId: string,
+  yapanlar: readonly { yapan_id?: unknown; yapan_rol?: unknown }[],
+): Promise<Map<string, string>> {
+  const harita = new Map<string, string>()
+  const personelIds = [...new Set(yapanlar.filter((y) => y.yapan_rol && y.yapan_rol !== 'doktor' && y.yapan_id).map((y) => String(y.yapan_id)))]
+  const [dr, personel] = await Promise.all([
+    hekimAdi(supabase, doktorId),
+    personelIds.length
+      ? supabase.from('personel').select('user_id, ad, soyad, ad_soyad').eq('doktor_id', doktorId).in('user_id', personelIds)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+  ])
+  const adlar = new Map(((personel.data || []) as Record<string, unknown>[]).map((p) => [
+    String(p.user_id),
+    personelGorunenAd({ ad: (p.ad as string) ?? null, soyad: (p.soyad as string) ?? null, adSoyad: (p.ad_soyad as string) ?? null }),
+  ]))
+  for (const y of yapanlar) {
+    if (!y.yapan_id) continue
+    const id = String(y.yapan_id)
+    harita.set(id, yapanEtiketi({ doktorAdi: dr, yapanRol: y.yapan_rol ? String(y.yapan_rol) : null, yapanAdi: adlar.get(id) }))
+  }
+  return harita
 }

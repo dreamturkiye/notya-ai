@@ -19,6 +19,7 @@ import OnBuroFisildiyor from '@/components/doktor/OnBuroFisildiyor'
 import TakipPaneli from '@/components/doktor/TakipPaneli'
 import { izinVarMi, personelRoluMu, ROL_KISA_ETIKETI_TR, type PratikRol } from '@/lib/doktor/personelYetki'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
+import { MBYS_SAYAC_YOLU } from '@/lib/enabiz/mbys/gunlukListe'
 
 type RandevuSatir = {
   id: string
@@ -76,6 +77,8 @@ export default function SekreterMasa() {
   const [gelenSayi, setGelenSayi] = useState(0)
   // SEKRETER-DENETIM-2026-11: vaccine stock shortcut only when the doctor's stock module is on.
   const [asiStokAcik, setAsiStokAcik] = useState(false)
+  // SEKRETER-01: today's MBYS items not yet reported (null = no MBYS right: the doctor's switch is off).
+  const [mbysSayi, setMbysSayi] = useState<number | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   // MOBIL-PERSONEL-01: this desk serves all three staff roles; each sees only the cards its role may use.
   const [rol, setRol] = useState<PratikRol>('sekreter')
@@ -133,6 +136,12 @@ export default function SekreterMasa() {
             .then((j) => setAsiStokAcik(j?.etkinAktif === true))
             .catch(() => setAsiStokAcik(false))
         : Promise.resolve(),
+      meRol === 'sekreter'
+        ? doktorFetch(MBYS_SAYAC_YOLU, { headers: hdr, cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => setMbysSayi(j ? Number(j.sayi) || 0 : null))
+            .catch(() => setMbysSayi(null))
+        : Promise.resolve(),
     ])
     setYukleniyor(false)
   }, [router])
@@ -169,7 +178,7 @@ export default function SekreterMasa() {
     ? [
         { etiket: 'Hasta portalı bağlantısı', yol: '/doktor-tools/hasta-portali' },
         { etiket: 'Hatırlatma mesajı', yol: '/doktor-tools/hatirlatma' },
-        { etiket: 'Gün sonu MBYS kuyruğu', yol: '/doktor-tools/enabiz/mbys' },
+        { etiket: mbysSayi === null ? 'Gün sonu MBYS kuyruğu' : 'Günün MBYS listesi', yol: '/doktor-tools/enabiz/mbys' },
         ...(asiStokAcik ? [{ etiket: 'Aşı stoğu', yol: '/dashboard/doktor/entegrasyonlar/asi-stok' }] : []),
       ]
     : []
@@ -403,6 +412,17 @@ export default function SekreterMasa() {
         <TakipPaneli kartStili={kart} />
         {can('portal.baglanti') && <RandevuTalepleri kartStili={kart} />}
         {can('gelen_belge') && <GelenBelgelerKarti kartStili={kart} />}
+        {mbysSayi !== null && mbysSayi > 0 && (
+          <div style={{ ...kart, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div style={S({ flex: 1, minWidth: 180 })}>
+              <div style={S({ fontWeight: 700, fontSize: 15 })}>Bugün bildirilmemiş {mbysSayi} MBYS kaydı</div>
+              <div style={S({ fontSize: 13, color: CHROME_RENK.muted, marginTop: 2 })}>Gün bitmeden muayene, reçete ve raporları MBYS’ye girip işaretleyin.</div>
+            </div>
+            <button type="button" onClick={() => router.push('/doktor-tools/enabiz/mbys')} style={S({
+              background: CHROME_RENK.pine, color: '#FAF8F4', border: 'none', borderRadius: 10, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', minHeight: 40,
+            })}>Listeyi aç</button>
+          </div>
+        )}
         {mesajlar.length > 0 && (
           <div style={{ ...kart, padding: '16px 18px' }}>
             <div style={S({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 })}>

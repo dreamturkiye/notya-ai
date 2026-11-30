@@ -145,3 +145,68 @@ Test baseline: the full `npm test` has 20 failing tests in 12 groups. They are i
 Still open from before: MOBIL-PERSONEL-03 (invite e-mail), -05 (per-device login history).
 
 Country status: au, uz → queued (`docs/ULKE-TASIMA-KUYRUGU.md` SEKRETER-DENETIM-2026-11). us, gb, ca, nz → frozen. NVI and MBYS parts are Türkiye-only.
+
+## 2026-11-30 follow-up — Kaan's decisions applied
+
+Kaan approved three things on 2026-11-30. All three are done. MBYS / e-Nabız is Türkiye-only, so item 1–2 is not in the country queue.
+
+### 1. The secretary's MBYS switch (SEKRETER-01, option b) — CLOSED
+
+- **Where:** Ayarlar › Personel (`/dashboard/doktor/personel`). Each **sekreter** row has a checkbox "MBYS bildirimini benim adıma yapabilir". It is off by default. Turning it on asks the doctor to confirm. Asistan and hasta danışmanı rows have no switch, and the server refuses it for them (409). A role change away from sekreter turns it off.
+- **Who can change it:** only the doctor of that row (`PATCH /api/doktor/personel/[id] { mbysBildirim }`, `sadeceDoktor`, id AND doktor_id). The secretary cannot change her own switch: the API refuses her (403) and RLS gives her SELECT only on her row.
+- **What it opens (switch on):** the full MBYS record for that doctor (identity + muayene + tanılar), the per-item list, "Bildirildi" / "Hata" marks, and "Muayeneyi Bildir" (`/api/doktor/araclar/enabiz/mbys/bildir`). Nothing else changes. Notes, reçete writing, Belgeler and the note screen stay closed as before. The rule is in `lib/enabiz/mbys/yetki.ts` and is read on every request, so turning it off works on the next request.
+- **Switch off:** behaviour is exactly as before. She gets the identity part only. She can still use Aktarıldı and Kaydettim on the muayene. Everything new returns 403.
+- **Shared secretary:** the switch is per doctor. If doctor A turns it on, that does nothing for doctor B. This is tested.
+- **Audit:**
+  - Every switch change is written to `personel_rol_gecmisi` (`mbys_yetkisi_degisti`, old/new, who). The direct-change trigger logs it too.
+  - Every status change and every bildirim step is written to `mbys_bildirim_gunlugu`. Each row records who did it (`yapan_id`, `yapan_rol`), for which doctor (`doctor_id`), which visit and item, which status, and when. The audit row is written before the status changes; if it cannot be written, the status does not change. No free text and no clinical data go into the trail.
+- **The doctor stays responsible:** wherever the status of a sent record is shown, it reads "Dr. X adına, Y tarafından": on each item of the list, on the patient file's MBYS badge, and in the bildirim history.
+- **Migration 222** `222_sekreter_mbys_bildirimi` was applied to production `anjayzospuurymjmmtim` on 2026-11-30 and verified. It adds:
+  - `personel.mbys_bildirim`
+  - `mbys_aktarimlar.kalem` / `hata_notu` / `hata_at` / `yapan_*`, with the unique key changed to (doctor_id, note_id, kalem)
+  - `mbys_bildirim_gunlugu.yapan_*` / `kalem` / `durum` and the event `durum_degisti`
+  - `personel_rol_gecmisi.eski_mbys` / `yeni_mbys`
+  
+  RLS stays as it was: staff reach these tables through the API only, and the restrictive hasta_izolasyon policies remain. No production data was changed. Before the migration, `mbys_aktarimlar` and `mbys_bildirim_gunlugu` held 0 rows.
+
+### 2. Günün MBYS listesi — the evening flow
+
+- **Where:**
+  - `/doktor-tools/enabiz/mbys`. This is the existing Gün sonu MBYS kuyruğu, extended, not a second system.
+  - For a secretary with the switch on: the side-menu item "Günün MBYS listesi" with today's count badge, and an Ana Sayfa card "Bugün bildirilmemiş N MBYS kaydı".
+  - For the doctor: e-Nabız › Günün MBYS listesi.
+- **What lands there:** every approved visit of the day, with no extra step. Each visit lists its items:
+  - **Muayene:** always.
+  - **Reçete:** when the note has medicines or a reçete was printed.
+  - **Rapor / Epikriz / Görüntüleme / Gebe:** when such a document was registered (BELGE-NO) for that patient that day.
+  
+  This is the same for all 30 branşlar and 10 Özel Branşlar, because it reads the shared note and document registry.
+- **Per item:** a status (Bekliyor / Aktarıldı / Bildirildi / Hata, with an optional short reason for Hata) and who did it, with the time. "Alanları kopyala" shows the field groups in MBYS order, each with a group copy and a field copy:
+  - **Muayene:** Hasta Kayıt → Muayene → Tanılar (ICD-10).
+  - **Other items:** the e-Nabız masa fields.
+  
+  The first copy marks the item Aktarıldı. "Bildirildi olarak işaretle" closes it. For the muayene, "MBYS'ye aktar" (browser helper) and "Muayeneyi Bildir" also stay.
+- **Page controls:** a date picker (default today), a doctor selector for a shared secretary, and the banner "Bugün bildirilmemiş N kayıt" / "Bugünün bütün kayıtları bildirildi". The doctor sees the same list and statuses.
+- **Honest scope:** Notya has no MBYS API. The flow is copy into MBYS, then mark. The server-side adapter is still the stub that reports nothing sent.
+- **Isolation:** every read is scoped by `doktorId`. A note, patient or item that belongs to another doctor returns 404, and nothing is written. Tests: `lib/security/sekreter-mbys.test.ts` (13, real route handlers) and `lib/enabiz/mbys/gunlukListe.test.ts` (17, pure rules). Both were added to `npm test`.
+- **Performance:**
+  - The day list reads notes → sessions → (patients, documents, statuses) in parallel. There is no per-visit query.
+  - The badge is the same batched read without decryption, and only a secretary calls it.
+  - The patient file gains one state field and no new import.
+  - There are no external calls.
+
+### 3. Invite-acceptance fix carried to the country branches (SEKRETER-08) — CLOSED
+
+- release/au `5d8c8fa6` and release/uz `059e7975` now have the fix:
+  - `lib/doktor/personelKabul.ts` and its test
+  - `app/api/personel/kabul`
+  - the hint on the invite page
+  
+  Each branch kept its own wording.
+- Finding: in the au and uz builds only `*.ulke.*` files are routes (`pageExtensions` in next.config.mjs), so this route was not served there. The port keeps the shared code safe. The queue entry is marked carried.
+
+### Open after this follow-up
+
+- **SEKRETER-09:** masa clinical fields when the switch is off (Kaan).
+- **SEKRETER-10:** reminder for earlier days (Kaan / Claude).
+- **SEKRETER-11:** live check with a real secretary (Claude + a secretary).

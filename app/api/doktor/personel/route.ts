@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   let data: Array<Record<string, unknown>> | null = null
   const tam = await supabase
     .from('personel')
-    .select('id, ad, soyad, ad_soyad, email, rol, aktif, davet_kabul_edildi_at, davet_expires_at, created_at')
+    .select('id, ad, soyad, ad_soyad, email, rol, aktif, mbys_bildirim, davet_kabul_edildi_at, davet_expires_at, created_at')
     .eq('doktor_id', doktorId)
     .order('created_at', { ascending: false })
 
@@ -55,6 +55,8 @@ export async function GET(req: NextRequest) {
         email: String(p.email ?? ''),
         rol: String(p.rol ?? 'sekreter'),
         aktif: Boolean(p.aktif),
+        // SEKRETER-01: "MBYS bildirimini benim adıma yapabilir" (secretaries only; default off).
+        mbysBildirim: p.mbys_bildirim === true,
         davetBeklemede: !p.davet_kabul_edildi_at,
         davetSuresiDoldu: !p.davet_kabul_edildi_at && p.davet_expires_at != null
           ? new Date(String(p.davet_expires_at)) < new Date()

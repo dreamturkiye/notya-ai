@@ -1,16 +1,22 @@
 /**
- * MBYS-YARDIMCI-01 — Gün sonu MBYS kuyruğu. pratikOturum: the ön büro sees the queue and may hand over identity
- * (MBYS lets assistants register a waiting patient); the muayene part and the settings are the physician's.
+ * MBYS-YARDIMCI-01 — Gün sonu MBYS kuyruğu; SEKRETER-01 (Kaan, 2026-11-30) — Günün MBYS listesi.
+ * pratikOturum: the ön büro sees the list and may hand over identity (MBYS lets assistants register a waiting patient).
+ * The muayene part, the per-item list and "Bildirildi / Hata" marks need the full MBYS right: the doctor, or a secretary
+ * whose doctor turned on "MBYS bildirimini benim adıma yapabilir" (lib/enabiz/mbys/yetki.ts). Switch off = exactly the
+ * behaviour before SEKRETER-01 (identity only; Aktarıldı / Kaydettim on the muayene).
  *
- *   GET  ?gun=YYYY-MM-DD   → the day's closed (approved) visits with status + what is missing (no identity numbers)
- *   GET  ?notId=…          → one visit's MBYS record for the helper + clipboard text
- *   GET  ?hastaId=…        → per-visit MBYS status of one patient (patient file)
- *   POST { islem: 'durum', notId, durum: 'aktarildi' | 'kaydedildi' }
+ *   GET  ?gun=YYYY-MM-DD   → the day's closed (approved) visits with status + what is missing (no identity numbers);
+ *                            with the full right also every item of each visit (kalemler) with status and who set it
+ *   GET  ?sayac=1          → number of today's items not yet Bildirildi (menu badge; full right only, else 403)
+ *   GET  ?notId=…          → one visit's MBYS record for the helper + clipboard text + field groups in MBYS order
+ *   GET  ?hastaId=…        → per-visit MBYS status of one patient (patient file) + who set it
+ *   POST { islem: 'durum', notId, durum: 'aktarildi' | 'kaydedildi' | 'bildirildi' | 'hata', kalem?, hataNotu? }
  *   POST { islem: 'kimlik', hastaId, kimlik }
  *   POST { islem: 'ayar', muayeneTuru, vakaTuru }
  *
  * HASTA-IZOLASYON: every note / session / patient id is matched to the doctor before it is used. No request to any
- * Ministry address — the browser helper fills the form in the doctor's own browser on the doctor's click.
+ * Ministry address — the browser helper fills the form in the user's own browser on the user's click.
+ * Audit: every status change is appended to mbys_bildirim_gunlugu ('durum_degisti') with who did it and for which doctor.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -28,7 +34,21 @@ import {
   type MbysAyar,
 } from '@/lib/enabiz/mbys/kontrol'
 import { mbysKayitKur, mbysKayitTuruCoz, mbysCinsiyetCoz, mbysTarihCoz, type MbysKimlikEk } from '@/lib/enabiz/mbys/kayit'
-import { NOT_ALANLARI, KILIT_EKSIK, ayarOku, hastaBilgileri, notKaydiHazirla } from '@/lib/enabiz/mbys/sunucu'
+import { NOT_ALANLARI, KILIT_EKSIK, ayarOku, hastaBilgileri, notKaydiHazirla, yapanEtiketleri } from '@/lib/enabiz/mbys/sunucu'
+import { mbysTamYetki, MBYS_YETKI_YOK_MESAJI } from '@/lib/enabiz/mbys/yetki'
+import {
+  GUNLUK_DURUM_AD,
+  MBYS_KALEM_AD,
+  bildirilmemisSayisi,
+  durumGecisi,
+  gunlukDurum,
+  kayitliDurumCoz,
+  mbysAlanGruplari,
+  mbysKalemCoz,
+  vizitKalemleri,
+  type GunlukDurum,
+  type MbysKalem,
+} from '@/lib/enabiz/mbys/gunlukListe'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,14 +68,90 @@ function saatTr(iso: unknown): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })
 }
 
+type AktSatiri = { note_id: string; kalem?: string | null; durum: string; hata_notu?: string | null; yapan_id?: string | null; yapan_rol?: string | null; updated_at?: string | null }
+
+const AKT_ALANLARI = 'note_id, kalem, durum, hata_notu, yapan_id, yapan_rol, updated_at'
+
+/** A row written before migration 222 has no kalem: it is the muayene. */
+const kalemi = (a: { kalem?: string | null }): MbysKalem => mbysKalemCoz(a.kalem) ?? 'muayene'
+
+/**
+ * The day's approved visits of THIS doctor and their items. Batched: notes → sessions → (patients, documents, statuses)
+ * in parallel; no per-visit query (performans bütçesi). `hastalarTam` = also decrypt what the MBYS record needs.
+ */
+async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarTam: boolean) {
+  const { gun, bas, son } = trGunAraligi(gunQ)
+  const { data: notlarHam } = await arsivsizNotlar(supabase, `${NOT_ALANLARI}, content_ilaclar`)
+    .eq('doctor_id', doktorId)
+    .not('approved_at', 'is', null)
+    .gte('created_at', bas)
+    .lt('created_at', son)
+    .order('created_at', { ascending: true })
+    .limit(200)
+  const notlar = (notlarHam || []) as unknown as Record<string, unknown>[]
+  const seansIds = [...new Set(notlar.map((n) => String(n.session_id)))]
+  const { data: seanslar } = seansIds.length
+    ? await arsivsizSeanslar(supabase, 'id, patient_id').eq('doctor_id', doktorId).in('id', seansIds)
+    : { data: [] as Record<string, unknown>[] }
+  const seansHasta = new Map(((seanslar || []) as unknown as { id: string; patient_id: string | null }[]).map((s) => [String(s.id), s.patient_id ? String(s.patient_id) : '']))
+  const hastaIds = [...new Set([...seansHasta.values()].filter(Boolean))]
+  const notIds = notlar.map((n) => String(n.id))
+  const [hastalar, sahipler, belgeQ, aktQ] = await Promise.all([
+    hastalarTam ? hastaBilgileri(supabase, doktorId, hastaIds) : Promise.resolve(null),
+    // Light ownership read for the badge (no decryption).
+    !hastalarTam && hastaIds.length
+      ? supabase.from('patients').select('id, enabiz_gonderilmesin').eq('doctor_id', doktorId).in('id', hastaIds)
+      : Promise.resolve({ data: [] as { id: string; enabiz_gonderilmesin?: boolean }[] }),
+    hastaIds.length
+      ? supabase.from('belgeler').select('patient_id, tur, created_at').eq('ulke', 'tr').eq('doctor_id', doktorId).in('patient_id', hastaIds).gte('created_at', bas).lt('created_at', son).limit(500)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    notIds.length
+      ? supabase.from('mbys_aktarimlar').select(AKT_ALANLARI).eq('doctor_id', doktorId).in('note_id', notIds)
+      : Promise.resolve({ data: [] as AktSatiri[] }),
+  ])
+  // Owned patients who allow e-Nabız sharing (a refusing patient has nothing to report).
+  const sahip = hastalar
+    ? new Set([...hastalar.entries()].filter(([, h]) => !h.kilit).map(([id]) => id))
+    : new Set(((sahipler.data || []) as { id: string; enabiz_gonderilmesin?: boolean }[]).filter((p) => p.enabiz_gonderilmesin !== true).map((p) => String(p.id)))
+  // A document joins the patient's latest visit of the day that started before it (else the first visit of the day).
+  const belgeTurleri = new Map<string, string[]>()
+  for (const b of (belgeQ.data || []) as { patient_id: string; tur: string; created_at: string }[]) {
+    const adaylar = notlar.filter((n) => seansHasta.get(String(n.session_id)) === String(b.patient_id))
+    if (!adaylar.length) continue
+    const once = adaylar.filter((n) => String(n.created_at) <= String(b.created_at))
+    const hedef = String((once.length ? once[once.length - 1] : adaylar[0]).id)
+    belgeTurleri.set(hedef, [...(belgeTurleri.get(hedef) || []), String(b.tur)])
+  }
+  const akt = new Map<string, AktSatiri>()
+  for (const a of (aktQ.data || []) as AktSatiri[]) akt.set(`${a.note_id}:${kalemi(a)}`, a)
+  return { gun, notlar, seansHasta, hastalar, sahip, belgeTurleri, akt }
+}
+
 export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId, rol } = oturum
+  const { supabase, doktorId, rol, personelId } = oturum
   const sp = req.nextUrl.searchParams
   const notIdQ = String(sp.get('notId') || '').trim()
   const hastaIdQ = String(sp.get('hastaId') || '').trim()
-  const muayeneDahil = rol === 'doktor'
+  // SEKRETER-01: the muayene part goes to the doctor and to a secretary whose switch is on — nobody else.
+  const tamYetki = await mbysTamYetki(supabase, { rol, doktorId, personelId })
+  const muayeneDahil = tamYetki
+
+  // ── Menu badge: today's items not yet Bildirildi ──
+  if (sp.get('sayac') === '1') {
+    if (!tamYetki) return NextResponse.json({ error: MBYS_YETKI_YOK_MESAJI }, { status: 403 })
+    const v = await gunVerisi(supabase, doktorId, '', false)
+    let sayi = 0
+    for (const n of v.notlar) {
+      const hastaId = v.seansHasta.get(String(n.session_id)) || ''
+      if (!hastaId || !v.sahip.has(hastaId)) continue
+      const kalemler = vizitKalemleri({ ilaclar: n.content_ilaclar, belgeTurleri: v.belgeTurleri.get(String(n.id)) || [] })
+      sayi += bildirilmemisSayisi(kalemler.map((k) => ({ durum: gunlukDurum(v.akt.get(`${n.id}:${k}`)?.durum) })))
+    }
+    return NextResponse.json({ gun: v.gun, sayi })
+  }
+
   const ayar = await ayarOku(supabase, doktorId)
 
   // ── One visit's record (the helper's input) ──
@@ -71,66 +167,78 @@ export async function GET(req: NextRequest) {
       // A patient who refused e-Nabız sharing gets no record at all.
       kayit: r.kayit,
       metin: r.metin,
+      // SEKRETER-01: the same record split into MBYS screen groups for one-tap copies.
+      gruplar: r.kayit ? mbysAlanGruplari(r.kayit) : [],
       rol,
+      tamYetki,
     })
   }
 
   // ── One patient's per-visit status (patient file) ──
   if (hastaIdQ) {
     if (!(await hastaSahibiMi(supabase, doktorId, hastaIdQ))) return bulunamadi()
-    const { data: hasta } = await supabase.from('patients').select('name_encrypted').eq('id', hastaIdQ).eq('doctor_id', doktorId).maybeSingle()
-    const { data } = await supabase.from('mbys_aktarimlar').select('note_id, durum').eq('doctor_id', doktorId).eq('patient_id', hastaIdQ)
+    const [{ data: hasta }, { data }] = await Promise.all([
+      supabase.from('patients').select('name_encrypted').eq('id', hastaIdQ).eq('doctor_id', doktorId).maybeSingle(),
+      supabase.from('mbys_aktarimlar').select(AKT_ALANLARI).eq('doctor_id', doktorId).eq('patient_id', hastaIdQ),
+    ])
+    const satirlar = ((data || []) as AktSatiri[]).filter((r) => kalemi(r) === 'muayene')
+    const etiketler = await yapanEtiketleri(supabase, doktorId, satirlar)
     const durumlar: Record<string, string> = {}
-    for (const r of (data || []) as { note_id: string; durum: string }[]) {
+    const kimler: Record<string, string> = {}
+    for (const r of satirlar) {
       const d = mbysDurumCoz(r.durum)
       if (d) durumlar[String(r.note_id)] = d
+      if (r.durum === 'hata') durumlar[String(r.note_id)] = 'hata'
+      if (r.yapan_id && etiketler.get(String(r.yapan_id))) kimler[String(r.note_id)] = String(etiketler.get(String(r.yapan_id)))
     }
-    return NextResponse.json({ hastaId: hastaIdQ, hastaAd: hastaAdiCoz(hasta?.name_encrypted as string), durumlar })
+    return NextResponse.json({ hastaId: hastaIdQ, hastaAd: hastaAdiCoz(hasta?.name_encrypted as string), durumlar, kimler })
   }
 
-  // ── The day's queue ──
-  const { gun, bas, son } = trGunAraligi(String(sp.get('gun') || ''))
-  const { data: notlarHam } = await arsivsizNotlar(supabase, NOT_ALANLARI)
-    .eq('doctor_id', doktorId)
-    .not('approved_at', 'is', null)
-    .gte('created_at', bas)
-    .lt('created_at', son)
-    .order('created_at', { ascending: true })
-    .limit(200)
-  const notlar = (notlarHam || []) as unknown as Record<string, unknown>[]
-  const seansIds = [...new Set(notlar.map((n) => String(n.session_id)))]
-  const { data: seanslar } = seansIds.length
-    ? await arsivsizSeanslar(supabase, 'id, patient_id').eq('doctor_id', doktorId).in('id', seansIds)
-    : { data: [] as Record<string, unknown>[] }
-  const seansHasta = new Map(((seanslar || []) as unknown as { id: string; patient_id: string | null }[]).map((s) => [String(s.id), s.patient_id ? String(s.patient_id) : '']))
-  const hastaIds = [...new Set([...seansHasta.values()].filter(Boolean))]
-  const hastalar = await hastaBilgileri(supabase, doktorId, hastaIds)
-  const notIds = notlar.map((n) => String(n.id))
-  const { data: aktarimlar } = notIds.length
-    ? await supabase.from('mbys_aktarimlar').select('note_id, durum').eq('doctor_id', doktorId).in('note_id', notIds)
-    : { data: [] as { note_id: string; durum: string }[] }
-  const aktHarita = new Map(((aktarimlar || []) as { note_id: string; durum: string }[]).map((a) => [String(a.note_id), a.durum]))
-
+  // ── The day's list ──
+  const v = await gunVerisi(supabase, doktorId, String(sp.get('gun') || ''), true)
+  const etiketler = tamYetki ? await yapanEtiketleri(supabase, doktorId, [...v.akt.values()]) : new Map<string, string>()
   const satirlar = []
-  for (const n of notlar) {
-    const hastaId = seansHasta.get(String(n.session_id)) || ''
-    const h = hastaId ? hastalar.get(hastaId) : undefined
+  let bildirilmemis = 0
+  for (const n of v.notlar) {
+    const hastaId = v.seansHasta.get(String(n.session_id)) || ''
+    const h = hastaId ? v.hastalar?.get(hastaId) : undefined
     // A session whose patient is not this doctor's never reaches the list (HASTA-IZOLASYON).
     if (!h) continue
     const kayit = mbysKayitKur({ hastaAd: h.ad, dogum: h.dogum, cinsiyet: h.cinsiyet, kartTc: h.kartTc, form: h.form, ek: h.ek, not: n, ayar, muayeneDahil })
     const eksikler = [...(h.kilit ? [KILIT_EKSIK] : []), ...mbysKontrol(kayit)]
-    satirlar.push({
+    const muayeneAkt = v.akt.get(`${n.id}:muayene`)
+    const satir: Record<string, unknown> = {
       notId: String(n.id),
       hastaId,
       hastaAd: h.ad,
       saat: saatTr(n.created_at),
-      durum: mbysDurum(eksikler, mbysDurumCoz(aktHarita.get(String(n.id)))),
+      durum: mbysDurum(eksikler, mbysDurumCoz(muayeneAkt?.durum)),
       eksikler,
+      kilit: h.kilit,
       // The identity editor opens pre-filled; numbers are not sent in the list (only per record on demand).
       kimlik: { kayitTuru: kayit.kayitTuru, ad: kayit.kimlik.ad, soyad: kayit.kimlik.soyad, cinsiyet: kayit.kimlik.cinsiyet, dogumTarihi: kayit.kimlik.dogumTarihi, uyruk: kayit.kimlik.uyruk },
-    })
+    }
+    if (tamYetki) {
+      const kalemler = vizitKalemleri({ ilaclar: n.content_ilaclar, belgeTurleri: v.belgeTurleri.get(String(n.id)) || [] }).map((k) => {
+        const a = v.akt.get(`${n.id}:${k}`)
+        const durum: GunlukDurum = gunlukDurum(a?.durum)
+        return {
+          kalem: k,
+          ad: MBYS_KALEM_AD[k],
+          durum,
+          durumAd: GUNLUK_DURUM_AD[durum],
+          hataNotu: durum === 'hata' ? String(a?.hata_notu || '') : '',
+          yapan: a?.yapan_id ? etiketler.get(String(a.yapan_id)) || '' : '',
+          zaman: a?.updated_at ? saatTr(a.updated_at) : '',
+        }
+      })
+      // A patient who refused e-Nabız sharing has nothing to report: no open item for the reminder either.
+      if (!h.kilit) bildirilmemis += bildirilmemisSayisi(kalemler)
+      satir.kalemler = kalemler
+    }
+    satirlar.push(satir)
   }
-  return NextResponse.json({ gun, ayar, rol, satirlar })
+  return NextResponse.json({ gun: v.gun, ayar, rol, tamYetki, satirlar, ...(tamYetki ? { ozet: { bildirilmemis } } : {}) })
 }
 
 const KIMLIK_ALANLARI = ['tcKimlikNo', 'pasaportNo', 'sahisNo', 'ad', 'soyad', 'uyruk'] as const
@@ -138,25 +246,56 @@ const KIMLIK_ALANLARI = ['tcKimlikNo', 'pasaportNo', 'sahisNo', 'ad', 'soyad', '
 export async function POST(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId, rol } = oturum
+  const { supabase, doktorId, rol, personelId, user } = oturum
   const govde = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const islem = String(govde.islem || '')
   const simdi = new Date().toISOString()
 
   if (islem === 'durum') {
     const notId = String(govde.notId || '').trim()
-    const durum = mbysDurumCoz(govde.durum)
-    if (!durum) return NextResponse.json({ error: 'Geçersiz durum.' }, { status: 400 })
-    const { data: not } = await supabase.from('notes').select('id, session_id').eq('id', notId).eq('doctor_id', doktorId).maybeSingle()
+    const durum = kayitliDurumCoz(govde.durum)
+    const kalem = govde.kalem === undefined ? 'muayene' : mbysKalemCoz(govde.kalem)
+    if (!durum || !kalem) return NextResponse.json({ error: 'Geçersiz durum.' }, { status: 400 })
+    // SEKRETER-01: without the full MBYS right only what existed before stays open (muayene: Aktarıldı / Kaydettim).
+    const tamYetki = await mbysTamYetki(supabase, { rol, doktorId, personelId })
+    if (!tamYetki && (kalem !== 'muayene' || durum === 'hata')) {
+      return NextResponse.json({ error: MBYS_YETKI_YOK_MESAJI }, { status: 403 })
+    }
+    const { data: not } = await supabase.from('notes').select('id, session_id, content_ilaclar, created_at').eq('id', notId).eq('doctor_id', doktorId).maybeSingle()
     if (!not) return bulunamadi()
     const seans = await seansSahibi(supabase, doktorId, String(not.session_id))
     if (!seans?.patient_id) return bulunamadi()
-    const satir: Record<string, unknown> = { doctor_id: doktorId, patient_id: seans.patient_id, note_id: notId, durum, updated_at: simdi }
+    const hastaId = String(seans.patient_id)
+    if (kalem !== 'muayene') {
+      // The item must be one this visit really has (a reçete in the note, or a document registered that day).
+      const g = new Date(new Date(String(not.created_at)).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
+      const { bas, son } = trGunAraligi(g)
+      const { data: belgeler } = await supabase.from('belgeler').select('tur').eq('ulke', 'tr').eq('doctor_id', doktorId).eq('patient_id', hastaId).gte('created_at', bas).lt('created_at', son).limit(100)
+      const var_ = vizitKalemleri({ ilaclar: not.content_ilaclar, belgeTurleri: ((belgeler || []) as { tur: string }[]).map((b) => String(b.tur)) })
+      if (!var_.includes(kalem)) return NextResponse.json({ error: 'Bu vizitte böyle bir kayıt yok.' }, { status: 404 })
+    }
+    const { data: mevcut } = await supabase.from('mbys_aktarimlar').select('durum').eq('doctor_id', doktorId).eq('note_id', notId).eq('kalem', kalem).maybeSingle()
+    if (!durumGecisi(gunlukDurum((mevcut as { durum?: string } | null)?.durum), durum)) {
+      return NextResponse.json({ error: 'Bildirilmiş bir kayıt yalnız “Hata” olarak işaretlenebilir.' }, { status: 409 })
+    }
+    const hataNotu = durum === 'hata' ? String(govde.hataNotu ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) : null
+    const satir: Record<string, unknown> = {
+      doctor_id: doktorId, patient_id: hastaId, note_id: notId, kalem, durum, updated_at: simdi,
+      yapan_id: user.id, yapan_rol: rol, hata_notu: hataNotu, hata_at: durum === 'hata' ? simdi : null,
+    }
     if (durum === 'aktarildi') satir.aktarildi_at = simdi
-    else satir.kaydedildi_at = simdi
-    const { error } = await supabase.from('mbys_aktarimlar').upsert(satir, { onConflict: 'doctor_id,note_id' })
+    else if (durum === 'kaydedildi') satir.kaydedildi_at = simdi
+    // Audit first (append-only, fail closed): who, for which doctor, which visit and item, which status, when.
+    // No free text and no clinical data in the trail.
+    const { error: gunlukHatasi } = await supabase.from('mbys_bildirim_gunlugu').insert({
+      doctor_id: doktorId, patient_id: hastaId, note_id: notId, olay: 'durum_degisti', kanal: null, payload_hash: null,
+      onay_id: null, eksik_alanlar: [], gonderildi: false, yapan_id: user.id, yapan_rol: rol, kalem, durum,
+    })
+    if (gunlukHatasi) return NextResponse.json({ error: 'Denetim kaydı yazılamadı; durum değişmedi.' }, { status: 500 })
+    const { error } = await supabase.from('mbys_aktarimlar').upsert(satir, { onConflict: 'doctor_id,note_id,kalem' })
     if (error) return NextResponse.json({ error: 'Durum kaydedilemedi.' }, { status: 500 })
-    return NextResponse.json({ ok: true, notId, durum })
+    const yapan = (await yapanEtiketleri(supabase, doktorId, [{ yapan_id: user.id, yapan_rol: rol }])).get(user.id) || ''
+    return NextResponse.json({ ok: true, notId, kalem, durum: mbysDurumCoz(durum) ?? durum, gunlukDurum: gunlukDurum(durum), yapan })
   }
 
   if (islem === 'kimlik') {
