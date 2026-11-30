@@ -9,7 +9,11 @@ import { fileURLToPath } from 'node:url'
 import { dilTemizMi, metinleriTara, yasakliEslesmeler } from './dil'
 import { icerikUret } from './icerik'
 import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU } from './sabitler'
-import { TOHUM_ADIMLAR, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
+import {
+  TOHUM_ADIMLAR, TOHUM_GUN0_A_GOVDE, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK,
+  TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_2_KONU, TOHUM_TAKIP_3_GOVDE, TOHUM_TAKIP_3_KONU,
+  TOHUM_TAKIP_GECIKME, TOHUM_WHATSAPP_TASLAK,
+} from './tohum'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'x'.repeat(32)
 
@@ -116,6 +120,64 @@ describe('migration 219 Day 0 A/B', () => {
     assert.match(sql, /\{\{kayit\}\}/)
     assert.match(sql, /\{\{unsub\}\}/)
     assert.match(sql, /\{\{selamlama\}\}/)
+    assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
+    assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)
+    const t = metinleriTara([sql])
+    assert.deepEqual(t.kirli, [])
+  })
+})
+
+describe('takip e-posta 2 ve 3', () => {
+  it('her dizide yalnız sira 1–3; 7 gün D2/D5, 15 gün D5/D12', () => {
+    assert.equal(TOHUM_ADIMLAR.length, 8)
+    assert.equal(TOHUM_ADIMLAR.filter((a) => a.sira >= 4).length, 0)
+    assert.equal(TOHUM_TAKIP_GECIKME['yuksek-7gun'][2], 48)
+    assert.equal(TOHUM_TAKIP_GECIKME['yuksek-7gun'][3], 120)
+    assert.equal(TOHUM_TAKIP_GECIKME['standart-15gun'][2], 120)
+    assert.equal(TOHUM_TAKIP_GECIKME['standart-15gun'][3], 288)
+    for (const dizi of ['yuksek-7gun', 'standart-15gun'] as const) {
+      const iki = TOHUM_ADIMLAR.find((a) => a.dizi === dizi && a.sira === 2)
+      const uc = TOHUM_ADIMLAR.find((a) => a.dizi === dizi && a.sira === 3)
+      assert.equal(iki?.delay_hours, TOHUM_TAKIP_GECIKME[dizi][2])
+      assert.equal(uc?.delay_hours, TOHUM_TAKIP_GECIKME[dizi][3])
+      assert.equal(iki?.video_id, null)
+      assert.equal(uc?.video_id, null)
+      assert.equal(iki?.subject, TOHUM_TAKIP_2_KONU)
+      assert.equal(uc?.subject, TOHUM_TAKIP_3_KONU)
+      assert.equal(iki?.body, TOHUM_TAKIP_2_GOVDE)
+      assert.equal(uc?.body, TOHUM_TAKIP_3_GOVDE)
+    }
+  })
+  it('Day 0 gövdesini tekrar etmez; demo/kayıt/unsub ve selamlama jetonları durur', () => {
+    for (const govde of [TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_3_GOVDE]) {
+      assert.match(govde, /\{\{selamlama\}\}/)
+      assert.match(govde, /\{\{demo\}\}/)
+      assert.match(govde, /\{\{kayit\}\}/)
+      assert.match(govde, /\{\{unsub\}\}/)
+      assert.doesNotMatch(govde, /Veliler bir pediatristi/)
+      assert.doesNotMatch(govde, /Şişli Memorial/)
+      assert.doesNotMatch(govde, /Yenidoğan Yoğun Bakım/)
+      assert.doesNotMatch(govde, /Muayeneyi dinler ya da kâğıt notunuzun fotoğrafını okur; Muayene Notu pediatri alanlarıyla hazır gelir/)
+      assert.doesNotMatch(govde, /Bu döngüyü hepimiz biliyoruz/)
+      assert.doesNotMatch(govde, /\{\{video\}\}/)
+    }
+    assert.ok(TOHUM_GUN0_A_GOVDE.includes('Veliler bir pediatristi'))
+    assert.notEqual(TOHUM_TAKIP_2_GOVDE, TOHUM_GUN0_A_GOVDE)
+  })
+})
+
+describe('migration 221 takip 2–3', () => {
+  const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../db/migrations/221_pazarlama_takip_2_3.sql'), 'utf8')
+  it('konu, gecikme, jetonlar, dil kilidi; gönderim açılmaz', () => {
+    assert.match(sql, /Kendiniz deneyin — 15 gün, kart yok/)
+    assert.match(sql, /Bu dizinin son notu — yerler sınırlı/)
+    assert.match(sql, /then 48 else 120/)
+    assert.match(sql, /then 120 else 288/)
+    assert.match(sql, /s\.sira >= 4/)
+    assert.match(sql, /\{\{selamlama\}\}/)
+    assert.match(sql, /\{\{demo\}\}/)
+    assert.match(sql, /\{\{kayit\}\}/)
+    assert.match(sql, /\{\{unsub\}\}/)
     assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
     assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)
     const t = metinleriTara([sql])
