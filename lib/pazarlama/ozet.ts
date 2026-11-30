@@ -8,6 +8,8 @@ import { hekimEslesmesiniOku, kampanyaZiyaretOku, type KampanyaZiyaret } from '.
 import { MAMUR_DEMO_VARSAYILAN } from './sabitler'
 import type { IletisimDurumu } from './tipler'
 
+export { kampanyaTrafikVarMi } from './ozetGorunum'
+
 export function oran(a: number, b: number) {
   return b <= 0 ? 0 : Math.round((1000 * a) / b) / 10
 }
@@ -120,12 +122,6 @@ export function ozetKimlikTasiyorMu(o: unknown): boolean {
   const json = JSON.stringify(o)
   if (/"email"|"email_norm"|"ad_soyad"|"telefon"/.test(json)) return true
   return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(json)
-}
-
-export function kampanyaTrafikVarMi(o: Pick<PazarlamaOzet, 'olay' | 'kisi' | 'hun' | 'etki'>): boolean {
-  return o.olay.sent > 0 || o.kisi.sent > 0 || o.hun.demo > 0 || o.hun.opened > 0
-    || o.etki.ziyaret.goruntuleme > 0 || o.etki.yanit > 0 || o.etki.mamurDemo > 0
-    || o.etki.deneme15 > 0 || o.etki.abonelik > 0
 }
 
 export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
