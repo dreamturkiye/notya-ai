@@ -1,4 +1,4 @@
-/** PAZARLAMA-AJAN-01 — throttled send tick. Cron every few minutes. */
+/** PAZARLAMA-AJAN-01 — throttled send tick. Cron every 6 min; at most one email per tick. */
 import { NextRequest } from 'next/server'
 import { sendCalistir } from '@/lib/pazarlama/ajanlar'
 import { ajanKapisi, json } from '../_ortak'
