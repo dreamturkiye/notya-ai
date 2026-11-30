@@ -32,6 +32,16 @@ export const DEMO = {
   },
 } as const;
 
+/** TPK group class at /demo/grup — same 30 min, 3–10 meslektaş on one slot. Not indexed. */
+export const DEMO_GRUP = {
+  title: "Grup demo",
+  lede: "Dr. Gökhan Mamur ile 30 dakikalık canlı bir bakış. Aynı saatte 3–10 meslektaş birlikte katılır. Saatler kendi saat diliminizde gösterilir.",
+  soonTitle: "Grup demo yerleri çok yakında açılıyor.",
+  soonBody: "Takvim hazır olduğunda bu sayfadan yer ayırabileceksiniz.",
+  provider: "Randevu işlemleri Cal.com üzerinden yürütülür.",
+  calendarLabel: "Grup demo randevu takvimi",
+} as const;
+
 // SEO-2026-11: site-wide navigation (real pages, not only in-page anchors) so every marketing page links to the hubs.
 export const NAV = [
   { href: "/branslar", label: "Branşlar", index: "01" },

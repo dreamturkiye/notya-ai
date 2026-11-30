@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dilTemizMi, metinleriTara, yasakliEslesmeler } from './dil'
 import { icerikUret } from './icerik'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU } from './sabitler'
 import { TOHUM_ADIMLAR, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'x'.repeat(32)
@@ -58,6 +59,25 @@ describe('tohum kopyası', () => {
     assert.match(t.bodyText, /Akıllı Meslektaşınız/)
     assert.match(t.bodyText, /Muayene Notu/)
     assert.doesNotMatch(t.bodyText, /\bSOAP\b/i)
+  })
+  it('{{demo}} is the group class page and {{kayit}} is the trial; inline https links become anchors', () => {
+    const t = icerikUret({
+      adim: {
+        id: 's1', sequence_id: 'q1', sira: 1, delay_hours: 0,
+        subject_template: 'Bakış', body_template: 'Haftalık sayım sınırlı: {{demo}}\n\nKart gerekmez: {{kayit}}',
+        video_id: null, a_b_variant: 'A', kanal: 'email',
+      },
+      adSoyad: 'Ayşe Yılmaz',
+      unvan: 'Uzm. Dr.',
+      kurum: null,
+      il: null,
+      contactId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    })
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}?utm_source=email`))
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}?utm_source=email`))
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?[^"]+">https:\/\/www\.notya\.io\/demo\/grup\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?[^"]+">https:\/\/www\.notya\.io\/kayit\?/)
+    assert.doesNotMatch(t.bodyText, /han-mamur-sugmbo\/demo-tr[^-]/)
   })
 })
 
