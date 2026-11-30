@@ -8,10 +8,10 @@ import { gazKarari, saatPencerisi } from './gaz'
 import { pazarlamaEpostasiGonder } from './gonder'
 import { adimSec, icerikBelkiYenidenYaz, icerikUret } from './icerik'
 import { izlemeOlayiCoz } from './izleme'
-import { aboneBaglantisi, unsubMetniniDamgala, videoBaglantisi } from './jeton'
+import { aboneBaglantisi, izlemeMetniniDamgala, unsubMetniniDamgala, videoBaglantisi, type TikHedef } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
-import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, SAATLIK_TAVAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
+import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -235,8 +235,8 @@ export async function sendCalistir(
       continue
     }
     const unsub = aboneBaglantisi(k.id)
-    const bodyHtml = unsubMetniniDamgala(q.body_html, unsub || '')
-    const bodyText = unsubMetniniDamgala(q.body_text, unsub || '')
+    const bodyHtml = izlemeMetniniDamgala(unsubMetniniDamgala(q.body_html, unsub || ''), { contactId: k.id, html: true })
+    const bodyText = izlemeMetniniDamgala(unsubMetniniDamgala(q.body_text, unsub || ''), { contactId: k.id, html: false })
     const uyum = uyumDenetle({
       status: k.status,
       unsubscribed_at: k.unsubscribed_at,
@@ -348,6 +348,10 @@ async function abSayacArtir(sb: SupabaseClient, stepId: string | null, varyant: 
 export async function trackingIsle(sb: SupabaseClient, govde: string): Promise<{ islenen: number; yoksay: string | null }> {
   const c = izlemeOlayiCoz(govde)
   if ('tur' in c) return { islenen: 0, yoksay: c.neden }
+  if (c.olay === 'sent' && c.resendId) {
+    const { data: varOlan } = await sb.from('pazarlama_touch_history').select('id').eq('resend_id', c.resendId).eq('event', 'sent').limit(1)
+    if (varOlan && varOlan.length) return { islenen: 0, yoksay: 'sent-var' }
+  }
   let kisi: PazarlamaKisi | null = null
   let kuyruk: KuyrukBaglam | null = null
   if (c.resendId) {
@@ -384,7 +388,7 @@ export async function trackingIsle(sb: SupabaseClient, govde: string): Promise<{
     video_id: videoId,
     a_b_variant: variant,
     resend_id: c.resendId,
-    meta: { url: c.url },
+    meta: { url: c.url, resend_type: c.resendTip },
   })
   await abSayacArtir(sb, stepId, variant, c.olay)
   await intentUygulaOlay(sb, { contact: kisi, olay: c.olay })
@@ -406,6 +410,73 @@ export async function videoIzlemeIsle(sb: SupabaseClient, contactId: string, vid
   const hedef = ses.videoMap[videoId]
   if (hedef && /^https:\/\/(www\.)?youtube\.com\//.test(hedef)) return hedef
   return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`
+}
+
+async function sonGonderim(sb: SupabaseClient, contactId: string): Promise<KuyrukBaglam & { resend_id: string | null } | null> {
+  const { data } = await sb.from('pazarlama_touch_history')
+    .select('a_b_variant, sequence_step_id, subject, video_id, resend_id')
+    .eq('contact_id', contactId)
+    .eq('event', 'sent')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const o = data as {
+    a_b_variant?: string | null; sequence_step_id?: string | null
+    subject?: string | null; video_id?: string | null; resend_id?: string | null
+  } | null
+  if (!o) return null
+  return {
+    contact_id: contactId,
+    subject: o.subject ?? null,
+    video_id: o.video_id ?? null,
+    a_b_variant: o.a_b_variant ?? null,
+    sequence_step_id: o.sequence_step_id ?? null,
+    resend_id: o.resend_id ?? null,
+  }
+}
+
+/** First-party open pixel. HMAC is the gate; missing contact is a no-op. */
+export async function acIsle(sb: SupabaseClient, contactId: string): Promise<boolean> {
+  const kisi = await kisiGetir(sb, contactId)
+  if (!kisi) return false
+  const g = await sonGonderim(sb, contactId)
+  await sb.from('pazarlama_touch_history').insert({
+    contact_id: contactId,
+    sequence_step_id: g?.sequence_step_id ?? null,
+    event: 'opened',
+    channel: 'email',
+    subject: g?.subject ?? null,
+    video_id: g?.video_id ?? null,
+    a_b_variant: g?.a_b_variant ?? null,
+    resend_id: g?.resend_id ?? null,
+    meta: { kaynak: 'pazarlama-ac' },
+  })
+  await abSayacArtir(sb, g?.sequence_step_id ?? null, g?.a_b_variant ?? null, 'opened')
+  await intentUygulaOlay(sb, { contact: kisi, olay: 'opened' })
+  return true
+}
+
+/** First-party CTA click. Only demo | kayit — never an open redirect. */
+export async function tikIsle(sb: SupabaseClient, contactId: string, hedef: TikHedef): Promise<string | null> {
+  const kisi = await kisiGetir(sb, contactId)
+  if (!kisi) return null
+  const g = await sonGonderim(sb, contactId)
+  const yol = hedef === 'demo' ? PAZARLAMA_DEMO_YOL : PAZARLAMA_KAYIT_YOL
+  const url = pazarlamaUtm(`${SITE_KOKU}${yol}`, { kampanya: 'pediatri-gun0', icerik: g?.a_b_variant })
+  await sb.from('pazarlama_touch_history').insert({
+    contact_id: contactId,
+    sequence_step_id: g?.sequence_step_id ?? null,
+    event: 'clicked',
+    channel: 'email',
+    subject: g?.subject ?? null,
+    video_id: g?.video_id ?? null,
+    a_b_variant: g?.a_b_variant ?? null,
+    resend_id: g?.resend_id ?? null,
+    meta: { url, kaynak: 'pazarlama-tik', hedef },
+  })
+  await abSayacArtir(sb, g?.sequence_step_id ?? null, g?.a_b_variant ?? null, 'clicked')
+  await intentUygulaOlay(sb, { contact: kisi, olay: 'clicked' })
+  return url
 }
 
 export async function unsubUygula(sb: SupabaseClient, contactId: string): Promise<boolean> {

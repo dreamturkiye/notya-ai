@@ -236,6 +236,8 @@ describe('KampanyaOzeti — founder chrome, no list e-mails', () => {
     assert.match(html, /Outreach CRM/)
     assert.match(html, /No campaign traffic yet/)
     assert.match(html, /Sending is <strong>off<\/strong>/)
+    assert.doesNotMatch(html, /webhook events/)
+    assert.match(html, /send-event rows/)
     assert.doesNotMatch(html, /@[A-Z0-9.-]+\./i)
     assert.match(html, /href="\/pazarlama"/)
   })

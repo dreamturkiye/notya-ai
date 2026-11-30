@@ -60,15 +60,23 @@ export function bosSelamlamaOnar(metin: string): string {
 const HTTPS_URL = /https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g
 
 function htmlYap(metin: string): string {
-  const kacis = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const baglanti = (kacisli: string) =>
-    kacisli.replace(HTTPS_URL, (ham) => {
+  const kacis = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const baglanti = (hamSatir: string) => {
+    let out = ''
+    let last = 0
+    for (const m of hamSatir.matchAll(HTTPS_URL)) {
+      const ham = m[0]
+      const idx = m.index ?? 0
       const son = ham.match(/[.,;:!?)]+$/)
       const url = son ? ham.slice(0, -son[0].length) : ham
       const art = son ? son[0] : ''
-      return `<a href="${url}">${url}</a>${art}`
-    })
-  const satirlar = metin.split('\n').map((s) => (s.trim() ? `<p>${baglanti(kacis(s))}</p>` : '<p></p>'))
+      out += kacis(hamSatir.slice(last, idx))
+      out += `<a href="${kacis(url)}">${kacis(url)}</a>${kacis(art)}`
+      last = idx + ham.length
+    }
+    return out + kacis(hamSatir.slice(last))
+  }
+  const satirlar = metin.split('\n').map((s) => (s.trim() ? `<p>${baglanti(s)}</p>` : '<p></p>'))
   return `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#3b2e24">${satirlar.join('\n')}</div>`
 }
 

@@ -35,10 +35,10 @@ export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBa
   ]
   const huni: [string, number, string][] = [
     ['Contacts', o.kisi.toplam, 'CRM rows'],
-    ['Sent', o.kisi.sent, `${o.olay.sent} webhook events`],
-    ['Opened', o.kisi.opened, `${o.olay.opened} opens`],
-    ['Clicked', o.kisi.clicked, `${o.olay.clicked} clicks`],
-    ['Video', o.kisi.video, `${o.olay.video_watched} watches`],
+    ['Sent', o.kisi.sent, `${o.olay.sent} send-event rows`],
+    ['Opened', o.kisi.opened, `${o.olay.opened} opens (pixel + Resend; Apple Mail Privacy may inflate)`],
+    ['Clicked', o.kisi.clicked, `${o.olay.clicked} clicks (HMAC /tik + Resend)`],
+    ['Video', o.kisi.video, `${o.olay.video_watched} watches (HMAC /video; Day 0 has no video link)`],
     ['Demo bookings', o.hun.demo, o.kisi.demoIstenen ? `${o.kisi.demoIstenen} flagged on contact` : 'conversion rows'],
     ['Trial (status)', o.hun.trial, 'contact status'],
     ['Paid (status)', o.hun.paid, 'contact status'],

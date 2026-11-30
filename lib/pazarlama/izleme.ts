@@ -47,6 +47,7 @@ const OLAY: Record<string, DokunusOlayi> = {
 
 export type IzlemeOlayi = {
   olay: DokunusOlayi
+  resendTip: string
   resendId: string | null
   email: string | null
   url: string | null
@@ -70,7 +71,7 @@ export function izlemeOlayiCoz(govde: string): IzlemeOlayi | { tur: 'yoksay'; ne
   const url = typeof click?.link === 'string' ? click.link
     : typeof data.link === 'string' ? data.link
       : null
-  return { olay, resendId, email, url }
+  return { olay, resendTip: tip, resendId, email, url }
 }
 
 export function videoIzlemeOlayi(videoId: string): { olay: DokunusOlayi; videoId: string } {

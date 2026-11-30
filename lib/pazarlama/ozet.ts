@@ -67,7 +67,7 @@ export type PazarlamaAbSatir = {
 
 export type PazarlamaOzet = {
   hun: { cold: number; opened: number; clicked: number; video: number; demo: number; trial: number; paid: number }
-  /** Raw Resend/webhook rows (email.sent + email.delivered both land as `sent`). */
+  /** Touch rows with event=sent. After 2026-11-30, Resend sent/delivered webhooks do not insert a second sent row for the same resend_id. */
   olay: PazarlamaOlaySayilari
   /** Unique contacts per event — the funnel a person walks once. */
   kisi: PazarlamaKisiHuni
