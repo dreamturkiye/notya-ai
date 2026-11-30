@@ -36,7 +36,7 @@ export type KurucuUlkeYaniti = {
   ulke: string
   uretildi: string
   hesaplar: KurucuHesap[]
-  /** Accounts left out of every count (Kaan's own test account): e-mail only, so the console can name them. */
+  /** Accounts left out of every count (QA / test / founder logins): e-mail only, so the console can name them. */
   testHesaplari: string[]
   /**
    * ZIYARET-SAYACI-01 (2026-11-10): this build's public-site visit summary, aggregated in SQL (lib/ziyaret/tipler.ts);
@@ -84,7 +84,7 @@ export function ulkeYanitiTemizle(ulke: string, ham: unknown): KurucuUlkeYaniti 
     ulke,
     uretildi: metin(y.uretildi, 40),
     hesaplar: y.hesaplar.filter((h): h is Record<string, unknown> => !!h && typeof h === 'object').slice(0, 5000).map(hesapSatiriTemizle),
-    testHesaplari: Array.isArray(y.testHesaplari) ? y.testHesaplari.filter((e): e is string => typeof e === 'string').slice(0, 20).map((e) => e.slice(0, 200)) : [],
+    testHesaplari: Array.isArray(y.testHesaplari) ? y.testHesaplari.filter((e): e is string => typeof e === 'string').slice(0, 80).map((e) => e.slice(0, 200)) : [],
     ziyaret: ziyaretOzetiTemizle(y.ziyaret),
     denemeVar: y.denemeVar === true,
   }

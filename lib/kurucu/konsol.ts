@@ -10,6 +10,7 @@
  * Runs only behind the founder check of GET /api/kurucu/ozet. No doctor-facing path calls any of this.
  */
 import { imzaUret, IMZA_BASLIGI } from './imza'
+import { testHesabiAdlandirMi, testHesapMi } from './denemeBildirimi'
 import { KURUCU_ISTATISTIK_YOLU, KURUCU_ULKELERI, ozetHesapla, ulkeYanitiTemizle, type KurucuHesap, type KurucuOzet, type KurucuUlkeYaniti } from './tipler'
 import type { StripeDonusumu } from './stripeDonusum'
 import { kayitGunlugu, type KayitGunu } from '@/lib/ziyaret/grafik'
@@ -27,6 +28,20 @@ export type KurucuKonsolVerisi = {
 }
 
 export const ULKE_ZAMAN_ASIMI_MS = 4000
+
+/** Drop QA / dummy doctor rows a country payload still listed as Trial; name them in the footer instead. */
+export function hesaplardanTestAyikla(veri: KurucuUlkeYaniti): KurucuUlkeYaniti {
+  const hesaplar: KurucuHesap[] = []
+  const test = [...veri.testHesaplari]
+  for (const h of veri.hesaplar) {
+    if (testHesapMi(h.eposta)) {
+      if (testHesabiAdlandirMi(h.eposta) && !test.includes(h.eposta)) test.push(h.eposta)
+      continue
+    }
+    hesaplar.push(h)
+  }
+  return { ...veri, hesaplar, testHesaplari: test }
+}
 
 export async function ulkeIstatistigiCek(
   ulke: string,
@@ -64,10 +79,11 @@ export async function konsolVerisiTopla(d: {
     ...KURUCU_ULKELERI.map((u) => d.ulke(u.ulke, u.taban).catch(() => ({ ok: false as const, neden: 'error' }))),
   ])
   const kalemler = [{ ulke: 'tr', ad: 'TR', sonuc: tr }, ...KURUCU_ULKELERI.map((u, i) => ({ ulke: u.ulke, ad: u.ad, sonuc: digerleri[i] }))]
-  const ulkeler: KonsolUlkesi[] = kalemler.map(({ ulke, ad, sonuc }) =>
-    sonuc.ok
-      ? { ulke, ad, durum: 'tamam', veri: sonuc.veri, ozet: ozetHesapla(sonuc.veri.hesaplar, simdi), kayitlar: kayitGunlugu(sonuc.veri.hesaplar) }
-      : { ulke, ad, durum: 'erisilemez', neden: sonuc.neden })
+  const ulkeler: KonsolUlkesi[] = kalemler.map(({ ulke, ad, sonuc }) => {
+    if (!sonuc.ok) return { ulke, ad, durum: 'erisilemez' as const, neden: sonuc.neden }
+    const veri = hesaplardanTestAyikla(sonuc.veri)
+    return { ulke, ad, durum: 'tamam' as const, veri, ozet: ozetHesapla(veri.hesaplar, simdi), kayitlar: kayitGunlugu(veri.hesaplar) }
+  })
   const hepsi: KurucuHesap[] = ulkeler.flatMap((u) => (u.durum === 'tamam' ? u.veri.hesaplar : []))
   const testHesaplari = [...new Set(ulkeler.flatMap((u) => (u.durum === 'tamam' ? u.veri.testHesaplari.map((e) => `${e} (${u.ad})`) : [])))]
   return { uretildi: new Date(simdi).toISOString(), ulkeler, toplam: ozetHesapla(hepsi, simdi), stripe, testHesaplari }

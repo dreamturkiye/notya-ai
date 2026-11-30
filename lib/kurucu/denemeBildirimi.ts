@@ -27,23 +27,76 @@ export const SIGNUP_NOTIFY_AMAC = 'signup-notify'
 /** Kaan's own test account: never notified, never counted (it is listed as a test account in the console). */
 export const KAAN_TEST_EPOSTASI = 'kaanari@mac.com'
 
+/** AKKS evaluation doctors' e-mail domain (a subdomain with no mailbox; the accounts never sign in). */
+export const AKKS_EPOSTA_ALANI = 'degerlendirme.notya.io'
+
+/** Agent / CI synthetic doctors (no real mailbox). Whole domain is never a trial prospect. */
+export const TEST_EPOSTA_ALANI = 'dreamturkiye.test'
+
+/**
+ * Known QA / dummy doctor logins that must never appear as Trial prospects on /kurucu.
+ * Rows stay in auth for QA login — this is a report filter, not a delete.
+ */
+export const TEST_EPOSTALARI: readonly string[] = [
+  KAAN_TEST_EPOSTASI,
+  'qa.goz@notya.ai',
+  'qa.derm@notya.ai',
+  'qa.kd@notya.ai',
+  'qa.dahiliye@notya.ai',
+  'qa.test@notya.ai',
+  'grok.notya.audit.1789500223573@dreamturkiye.test',
+  'dr.gokhanmamur@gmail.com',
+  'newdoktor99@gmail.com',
+  'testdoktor1782414541656@gmail.com',
+  'dr.gokhan@notya.ai',
+]
+
+const TEST_EPOSTA_KUME = new Set(TEST_EPOSTALARI)
+
+function epostaNorm(eposta: unknown): string {
+  return typeof eposta === 'string' ? eposta.trim().toLowerCase() : ''
+}
+
+/**
+ * Durable test-account filter for the founder doctor/trial report (and the same exclusion for signup alerts).
+ * Matches: exact known logins, @notya.ai QA locals, @dreamturkiye.test, dummy gmails, AKKS eval domain,
+ * auth metadata `qa: true` (smoke scripts). A real prospect at qa@clinic.com is not excluded.
+ */
+export function testHesapMi(eposta: unknown, meta?: Record<string, unknown> | null): boolean {
+  const e = epostaNorm(eposta)
+  if (!e) return true
+  if (TEST_EPOSTA_KUME.has(e)) return true
+  const at = e.lastIndexOf('@')
+  if (at < 1) return true
+  const local = e.slice(0, at)
+  const domain = e.slice(at + 1)
+  if (domain === TEST_EPOSTA_ALANI || domain === AKKS_EPOSTA_ALANI) return true
+  if (domain === 'notya.ai' && /^qa([.+_-]|$)/.test(local)) return true
+  if (domain === 'gmail.com' && /^(test|new)doktor\d+$/.test(local)) return true
+  if (meta && meta.qa === true) return true
+  return false
+}
+
+/** Named in the console footer (real QA logins). AKKS eval addresses have no mailbox — omit them. */
+export function testHesabiAdlandirMi(eposta: unknown): boolean {
+  const e = epostaNorm(eposta)
+  if (!e || e.endsWith(`@${AKKS_EPOSTA_ALANI}`)) return false
+  return testHesapMi(e)
+}
+
 /** The founder allowlist (FOUNDER_EMAILS, comma-separated; default kaan@notya.io). */
 export function kurucuEpostalari(ham: string | undefined = process.env.FOUNDER_EMAILS): string[] {
   const liste = String(ham ?? '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => e.includes('@'))
   return liste.length ? liste : [BILDIRIM_ALICISI]
 }
 
-/** true = this address is never notified and never counted: Kaan's test account and the founders themselves. */
-export function bildirimDisiMi(eposta: unknown, kurucular: readonly string[] = kurucuEpostalari()): boolean {
-  const e = typeof eposta === 'string' ? eposta.trim().toLowerCase() : ''
+/** true = this address is never notified and never counted: test accounts and the founders themselves. */
+export function bildirimDisiMi(eposta: unknown, kurucular: readonly string[] = kurucuEpostalari(), meta?: Record<string, unknown> | null): boolean {
+  const e = epostaNorm(eposta)
   if (!e) return true
-  // AKKS (2026-11-24): the synthetic evaluation doctors (lib/akks/hekim.ts) are never real sign-ups or console doctors.
-  if (e.endsWith(`@${AKKS_EPOSTA_ALANI}`)) return true
-  return e === KAAN_TEST_EPOSTASI || kurucular.includes(e)
+  if (testHesapMi(e, meta)) return true
+  return kurucular.includes(e)
 }
-
-/** AKKS evaluation doctors' e-mail domain (a subdomain with no mailbox; the accounts never sign in). */
-export const AKKS_EPOSTA_ALANI = 'degerlendirme.notya.io'
 
 export type BildirimUlkesi = 'tr' | 'us' | 'gb' | 'ca' | 'au' | 'nz' | 'uz'
 

@@ -4,10 +4,10 @@
  * Doctor-ACCOUNT metadata only (auth user + users row) and COUNTS of notes and visits per account for the last 7/30 days.
  * The activity queries select only `doctor_id, created_at` — no patient id, no content — and the result leaves this file
  * as numbers (hesapSatiriTemizle keeps only the allowed keys). Left out of the list: invited staff, accountant/lawyer
- * accounts; Kaan's test account and the founder addresses are named under testHesaplari and never counted.
+ * accounts; test / QA / founder addresses are named under testHesaplari and never counted as Trial prospects.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { bildirimDisiMi, KAAN_TEST_EPOSTASI, kurucuEpostalari } from './denemeBildirimi'
+import { bildirimDisiMi, kurucuEpostalari, testHesabiAdlandirMi } from './denemeBildirimi'
 import { hesapSatiriTemizle, type KurucuHesap, type KurucuUlkeYaniti } from './tipler'
 import { etkinBrans, kayitliBransVarMi } from '@/lib/onboarding/bransKapisi'
 import { kayitBransAdi, kayitBransiMi } from '@/lib/onboarding/kayitBransi'
@@ -64,8 +64,8 @@ export async function trKurucuVerisi(supabase: SupabaseClient, simdi: number = D
   for (const a of authHesaplari) {
     const meta = (a.user_metadata || {}) as Record<string, unknown>
     const eposta = String(a.email || '').toLowerCase()
-    if (bildirimDisiMi(eposta, kurucular)) {
-      if (eposta === KAAN_TEST_EPOSTASI || kurucular.includes(eposta)) testHesaplari.push(eposta)
+    if (bildirimDisiMi(eposta, kurucular, meta)) {
+      if (testHesabiAdlandirMi(eposta) || kurucular.includes(eposta)) testHesaplari.push(eposta)
       continue
     }
     const s = satirHaritasi.get(a.id) || {}

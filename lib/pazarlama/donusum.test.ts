@@ -63,6 +63,21 @@ describe('hekimEslesmesiniSay', () => {
     assert.equal(r.trial, 2) // a matched as trial (user exists, not paid) + b CRM trial
     assert.equal(r.paid, 1)
   })
+  it('QA / dummy doctor logins never count as campaign trial prospects', () => {
+    const r = hekimEslesmesiniSay(
+      [
+        { email_norm: 'qa.goz@notya.ai', status: 'trial' },
+        { email_norm: 'testdoktor1782414541656@gmail.com', status: 'trial' },
+        { email_norm: 'gercek@klinik.tr', status: 'trial' },
+      ],
+      [
+        { email: 'qa.goz@notya.ai', stripe_subscription_id: null },
+        { email: 'gercek@klinik.tr', stripe_subscription_id: null },
+      ],
+    )
+    assert.equal(r.trial, 1)
+    assert.equal(r.paid, 0)
+  })
 })
 
 describe('demoRezervasyonuIsle', () => {
@@ -119,6 +134,9 @@ describe('kayit / paid', () => {
     await kayitDonusumIsle(sb, 'cikti@ornek.tr')
     assert.equal(db.tablo('pazarlama_contacts').find((k) => k.id === unsubId)?.status, 'unsub')
     assert.equal((await kayitDonusumIsle(sb, 'yok@ornek.tr')).eslesti, false)
+    kisi('qa.goz@notya.ai')
+    assert.equal((await kayitDonusumIsle(sb, 'qa.goz@notya.ai')).eslesti, false)
+    assert.equal(db.tablo('pazarlama_contacts').find((k) => k.email === 'qa.goz@notya.ai')?.status, 'cold')
   })
   it('donusumYaz is idempotent per tur', async () => {
     const cid = kisi('x@ornek.tr')

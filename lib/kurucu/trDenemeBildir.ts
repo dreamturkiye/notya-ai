@@ -4,7 +4,7 @@
  * Sent over SMTP from Kaan's own mailbox (lib/kurucu/smtpGonder.ts, DENEME-BILDIRIM-02).
  *
  * Left out: invited staff (auth metadata `personel`, or a row in `personel`), accountant/lawyer accounts (mali, avukat),
- * Kaan's own test account and the founder addresses. Exactly once: users.deneme_bildirim_at is claimed with
+ * test / QA accounts and the founder addresses. Exactly once: users.deneme_bildirim_at is claimed with
  * `update … where id = <own id> and deneme_bildirim_at is null` — only the call that flips it sends.
  * Reads only the caller's own users row, plus one count. No patient table is touched.
  */
@@ -20,7 +20,7 @@ export type TrBildirimSonucu = 'disarida' | 'zaten' | 'gonderildi' | 'sifre-yok'
 
 export async function trDenemeKaydiBildir(supabase: SupabaseClient, user: Pick<User, 'id' | 'email' | 'user_metadata'>, ayar: { simdi?: Date; env?: Record<string, string | undefined>; tasiyiciKur?: TasiyiciKur } = {}): Promise<TrBildirimSonucu> {
   const meta = (user.user_metadata || {}) as Record<string, unknown>
-  if (meta.personel === true || bildirimDisiMi(user.email)) return 'disarida'
+  if (meta.personel === true || bildirimDisiMi(user.email, undefined, meta)) return 'disarida'
 
   const { data: satir } = await supabase
     .from('users')
