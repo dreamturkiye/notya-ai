@@ -271,7 +271,10 @@ export async function sendCalistir(
       continue
     }
     const ts = new Date(simdiMs).toISOString()
-    await sb.from('pazarlama_send_queue').update({ status: 'sent', sent_at: ts, resend_id: sonuc.id }).eq('id', q.id)
+    // Persist the send-time /ac pixel and /tik wraps so CRM shows what Resend actually got.
+    await sb.from('pazarlama_send_queue').update({
+      status: 'sent', sent_at: ts, resend_id: sonuc.id, body_html: bodyHtml, body_text: bodyText,
+    }).eq('id', q.id)
     await sb.from('pazarlama_touch_history').insert({
       contact_id: k.id,
       sequence_step_id: q.sequence_step_id,

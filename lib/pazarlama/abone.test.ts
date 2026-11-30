@@ -162,4 +162,50 @@ describe('unsub → kuyruk iptal → send reddi', () => {
     assert.equal(db.tablo('pazarlama_send_queue').filter((q) => q.status === 'sent').length, 1)
     assert.equal(db.tablo('pazarlama_send_queue').filter((q) => q.status === 'pending').length, 1)
   })
+
+  it('sendCalistir writes send-time /ac and /tik into the stored queue HTML', async () => {
+    const cid = id()
+    db.ekle('pazarlama_contacts', {
+      id: cid, email: 'hekim@ornek.tr', email_norm: 'hekim@ornek.tr',
+      ad_soyad: 'Test Hekim', unvan: 'Uzm. Dr.', uzmanlik: 'Çocuk sağlığı',
+      yan_dal: null, kurum: null, il: 'Ankara', telefon: null, orcid: null,
+      data_quality_score: 80, segment: 'yuksek', status: 'cold',
+      owner_agent: null, last_touch: null, next_action: new Date().toISOString(),
+      intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+      unsubscribed_at: null, sequence_id: null, sequence_step_index: 1, source: 'test',
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    })
+    db.ekle('pazarlama_send_queue', {
+      id: id(), contact_id: cid, sequence_step_id: null,
+      scheduled_at: new Date(Date.now() - 1000).toISOString(), status: 'pending',
+      subject: 'Veliler hangi pediatristi tavsiye ediyor?',
+      body_html: '<div><p><a href="https://www.notya.io/demo/grup?utm_source=email&amp;utm_medium=pazarlama&amp;utm_campaign=pediatri-gun0&amp;utm_content=a">demo</a></p><p><a href="https://www.notya.io/kayit?utm_source=email&amp;utm_medium=pazarlama&amp;utm_campaign=pediatri-gun0&amp;utm_content=a">kayit</a></p><p>listeden: https://www.notya.io/api/pazarlama/unsub?t=eski</p></div>',
+      body_text: 'demo https://www.notya.io/demo/grup?utm_source=email&utm_medium=pazarlama&utm_campaign=pediatri-gun0&utm_content=a\nkayit https://www.notya.io/kayit?utm_source=email&utm_medium=pazarlama&utm_campaign=pediatri-gun0&utm_content=a\nlisteden: https://www.notya.io/api/pazarlama/unsub?t=eski',
+      video_id: null, a_b_variant: 'A', resend_id: null, skip_reason: null,
+      created_at: new Date().toISOString(), sent_at: null,
+    })
+    db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: true })
+    db.ekle('pazarlama_ayar', { anahtar: 'warmup_started_at', deger: '2020-01-01T00:00:00.000Z' })
+    db.ekle('pazarlama_brand_voice', {
+      slug: 'tr-pediatri', gonderen_adres: 'Notya · İstanbul', kvkk_footer: 'listeden',
+      video_map: {}, forbidden_words: [], preferred_phrases: [], onay_durumu: 'taslak',
+    })
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    let htmlGiden = ''
+    const r = await sendCalistir(sb, {
+      fetchFn: (async (_u: string | URL | Request, init?: RequestInit) => {
+        const g = JSON.parse(String(init?.body || '{}')) as { html?: string }
+        htmlGiden = String(g.html || '')
+        return new Response(JSON.stringify({ id: 're_stamp' }), { status: 200 })
+      }) as typeof fetch,
+    })
+    assert.equal(r.gonderilen, 1)
+    assert.match(htmlGiden, /\/api\/pazarlama\/ac\?t=/)
+    assert.match(htmlGiden, /\/api\/pazarlama\/tik\?t=/)
+    const kayit = db.tablo('pazarlama_send_queue').find((q) => q.status === 'sent')
+    assert.ok(kayit)
+    assert.match(String(kayit.body_html), /\/api\/pazarlama\/ac\?t=/)
+    assert.match(String(kayit.body_html), /\/api\/pazarlama\/tik\?t=/)
+    assert.match(String(kayit.body_text), /\/api\/pazarlama\/tik\?t=/)
+  })
 })
