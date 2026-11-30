@@ -71,6 +71,15 @@ describe('izlemeMetniniDamgala', () => {
     const html2 = izlemeMetniniDamgala(html, { contactId: CID, html: true, anahtar: SIR, kok: 'https://www.notya.io' })
     assert.equal((html2.match(/\/api\/pazarlama\/ac\?t=/g) || []).length, 1)
   })
+
+  it('wraps live queued HTML that already escaped & as &amp; in hrefs', () => {
+    const live = '<div style="font-family:Georgia,serif"><p><a href="https://www.notya.io/demo/grup?utm_source=email&amp;utm_medium=pazarlama&amp;utm_campaign=pediatri-gun0&amp;utm_content=b">https://www.notya.io/demo/grup?utm_source=email&amp;utm_medium=pazarlama&amp;utm_campaign=pediatri-gun0&amp;utm_content=b</a></p>\n<p><a href="https://www.notya.io/kayit?utm_source=email&amp;utm_medium=pazarlama&amp;utm_campaign=pediatri-gun0&amp;utm_content=b">kayit</a></p></div>'
+    const html = izlemeMetniniDamgala(live, { contactId: CID, html: true, anahtar: SIR, kok: 'https://www.notya.io' })
+    assert.match(html, /\/api\/pazarlama\/tik\?t=/)
+    assert.match(html, /\/api\/pazarlama\/ac\?t=/)
+    assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/demo\/grup/)
+    assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/kayit\?/)
+  })
 })
 
 describe('trackingIsle sent dedupe + first-party open/click', () => {
