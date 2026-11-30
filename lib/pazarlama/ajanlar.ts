@@ -8,7 +8,7 @@ import { gazKarari, saatPencerisi } from './gaz'
 import { pazarlamaEpostasiGonder } from './gonder'
 import { adimSec, icerikBelkiYenidenYaz, icerikUret } from './icerik'
 import { izlemeOlayiCoz } from './izleme'
-import { aboneBaglantisi, videoBaglantisi } from './jeton'
+import { aboneBaglantisi, unsubMetniniDamgala, videoBaglantisi } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
 import { MAMUR_DEMO_VARSAYILAN, SAATLIK_TAVAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
@@ -237,12 +237,14 @@ export async function sendCalistir(
       continue
     }
     const unsub = aboneBaglantisi(k.id)
+    const bodyHtml = unsubMetniniDamgala(q.body_html, unsub || '')
+    const bodyText = unsubMetniniDamgala(q.body_text, unsub || '')
     const uyum = uyumDenetle({
       status: k.status,
       unsubscribed_at: k.unsubscribed_at,
       subject: q.subject,
-      bodyText: q.body_text,
-      bodyHtml: q.body_html,
+      bodyText,
+      bodyHtml,
       unsubUrl: unsub,
       physicalAddress: ses.adres,
     })
@@ -260,8 +262,8 @@ export async function sendCalistir(
     const sonuc = await pazarlamaEpostasiGonder({
       to: k.email,
       subject: q.subject,
-      html: q.body_html,
-      text: q.body_text,
+      html: bodyHtml,
+      text: bodyText,
       unsubUrl: unsub,
       idempotencyKey: `pazarlama/${q.id}`,
     }, { apiAnahtari: anahtar, gonderen: process.env.PAZARLAMA_RESEND_FROM, fetchFn: opts.fetchFn })
