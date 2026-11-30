@@ -15,6 +15,11 @@ export async function GET(req: NextRequest) {
   const { supabase, doktorId, rol, personelId } = oturum
 
   const doktorAdi = (await hekimAdi(supabase, doktorId)) || null
+  // SEKRETER-DENETIM-2026-11: a staff member who works for several doctors picks one in the chrome. Only doctors that
+  // employ this account appear (pratikOturum built the list from her own active personel rows).
+  const hekimListesi = oturum.hekimler && oturum.hekimler.length > 1
+    ? await Promise.all(oturum.hekimler.map(async (h) => ({ doktorId: h.doktorId, rol: h.rol, doktorAdi: (await hekimAdi(supabase, h.doktorId)) || 'Doktor' })))
+    : []
 
   if (rol === 'doktor' || !personelId) {
     return NextResponse.json({ rol, doktorAdi, personelAdi: null, personelKisaAdi: null, personelAd: null, personelSoyad: null })
@@ -54,5 +59,7 @@ export async function GET(req: NextRequest) {
     personelKisaAdi: kisa,
     personelAd: ad,
     personelSoyad: soyad,
+    doktorId,
+    hekimler: hekimListesi,
   })
 }

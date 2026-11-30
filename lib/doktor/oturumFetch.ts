@@ -15,6 +15,7 @@
  */
 import { jetonCoz, type JetonCozumu } from './clientAuth'
 import { girisYolu } from './oturumYolu'
+import { HEKIM_SECIM_BASLIGI, seciliHekim } from './hekimSecimi'
 
 /** Fired on window when the session has expired (whether or not the redirect is deferred). */
 export const OTURUM_DOLDU_OLAYI = 'notya:oturum-doldu'
@@ -33,6 +34,9 @@ function tekrarGonderilebilir(init?: RequestInit): boolean {
 function basliklaIstek(init: RequestInit | undefined, jeton: string): RequestInit {
   const h = new Headers(init?.headers)
   h.set('Authorization', 'Bearer ' + jeton)
+  // SEKRETER-DENETIM-2026-11: a multi-doctor staff member's chosen doctor (the server checks it against her own rows).
+  const hekim = seciliHekim()
+  if (hekim && !h.has(HEKIM_SECIM_BASLIGI)) h.set(HEKIM_SECIM_BASLIGI, hekim)
   return { ...init, headers: h }
 }
 

@@ -1,7 +1,7 @@
 /**
  * NOTYA-ASI-STOK-BARKOD-01 — klinik stok listesi + yeni stok ekleme.
  * GET  → düşük stok / SKT uyarılarıyla birlikte lot listesi (modül kapalıysa 403: UI bu hâli hiç göstermemeli).
- * POST → { asiAdi, barkod, lotNo?, miktar, sonKullanmaTarihi?, birimFiyatKurus?, varsayilanUygulamaBolgesi? }
+ * POST → (doktor + sekreter) { asiAdi, barkod, lotNo?, miktar, sonKullanmaTarihi?, birimFiyatKurus?, varsayilanUygulamaBolgesi? }
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { pratikOturum, sadeceDoktor } from '@/lib/doktor/pratikOturum'
@@ -34,8 +34,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const yasak = sadeceDoktor(oturum)
-  if (yasak) return yasak
+  // SEKRETER-DENETIM-2026-11: receiving a vaccine delivery into stock (name, barcode, lot, quantity, expiry) is front-desk
+  // work — the secretary may do it. Applying a dose to a patient (./uygula) and the module switch (./modul) stay
+  // doctor-only; asistan / hasta_danismani are closed by KAPALI('/api/doktor/asi-stok') in lib/doktor/personelYetki.ts.
+  if (oturum.rol !== 'doktor' && oturum.rol !== 'sekreter') return sadeceDoktor(oturum)!
   const { supabase, doktorId } = oturum
   if (!(await asiStokModuluAktifMiDoktor(supabase, doktorId))) return NextResponse.json({ error: MODUL_KAPALI }, { status: 403 })
 

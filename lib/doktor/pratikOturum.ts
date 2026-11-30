@@ -25,7 +25,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { type SupabaseClient, type User } from '@supabase/supabase-js'
 import { servisSupabase, OTURUM_YOK } from './serverAuth'
-import { izinVarMi, personelRoluMu, yolIzniVarMi, type PratikRol, type Yetki } from './personelYetki'
+import { HEKIM_SECIM_BASLIGI } from './hekimSecimi'
+import { izinVarMi, personelRoluMu, yolIzniVarMi, type PersonelRol, type PratikRol, type Yetki } from './personelYetki'
 
 /**
  * MOBIL-PERSONEL-01: 'doktor' | 'sekreter' | 'asistan' | 'hasta_danismani'. The permission map lives in
@@ -41,6 +42,33 @@ export type PratikOturum = {
   rol: PratikRol
   /** Present for every staff role (sekreter / asistan / hasta_danismani); absent for the doctor. */
   personelId?: string
+  /** SEKRETER-DENETIM-2026-11: every doctor this staff account actively works for (one entry for most staff). */
+  hekimler?: { doktorId: string; personelId: string; rol: PersonelRol }[]
+}
+
+/** Request header the browser sends to pick which employing doctor a multi-doctor staff member acts for. */
+export { HEKIM_SECIM_BASLIGI }
+const PERSONEL_SATIR_SINIRI = 50
+export const PERSONEL_KAPALI_MESAJI = 'Personel erişiminiz kapatılmış. Doktorunuzla görüşün.'
+
+type PersonelSatiri = { id: string; doktor_id: string; aktif: boolean | null; rol: string | null; davet_kabul_edildi_at: string | null }
+
+/**
+ * Which active personel row a request acts through. One active row: that row. Several: the one whose doctor the header
+ * names — and ONLY a doctor that actually employs this user; an unknown or foreign id never selects anything, it falls
+ * back to the default. Default = the earliest accepted invite (stable across requests). Pure; exported for the tests.
+ */
+export function personelSecimi<T extends { doktor_id: string; aktif: boolean | null; davet_kabul_edildi_at: string | null }>(
+  satirlar: readonly T[],
+  secilenHekim: string | null | undefined,
+): T | null {
+  const aktifler = satirlar.filter((s) => s.aktif === true)
+  if (aktifler.length === 0) return null
+  if (aktifler.length === 1) return aktifler[0]
+  const secim = String(secilenHekim || '').trim()
+  const eslesen = secim ? aktifler.find((s) => String(s.doktor_id) === secim) : undefined
+  if (eslesen) return eslesen
+  return [...aktifler].sort((a, b) => String(a.davet_kabul_edildi_at || '').localeCompare(String(b.davet_kabul_edildi_at || '')) || String(a.doktor_id).localeCompare(String(b.doktor_id)))[0]
 }
 
 export async function pratikOturum(
@@ -56,12 +84,16 @@ export async function pratikOturum(
   if (error || !data.user) return hata()
   const user = data.user
 
-  const { data: personelRow } = await supabase
+  // SEKRETER-DENETIM-2026-11: one staff account may work for several doctors (a shared secretary, a Notya Klinik front
+  // desk). Each doctor invites her separately, so she has one personel row per doctor. A `.maybeSingle()` here used to
+  // fail on the second row and drop her into "the doctor of her own empty practice". Read every row of this user instead.
+  const { data: personelSatirlari } = await supabase
     .from('personel')
-    .select('id, doktor_id, aktif, rol')
+    .select('id, doktor_id, aktif, rol, davet_kabul_edildi_at')
     .eq('user_id', user.id)
-    .eq('aktif', true)
-    .maybeSingle()
+    .limit(PERSONEL_SATIR_SINIRI)
+  const satirlar = (personelSatirlari || []) as PersonelSatiri[]
+  const personelRow = personelSecimi(satirlar, req.headers.get(HEKIM_SECIM_BASLIGI))
 
   if (personelRow) {
     // A row written before migration 172 has rol 'sekreter' (the only value the old CHECK allowed).
@@ -76,7 +108,17 @@ export async function pratikOturum(
     if (!karar.izin) {
       return { hata: NextResponse.json({ error: ROL_ENGEL_MESAJI }, { status: 403 }) }
     }
-    return { user, supabase, doktorId: personelRow.doktor_id, rol: hamRol, personelId: personelRow.id }
+    const hekimler = satirlar
+      .filter((s) => s.aktif === true)
+      .map((s) => ({ doktorId: String(s.doktor_id), personelId: String(s.id), rol: (personelRoluMu(s.rol ?? 'sekreter') ? (s.rol ?? 'sekreter') : 'sekreter') as PersonelRol }))
+    return { user, supabase, doktorId: personelRow.doktor_id, rol: hamRol, personelId: personelRow.id, hekimler }
+  }
+
+  // MOBIL-PERSONEL-08: a staff account whose access was switched off (or removed) must not fall through as "the doctor of
+  // her own empty practice". Staff accounts are marked at invite acceptance (user_metadata.personel); a doctor account is
+  // never linked to a personel row (app/api/personel/kabul refuses doctor e-mails).
+  if (satirlar.length > 0 || (user.user_metadata as Record<string, unknown> | undefined)?.personel === true) {
+    return { hata: NextResponse.json({ error: PERSONEL_KAPALI_MESAJI }, { status: 403 }) }
   }
 
   return { user, supabase, doktorId: user.id, rol: 'doktor' }

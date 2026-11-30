@@ -16,7 +16,7 @@ import { decryptPII } from '@/lib/security/encryption'
 import { hastaAdiCoz, tabloYokMu } from '@/lib/iletisim/sunucu'
 import { bildirimAdresi, erisimAl, googleTakvimHazirMi, iptalEt, takvimApi } from './istemci'
 import { cakismaKarari, etkinlikBasligi, etkinlikKimligi, gelenEtkinlik, googleGovdesi, saklanirMi, type GoogleEtkinligi } from './donustur'
-import { bekleyenIsleriIptal, cakismaHatasiMi, isEkle, olayYaz, RANDEVU_ALANLARI, type V2Randevu } from '../sunucu'
+import { bekleyenIsleriIptal, cakismaHatasiMi, isEkle, olayYaz, RANDEVU_ALANLARI, type V2Randevu, type Yapan } from '../sunucu'
 import { onayIsleri } from '../isPlani'
 
 type Sb = SupabaseClient
@@ -311,7 +311,7 @@ export async function bekleyenOneriler(sb: Sb, doktorId: string): Promise<OneriO
  *   uygula  → Notya takes the Google change (move = new time, overlap-checked; delete = cancel), patient jobs re-planned.
  *   yoksay  → Notya wins: the event is pushed back as Notya has it.
  */
-export async function oneriYanitla(sb: Sb, doktorId: string, oneriId: string, islem: 'uygula' | 'yoksay', yapanId: string): Promise<{ ok: true } | { ok: false; durum: number; hata: string }> {
+export async function oneriYanitla(sb: Sb, doktorId: string, oneriId: string, islem: 'uygula' | 'yoksay', yapanId: string, yapan: Yapan = 'doktor'): Promise<{ ok: true } | { ok: false; durum: number; hata: string }> {
   const { data: o } = await sb.from('randevu_takvim_onerileri').select('id, randevu_id, tur, yeni_baslangic, yeni_bitis, durum')
     .eq('id', oneriId).eq('doktor_id', doktorId).maybeSingle()
   if (!o || o.durum !== 'bekliyor') return { ok: false, durum: 404, hata: 'Öneri bulunamadı.' }
@@ -340,7 +340,7 @@ export async function oneriYanitla(sb: Sb, doktorId: string, oneriId: string, is
         .eq('randevu_id', satir.id).eq('doktor_id', doktorId).then(() => undefined, () => undefined)
     }
     await kapat('uygulandi')
-    await olayYaz(sb, { randevuId: satir.id, doktorId, olay: `google_${o.tur}_uygulandi`, yapan: 'doktor', yapanId })
+    await olayYaz(sb, { randevuId: satir.id, doktorId, olay: `google_${o.tur}_uygulandi`, yapan, yapanId })
     if (o.tur === 'silindi') await googleaGonder(sb, doktorId, satir.id)
     return { ok: true }
   }
@@ -350,7 +350,7 @@ export async function oneriYanitla(sb: Sb, doktorId: string, oneriId: string, is
   if (r) {
     // Forced: the stored mirror equals Notya's times while Google differs.
     await googleaGonder(sb, doktorId, String(o.randevu_id), true)
-    await olayYaz(sb, { randevuId: String(o.randevu_id), doktorId, olay: `google_${o.tur}_yoksayildi`, yapan: 'doktor', yapanId })
+    await olayYaz(sb, { randevuId: String(o.randevu_id), doktorId, olay: `google_${o.tur}_yoksayildi`, yapan, yapanId })
   }
   return { ok: true }
 }

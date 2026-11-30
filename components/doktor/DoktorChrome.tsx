@@ -27,6 +27,7 @@ import OturumBekcisi from '@/components/doktor/OturumBekcisi';
 import { getDoctorAccessToken, ensureDoctorAccessToken, doktorOturumuSil } from '@/lib/doktor/clientAuth';
 import { hekimProfilOturumOku, hekimProfilOturumSil, hekimProfilOturumYaz, hekimProfilTazeleBasligi, hekimProfilTazeleBitti } from '@/lib/doktor/hekimProfilIstemci';
 import { hekimUnvanli } from '@/lib/doktor/hekimAdi';
+import HekimDegistir, { type HekimSecenegi } from './HekimDegistir';
 import BransDegistir from './BransDegistir';
 import BransSecimKapisi from './BransSecimKapisi';
 import GelenBelgeBirak from './gelenBelgeler/GelenBelgeBirak';
@@ -95,6 +96,11 @@ const navItems: (NavItem & { grup: 'asistan' | 'calisma' | 'diger' })[] = [
   { label: 'El Notları', route: '/dashboard/doktor/el-notlari', yetki: 'elnotu.hazirla', grup: 'calisma' },
   // KONSULTASYONLAR-02: sekreter ofis saatleri / telefon notlarını defterden görür ve günceller.
   { label: 'Konsültan defteri', route: '/doktor-tools/konsultasyonlar', sadeceSekreter: true, grup: 'calisma' },
+  // SEKRETER-DENETIM-2026-11: front-desk tools the secretary already had on the server but no way to open (Araçlar and
+  // Ayarlar are doctor-only menus). Each page is served by pratikOturum routes she is allowed to use.
+  { label: 'Hasta iletişimi', route: '/doktor-tools/hasta-iletisimi', sadeceSekreter: true, grup: 'calisma' },
+  { label: 'Geri çağırma', route: '/doktor-tools/geri-cagirma', sadeceSekreter: true, grup: 'calisma' },
+  { label: 'Faturalama', route: '/dashboard/doktor/entegrasyonlar/faturalama', sadeceSekreter: true, grup: 'calisma' },
   { label: 'Raporlar', route: '/dashboard/doktor/raporlar', sadeceDoktor: true, grup: 'diger' },
   { label: 'e-Nabız', route: '/doktor-tools/enabiz', grup: 'diger' },
   { label: 'Araçlar', route: '/doktor-tools', sadeceDoktor: true, grup: 'diger' },
@@ -112,6 +118,10 @@ const NAV_IKON_ANAHTARI: Record<string, string> = {
   '/dashboard/doktor/mesajlar': 'mesajlar',
   '/dashboard/doktor/gelen-belgeler': 'gelenBelgeler',
   '/dashboard/doktor/el-notlari': 'belge',
+  '/doktor-tools/konsultasyonlar': 'belge',
+  '/doktor-tools/hasta-iletisimi': 'mesajlar',
+  '/doktor-tools/geri-cagirma': 'randevular',
+  '/dashboard/doktor/entegrasyonlar/faturalama': 'raporlar',
   '/dashboard/doktor/raporlar': 'raporlar',
   '/doktor-tools/enabiz': 'belge',
   '/doktor-tools': 'araclar',
@@ -177,6 +187,9 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
   // KAYIT-BRANS-01 (Kaan, 2026-11-07): the server says this doctor account has no branch → the app is replaced by the
   // blocking "Branşınızı seçin" step until one is saved. Staff sessions never ask /api/users/me, so never see it.
   const [bransGerekli, setBransGerekli] = useState(false);
+  // SEKRETER-DENETIM-2026-11: a staff member who works for several doctors switches between them here.
+  const [hekimler, setHekimler] = useState<HekimSecenegi[]>([]);
+  const [seciliHekimId, setSeciliHekimId] = useState('');
 
   useEffect(() => {
     const metas = document.querySelectorAll('meta[name="theme-color"]')
@@ -228,6 +241,8 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
             if (personelAdi) setAd(personelAdi);
             setDoktorAdi(String(d.doktorAdi || '').trim());
             setBrans('');
+            if (Array.isArray(d.hekimler)) setHekimler(d.hekimler);
+            setSeciliHekimId(String(d.doktorId || ''));
           }
         }
       } catch { /* stays doktor */ }
@@ -403,14 +418,14 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
         onHesap: () => handleNav('/dashboard/doktor/hesap'),
         onCikis: handleCikis,
       }}
-      yanAlt={<BransDegistir />}
+      yanAlt={<><HekimDegistir hekimler={hekimler} seciliId={seciliHekimId} /><BransDegistir /></>}
       sekme={sekmeItems.map(sekmeOge)}
       menu={{ asistan: menuItems.filter((i) => i.grup === 'asistan').map(asistanOge), ogeler: menuItems.filter((i) => i.grup !== 'asistan').map(oge) }}
       menuAktif={menuAktif}
       menuRozet={gelenSayi}
       menuAcik={menuOpen}
       onMenu={setMenuOpen}
-      menuAlt={<BransDegistir mobil />}
+      menuAlt={<><HekimDegistir hekimler={hekimler} seciliId={seciliHekimId} mobil /><BransDegistir mobil /></>}
       geri={geri ? { id: geri.yol, etiket: geri.etiket, aria: `${geri.etiket} sayfasına dön` } : null}
       anaSayfaId="/dashboard/doktor"
       menuMetni="Menü"

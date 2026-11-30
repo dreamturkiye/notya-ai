@@ -130,9 +130,14 @@ export const ROTA_YETKILERI: readonly Kural[] = [
   K('/api/doktor/takip', 'randevu.gor', 'randevu.yonet'),
   K('/api/doktor/konsultasyon/defter', 'onburo', 'onburo'),
   K('/api/doktor/randevu-portal/ayar', 'portal.baglanti', 'ayar'),
+  // SEKRETER-DENETIM-2026-11: Google Takvim change proposals belong to the shared calendar (answering one = moving or
+  // cancelling the appointment). Connecting the doctor's Google account stays doctor-only (doktorOturum, not listed).
+  K('/api/doktor/google-takvim/oneriler', 'randevu.gor', 'randevu.yonet'),
 
   // ── patient roster + file
   K('/api/doktor/hastalar', 'hasta.liste', 'hasta.kayit'),
+  // SEKRETER-DENETIM-2026-11: TC → ad/soyad lookup at registration uses the doctor's own NVI/KPS connection.
+  K('/api/doktor/mernis-lookup', 'hasta.kayit', 'hasta.kayit'),
   K('/api/doktor/hastalar/[id]/sessions', 'hasta.dosya.oku', 'hasta.dosya.yaz'),
   K('/api/doktor/hastalar/[id]/buyume-egrileri', 'hasta.dosya.oku', null),
   K('/api/doktor/hastalar/[id]/klinik-ozet', 'hasta.dosya.oku', 'hasta.dosya.yaz'),
@@ -194,6 +199,9 @@ export const ROTA_YETKILERI: readonly Kural[] = [
 
   // ── intake + portal
   K('/api/doktor/intake-formlari', 'intake.oku', 'intake.yonet'),
+  // SEKRETER-DENETIM-2026-11: minting a portal link + PIN (the intake message already did it for staff). Longer than the
+  // KAPALI('/api/doktor/araclar') prefix below, so this rule wins for this one tool.
+  K('/api/doktor/araclar/hasta-portali', 'portal.baglanti', 'portal.baglanti'),
 
   // ── communication
   K('/api/doktor/iletisim/toplu', 'iletisim.toplu', 'iletisim.toplu'),
@@ -231,6 +239,11 @@ export const ROTA_YETKILERI: readonly Kural[] = [
   KAPALI('/api/doktor/onbellek-isin'),
   KAPALI('/api/doktor/rutin'),
   KAPALI('/api/doktor/ses-profili'),
+  // Classified in SEKRETER-DENETIM-2026-11 (both were unlisted, which failed personelYetki.test): the doctor's own web push
+  // (HEKIM-PUSH, sadeceDoktor in-route) and the dictation vocabulary (DIKTE-TIBBI-01: writes sadeceDoktor, the secretary may
+  // read the list). Closed to asistan / hasta_danismani; the secretary's in-route behaviour is unchanged.
+  KAPALI('/api/doktor/bildirimler'),
+  KAPALI('/api/doktor/dikte-sozlugu'),
   KAPALI('/api/asistan'),
   KAPALI('/api/sessions'),
 ]
@@ -289,7 +302,8 @@ export const ROL_KISA_ETIKETI_TR: Record<PersonelRol, string> = {
   hasta_danismani: 'Hasta danışmanı',
 }
 export const ROL_ACIKLAMASI_TR: Record<PersonelRol, string> = {
-  sekreter: 'Randevu, hasta kaydı, mesaj, gelen belgeler ve faturalama. Mevcut sekreter yetkileri aynen korunur.',
+  // SEKRETER-DENETIM-2026-11: say what she can and cannot do (the old text ended with an internal "rights unchanged" note).
+  sekreter: 'Randevu ve takvim, hasta kaydı, mesajlar ve hasta iletişimi, bilgi formları ve hasta portalı bağlantıları, gelen belgeler, aşı stoğu, faturalama ve tahsilat, e-Nabız masası ve MBYS kimlik hazırlığı. Muayene notu ekranını açamaz, not silemez, not onaylayamaz, reçete yazamaz. e-Nabız masasında notun e-Nabız’a girilecek alanlarını (şikâyet, tanı, plan, ilaçlar) görür.',
   asistan: 'Hasta dosyası ve notları yalnızca görüntüler; ölçüm/vital ve ek ekler; randevuları görür. Not onaylayamaz, fatura ve ayarlara erişemez.',
   hasta_danismani: 'Randevu, hasta iletişimi, bilgi formları ve hasta portalı bağlantıları. Klinik not içeriğini, faturayı ve ayarları göremez.',
 }

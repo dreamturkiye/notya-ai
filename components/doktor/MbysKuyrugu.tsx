@@ -83,7 +83,8 @@ export default function MbysKuyrugu() {
       const j = await yetkili(`${API}?gun=${encodeURIComponent(g)}`)
       setSatirlar(Array.isArray(j.satirlar) ? j.satirlar : [])
       setAyar(j.ayar || null)
-      setRol(j.rol === 'sekreter' ? 'sekreter' : 'doktor')
+      // Any staff role counts as staff here (the server already leaves the muayene part out for every non-doctor).
+      setRol(j.rol && j.rol !== 'doktor' ? 'sekreter' : 'doktor')
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kuyruk yüklenemedi.')
     } finally {
@@ -173,7 +174,10 @@ export default function MbysKuyrugu() {
 
   const duzelt = (s: Satir, e: MbysEksik) => {
     if (e.duzelt === 'kimlik') return <button type="button" style={linkBtn} onClick={() => void kimlikAc(s)}>Düzelt</button>
-    if (e.duzelt === 'not') return <a href={`/dashboard/doktor/notlar/${s.notId}`} style={linkBtn}>Notu aç</a>
+    // SEKRETER-DENETIM-2026-11: the note screen is closed to staff (MOBIL-PERSONEL-04) — tell her who fixes it instead of a dead link.
+    if (e.duzelt === 'not') return rol === 'doktor'
+      ? <a href={`/dashboard/doktor/notlar/${s.notId}`} style={linkBtn}>Notu aç</a>
+      : <span style={{ fontSize: 12, color: CHROME_RENK.muted }}>Hekim notta düzeltir</span>
     if (e.duzelt === 'ayar' && rol === 'doktor') {
       return <button type="button" style={linkBtn} onClick={() => { setAyarTaslak(ayar || { muayeneTuru: '', vakaTuru: '' }); setAyarAcik(true) }}>Ayarlar</button>
     }

@@ -172,6 +172,8 @@ export default function FaturalamaTahsilatPaneli() {
   // off here via ?tab=faturalar&invoiceId=<id> — read once on mount (no next/navigation hook, so
   // this stays a plain client component with no Suspense-boundary requirement).
   const [highlightInvoiceId, setHighlightInvoiceId] = useState<string | null>(null)
+  // SEKRETER-DENETIM-2026-11: a staff session (secretary) sees the day-to-day billing tabs only.
+  const [personel, setPersonel] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -253,12 +255,22 @@ export default function FaturalamaTahsilatPaneli() {
     setLoading(true)
     setError('')
     try {
+      // A staff session must not load (or, worse, save) the doctor-only setup routes: those resolve the CALLER's own id.
+      const ben = await doktorFetch('/api/personel/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      const personelOturumu = Boolean(ben?.rol && ben.rol !== 'doktor')
+      setPersonel(personelOturumu)
       const mod = await api('/module')
       setEnabled(!!mod.data?.enabled)
       setDoctorType(mod.data?.doctorType === 'sirket' ? 'sirket' : 'serbest_meslek')
       setEbelgeMode(mod.data?.ebelgeMode === 'integrator' ? 'integrator' : 'gib_portal')
-      const svc = await api('/catalog?includeInactive=1')
+      const svc = await api(personelOturumu ? '/catalog' : '/catalog?includeInactive=1')
       setServices(svc.data || [])
+      if (personelOturumu) {
+        setTab((t) => (t === 'kurulum' || t === 'katalog' ? 'faturalar' : t))
+        const inv = await api('/invoices')
+        setInvoices(inv.data || [])
+        return
+      }
       const bk = await api('/bank-merchants')
       setBanks(bk.data || { configured: [], catalog: [] })
       const fc = await api('/facilitator-merchants')
@@ -606,13 +618,56 @@ export default function FaturalamaTahsilatPaneli() {
     }
   }
 
-  const TABS: { key: Tab; label: string }[] = [
+  // Payment source + buyer identity for "Ödeme bağlantısı". Shown in Kurulum for the doctor and, for a secretary (who has
+  // no Kurulum tab), in Faturalar right above the invoices — she is the one who usually takes the payment.
+  const odemeKaynagiKarti = (
+    <SectionCard
+      title="Ödeme kaynağı seçimi"
+      subtitle="'Ödeme bağlantısı' hangi sağlayıcıyı kullansın? iyzico önerilir; kendi banka sanal POS hesabınız varsa doğrudan banka da seçebilirsiniz."
+    >
+      <Field label="Sağlayıcı">
+        <select style={inputStyle} value={provider} onChange={(e) => setProvider(e.target.value as any)}>
+          <option value="facilitator">iyzico (önerilen)</option>
+          <option value="bank">Doğrudan banka sanal POS</option>
+        </select>
+      </Field>
+      {provider === 'facilitator' && (
+        <>
+          <div style={{ fontSize: 12.5, color: MUTED, marginBottom: 8 }}>
+            Alıcı bilgileri (iyzico'nun ödeme formu için zorunlu — bkz. ACCOUNTING-11):
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <Field label="Ad">
+              <input style={inputStyle} value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
+            </Field>
+            <Field label="Soyad">
+              <input style={inputStyle} value={buyer.surname} onChange={(e) => setBuyer({ ...buyer, surname: e.target.value })} />
+            </Field>
+          </div>
+          <Field label="TCKN">
+            <input style={inputStyle} value={buyer.identityNumber} onChange={(e) => setBuyer({ ...buyer, identityNumber: e.target.value })} />
+          </Field>
+          <Field label="Adres">
+            <input style={inputStyle} value={buyer.registrationAddress} onChange={(e) => setBuyer({ ...buyer, registrationAddress: e.target.value })} />
+          </Field>
+          <Field label="Şehir">
+            <input style={inputStyle} value={buyer.city} onChange={(e) => setBuyer({ ...buyer, city: e.target.value })} />
+          </Field>
+        </>
+      )}
+    </SectionCard>
+  )
+
+  // SEKRETER-DENETIM-2026-11: the secretary's day-to-day billing (drafts, issue, payment link, collections) per
+  // lib/accounting/rbac.ts. Setup (module switch, tax profile, e-belge, bank / iyzico credentials) and the catalog editor
+  // stay the doctor's; the server refuses them anyway, this only stops showing her screens she cannot use.
+  const TABS: { key: Tab; label: string }[] = ([
     { key: 'kurulum', label: 'Kurulum' },
     { key: 'katalog', label: 'Katalog' },
     { key: 'faturalar', label: 'Faturalar' },
     { key: 'tahsilat', label: 'Tahsilat / Alacak' },
     { key: 'raporlar', label: 'Raporlar' },
-  ]
+  ] as { key: Tab; label: string }[]).filter((t) => !personel || (t.key !== 'kurulum' && t.key !== 'katalog'))
 
   return (
     <div style={{ fontFamily: CHROME_FONT.sans, color: INK }}>
@@ -624,10 +679,12 @@ export default function FaturalamaTahsilatPaneli() {
           </span>
           <div style={{ fontSize: 13, color: MUTED }}>Notya Accounting — isteğe bağlı modül. Banka sanal POS ve e-belge hesapları size aittir.</div>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
-          <input type="checkbox" checked={enabled} onChange={(e) => void toggleModule(e.target.checked)} />
-          {enabled ? 'Açık' : 'Kapalı'}
-        </label>
+        {!personel && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+            <input type="checkbox" checked={enabled} onChange={(e) => void toggleModule(e.target.checked)} />
+            {enabled ? 'Açık' : 'Kapalı'}
+          </label>
+        )}
       </div>
 
       {error && <div style={{ color: WARN, fontSize: 13, marginBottom: 12 }}>{error}</div>}
@@ -659,8 +716,9 @@ export default function FaturalamaTahsilatPaneli() {
 
       {!enabled && (
         <div style={{ fontSize: 13, color: MUTED, marginBottom: 16 }}>
-          Modül kapalı: faturalama menüsü, ödeme bağlantıları ve e-belge işleri hastaya/sekretere görünmez. Kurulumu
-          tamamlayıp açabilirsiniz.
+          {personel
+            ? 'Faturalama modülü kapalı. Hekiminiz Ayarlar › Entegrasyonlar › Faturalama’dan açabilir.'
+            : 'Modül kapalı: faturalama menüsü, ödeme bağlantıları ve e-belge işleri hastaya/sekretere görünmez. Kurulumu tamamlayıp açabilirsiniz.'}
         </div>
       )}
 
@@ -881,41 +939,7 @@ export default function FaturalamaTahsilatPaneli() {
                 </div>
               </SectionCard>
 
-              <SectionCard
-                title="Ödeme kaynağı seçimi"
-                subtitle="'Ödeme bağlantısı' hangi sağlayıcıyı kullansın? iyzico önerilir; kendi banka sanal POS hesabınız varsa doğrudan banka da seçebilirsiniz."
-              >
-                <Field label="Sağlayıcı">
-                  <select style={inputStyle} value={provider} onChange={(e) => setProvider(e.target.value as any)}>
-                    <option value="facilitator">iyzico (önerilen)</option>
-                    <option value="bank">Doğrudan banka sanal POS</option>
-                  </select>
-                </Field>
-                {provider === 'facilitator' && (
-                  <>
-                    <div style={{ fontSize: 12.5, color: MUTED, marginBottom: 8 }}>
-                      Alıcı bilgileri (iyzico'nun ödeme formu için zorunlu — bkz. ACCOUNTING-11):
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <Field label="Ad">
-                        <input style={inputStyle} value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />
-                      </Field>
-                      <Field label="Soyad">
-                        <input style={inputStyle} value={buyer.surname} onChange={(e) => setBuyer({ ...buyer, surname: e.target.value })} />
-                      </Field>
-                    </div>
-                    <Field label="TCKN">
-                      <input style={inputStyle} value={buyer.identityNumber} onChange={(e) => setBuyer({ ...buyer, identityNumber: e.target.value })} />
-                    </Field>
-                    <Field label="Adres">
-                      <input style={inputStyle} value={buyer.registrationAddress} onChange={(e) => setBuyer({ ...buyer, registrationAddress: e.target.value })} />
-                    </Field>
-                    <Field label="Şehir">
-                      <input style={inputStyle} value={buyer.city} onChange={(e) => setBuyer({ ...buyer, city: e.target.value })} />
-                    </Field>
-                  </>
-                )}
-              </SectionCard>
+              {odemeKaynagiKarti}
 
               <SectionCard
                 title="Banka sanal POS (doğrudan, aşamalı)"
@@ -1023,6 +1047,7 @@ export default function FaturalamaTahsilatPaneli() {
 
           {tab === 'faturalar' && (
             <>
+              {personel && odemeKaynagiKarti}
               <SectionCard title="Yeni taslak fatura" subtitle="Katalogdan bir kalem seçip taslak oluşturun; ardından kesin (issue) veya ödeme bağlantısı açın.">
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
                   <Field label="Katalog kalemi">

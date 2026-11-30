@@ -105,3 +105,12 @@ Append under "Queue" with: id, date, what it is (one line), main commits, migrat
   country alternates on main, for pages that are true translations (today none are); fix the Uzbek URL mismatch
   (`uz.notya.io/uzbek` on main vs `notya.io/uzbek` in the country kit) first; (7) sitemap/robots per country domain;
   Search Console property per country domain (owner: Kaan). Status: OPEN.
+
+- **SEKRETER-DENETIM-2026-11** — 2026-11-30 — secretary audit fixes (core, all 30 branşlar + 10 Özel Branşlar; staff are per doctor, not per branş). Report: `docs/denetim/SEKRETER-DENETIM-2026-11.md`. Commit: `git log --grep SEKRETER-DENETIM-2026-11` on main. No migration. What carries over, country-adapted:
+  (1) **SECURITY — carry first, ahead of the rest of the queue:** `app/api/personel/kabul/route.ts` + `lib/doktor/personelKabul.ts` — invite acceptance no longer sets a new password on an existing login (it asks for the current one). `origin/release/au` and `origin/release/uz` still have the old password reset (checked 2026-11-30). Same code shape in every country; message text from the country word object.
+  (2) `lib/doktor/pratikOturum.ts` multi-doctor staff (`personelSecimi`, `x-notya-hekim` header from `lib/doktor/hekimSecimi.ts`, `doktorFetch` sends it) + clean 403 for a switched-off staff account (MOBIL-PERSONEL-08) + `/api/personel/me` `hekimler` + `components/doktor/HekimDegistir.tsx` in the chrome. Countries already merged their own `hesapBuUlkedeMi()` into pratikOturum (SES-OMURGA-ULKE-ACIK-03) — keep it, add the selection around it. Label words per country (en "Doctor:"; uz Latin/Cyrillic + ru).
+  (3) Google Takvim proposals shared with staff (`app/api/doktor/google-takvim/oneriler`, `oneriYanitla(…, yapan)`), only where the country build has Google Takvim sync.
+  (4) Portal link + PIN for staff (`app/api/doktor/araclar/hasta-portali` → pratikOturum).
+  (5) Billing panel staff mode (`components/accounting/FaturalamaTahsilatPaneli.tsx`) and the secretary side menu / Ana Sayfa shortcuts (Hasta iletişimi, Geri çağırma, Faturalama, portal link, hatırlatma, aşı stoğu) — only for the modules that exist in that country build; MBYS shortcut is Türkiye-only.
+  (6) Personel page: "Yeni davet linki" (`PATCH /api/doktor/personel/[id] { yeniDavet: true }`) and the corrected copy.
+  Not carried (Türkiye-only): NVI/KPS lookup for staff (`mernis-lookup`), MBYS queue wording. Status: OPEN.

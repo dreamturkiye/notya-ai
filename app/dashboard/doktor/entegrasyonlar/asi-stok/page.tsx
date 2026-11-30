@@ -45,6 +45,14 @@ export default function AsiStokPage() {
   const [bildirBanner, setBildirBanner] = useState<{ asiAdi: string; lotId: string; bekleyenSayisi: number } | null>(null)
 
   const token = () => getDoctorAccessToken()
+  // SEKRETER-DENETIM-2026-11: a secretary receives deliveries into stock here; the module switch stays the doctor's.
+  const [personel, setPersonel] = useState(false)
+  useEffect(() => {
+    void doktorFetch('/api/personel/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.rol && d.rol !== 'doktor') setPersonel(true) })
+      .catch(() => undefined)
+  }, [])
 
   const yukle = useCallback(async () => {
     const t = token()
@@ -122,7 +130,7 @@ export default function AsiStokPage() {
 
   return (
     <div style={{ maxWidth: 820, margin: '0 auto', padding: '24px 20px 80px', fontFamily: CHROME_FONT.sans, color: INK }}>
-      <Link href="/dashboard/doktor/entegrasyonlar" style={{ color: MUTED, fontSize: 13, textDecoration: 'none' }}>← Entegrasyonlar</Link>
+      <Link href={personel ? '/dashboard/doktor' : '/dashboard/doktor/entegrasyonlar'} style={{ color: MUTED, fontSize: 13, textDecoration: 'none' }}>{personel ? '← Ana Sayfa' : '← Entegrasyonlar'}</Link>
       <h1 style={{ fontSize: 22, fontWeight: 700, margin: '10px 0 4px' }}>Aşı Stok ve Barkod Sistemi</h1>
       <p style={{ color: MUTED, fontSize: 14, marginBottom: 20 }}>
         Lot takibi, muayenede barkod tarama, tek dokunuşla stok düşümü, aşı karnesi ve e-Nabız kaydı.
@@ -138,6 +146,9 @@ export default function AsiStokPage() {
                 ? 'Şu an branş varsayılanını kullanıyorsunuz.'
                 : `Kendi seçiminiz branş varsayılanının üzerine yazıyor: ${modulDurumu.aktifOverride ? 'açık' : 'kapalı'}.`}
             </div>
+            {personel ? (
+              <div style={{ fontSize: 13, color: MUTED }}>Modülü hekiminiz açar veya kapatır.</div>
+            ) : (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button onClick={() => modulAc(true)} style={btn(modulDurumu.etkinAktif ? TEAL : '#FFFFFF', modulDurumu.etkinAktif ? '#FFFFFF' : INK)}>Aç</button>
               <button onClick={() => modulAc(false)} style={btn(!modulDurumu.etkinAktif ? TEAL : '#FFFFFF', !modulDurumu.etkinAktif ? '#FFFFFF' : INK)}>Kapat</button>
@@ -145,13 +156,14 @@ export default function AsiStokPage() {
                 <button onClick={() => modulAc(null)} style={btn('#FFFFFF', MUTED)}>Branş varsayılanına dön</button>
               )}
             </div>
+            )}
           </>
         )}
       </section>
 
       {kapaliVeBransVarsayilaniKapali && (
         <div style={{ fontSize: 13, color: AMBER, marginBottom: 16 }}>
-          Modül kapalı — muayene ekranında barkod tarama görünmez, stok eklenemez. "Aç"a basarak etkinleştirin.
+          Modül kapalı — muayene ekranında barkod tarama görünmez, stok eklenemez. {personel ? 'Hekiminiz Ayarlar › Entegrasyonlar’dan açabilir.' : '"Aç"a basarak etkinleştirin.'}
         </div>
       )}
 

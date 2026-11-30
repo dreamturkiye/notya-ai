@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { pratikOturum } from '@/lib/doktor/pratikOturum'
 import {
-  authDoctorFromBearer,
   loadIntegrationSecrets,
   type NviSecrets,
 } from '@/lib/doktor/integrations'
@@ -18,16 +18,15 @@ function validateTC(tc: string): boolean {
   return true
 }
 
+/**
+ * SEKRETER-DENETIM-2026-11: patient registration is front-desk work. pratikOturum resolves the PRACTICE, so a secretary
+ * (or a patient liaison — 'hasta.kayit' in lib/doktor/personelYetki.ts) uses her doctor's own NVI/KPS connection; before,
+ * the lookup used her own empty user id and never reached NVI. The credentials never leave the server; nothing is stored.
+ */
 export async function POST(req: NextRequest) {
-  const auth = req.headers.get('authorization')
-  if (!auth?.startsWith('Bearer ')) {
-    return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 })
-  }
-  const token = auth.slice(7)
-  const doctor = await authDoctorFromBearer(token)
-  if (!doctor) {
-    return NextResponse.json({ error: 'Geçersiz token' }, { status: 401 })
-  }
+  const oturum = await pratikOturum(req)
+  if ('hata' in oturum) return oturum.hata
+  const doctor = { userId: oturum.doktorId }
 
   const body = await req.json().catch(() => ({}))
   const tc = String((body as { tc?: string }).tc || '').replace(/\D/g, '')
@@ -71,7 +70,8 @@ export async function POST(req: NextRequest) {
     verified: true,
     tc,
     nviConnected: false,
-    message:
-      'TC Kimlik No doğrulandı. Ad Soyad için NVI hesabınızı Entegrasyonlar’dan bağlayın, kimlik kartı fotoğrafı çekin veya manuel girin.',
+    message: oturum.rol === 'doktor'
+      ? 'TC Kimlik No doğrulandı. Ad Soyad için NVI hesabınızı Entegrasyonlar’dan bağlayın, kimlik kartı fotoğrafı çekin veya manuel girin.'
+      : 'TC Kimlik No doğrulandı. Ad Soyad için kimlik kartı fotoğrafı çekin veya elle girin (hekiminiz NVI hesabını Ayarlar › Entegrasyonlar’dan bağlayabilir).',
   })
 }

@@ -34,6 +34,8 @@
  * retries once and handles an expired session. Building `Authorization: Bearer …` by hand is refused by
  * lib/doktor/oturumFetch-koruma.test.ts.
  */
+import { hekimSeciminiSil } from './hekimSecimi'
+
 const AUTH_KEY = 'auth-token'
 const KILIT_ADI = 'notya-doktor-oturum'
 /** ensureDoctorAccessToken refreshes when the token expires within this window. */
@@ -177,6 +179,8 @@ export function doktorOturumuSil(): void {
     if (sdk) depo.removeItem(sdk)
   } catch { /* nothing to remove */ }
   if (zamanlayici) { clearTimeout(zamanlayici); zamanlayici = null }
+  // SEKRETER-DENETIM-2026-11: the next person on this device starts on their own default doctor.
+  hekimSeciminiSil()
 }
 
 /** Sync read — may be expired. Only for "is anybody signed in at all" checks; requests use doktorFetch. */

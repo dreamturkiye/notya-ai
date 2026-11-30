@@ -21,6 +21,9 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://sahte.supabase.test'
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'sahte-servis-anahtari'
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'sahte-anon-anahtari'
 process.env.ANTHROPIC_API_KEY = 'sahte'
+process.env.PORTAL_TOKEN_SECRET = 'qa-sentetik-portal-sirri'
+process.env.GOOGLE_OAUTH_CLIENT_ID = 'qa-sahte-istemci'
+process.env.GOOGLE_OAUTH_CLIENT_SECRET = 'qa-sahte-sir'
 
 let db = new SahteVeritabani()
 const KOK = resolve(__dirname, '../..')
@@ -139,6 +142,10 @@ describe('personel rolleri — gerçek route handler\'ları', () => {
       muhasebe: await ice('app/api/accounting/reports/route'),
       gelen: await ice('app/api/doktor/gelen-belgeler/route'),
       belgeler: await ice('app/api/doktor/documents/route'),
+      mernis: await ice('app/api/doktor/mernis-lookup/route'),
+      portalLink: await ice('app/api/doktor/araclar/hasta-portali/route'),
+      googleOneri: await ice('app/api/doktor/google-takvim/oneriler/route'),
+      asiStok: await ice('app/api/doktor/asi-stok/route'),
     }
   })
   beforeEach(() => sahneKur())
@@ -180,7 +187,8 @@ describe('personel rolleri — gerçek route handler\'ları', () => {
     it('personelin işi bırakılmış (aktif=false) hesabı A\'nın verisine ulaşamaz', async () => {
       const eski = personelKur(A, 'asistan', 'eskiAsistan', false)
       const r = await coz(R.hasta.GET(iste('GET', `/api/doktor/hastalar/${A.hasta}`, { token: eski.token }), prm({ id: A.hasta })))
-      assert.equal(r.status, 404); assert.ok(!r.metin.includes(GIZLI('A')))
+      // MOBIL-PERSONEL-08 (closed by SEKRETER-DENETIM-2026-11): a clean 403, not "the doctor of her own empty practice".
+      assert.equal(r.status, 403); assert.ok(!r.metin.includes(GIZLI('A')))
     })
 
     it('tanınmayan rol değeri 403 ile reddedilir', async () => {
@@ -339,7 +347,8 @@ describe('personel rolleri — gerçek route handler\'ları', () => {
     it('doktor erişimi kapatır (aktif=false) ve kaldırır; ikisi de günlükte', async () => {
       await coz(R.personelId.PATCH(iste('PATCH', `/api/doktor/personel/${asistanA.personelId}`, { token: A.token, govde: { aktif: false } }), prm({ id: asistanA.personelId })))
       const r = await coz(R.hasta.GET(iste('GET', `/api/doktor/hastalar/${A.hasta}`, { token: asistanA.token }), prm({ id: A.hasta })))
-      assert.equal(r.status, 404, 'kapatılan personel hekimin verisini göremez')
+      assert.equal(r.status, 403, 'kapatılan personel hekimin verisini göremez (MOBIL-PERSONEL-08: temiz 403)')
+      assert.ok(!r.metin.includes(GIZLI('A')))
       await coz(R.personelId.DELETE(iste('DELETE', `/api/doktor/personel/${asistanA.personelId}`, { token: A.token }), prm({ id: asistanA.personelId })))
       assert.ok(!db.tablo('personel').some((p) => p.id === asistanA.personelId))
       assert.deepEqual(db.tablo('personel_rol_gecmisi').map((g) => g.olay), ['aktiflik_degisti', 'kaldirildi'])
@@ -368,6 +377,140 @@ describe('personel rolleri — gerçek route handler\'ları', () => {
         const me = await coz(R.me.GET(iste('GET', '/api/personel/me', { token: p.token })))
         assert.equal(me.status, 200); assert.equal(JSON.parse(me.metin).rol, rol)
       }
+    })
+  })
+
+  describe('SEKRETER-DENETIM-2026-11 — birden fazla hekimle çalışan sekreter', () => {
+    /** One login (same user id) invited by both A and B. */
+    function ortakSekreter(): Personel & { personelB: string } {
+      const s = personelKur(A, 'sekreter', 'ortakSekreter')
+      const satirA = db.tablo('personel').find((p) => p.id === s.personelId)!
+      satirA.davet_kabul_edildi_at = '2026-11-01T09:00:00.000Z'
+      const personelB = db.ekle('personel', { doktor_id: B.id, user_id: s.userId, ad_soyad: 'QA ortak', email: 'ortakSekreter@ornek.test', aktif: true, rol: 'sekreter', davet_kabul_edildi_at: '2026-11-10T09:00:00.000Z' }).id
+      return { ...s, personelB }
+    }
+    function isteHekim(yontem: string, yol: string, token: string, hekim: string) {
+      const r = iste(yontem, yol, { token })
+      r.headers.set('x-notya-hekim', hekim)
+      return r
+    }
+
+    it('başlık yoksa ilk kabul ettiği hekim (A); A hastası görünür, B hastası 404', async () => {
+      const s = ortakSekreter()
+      const a = await coz(R.hasta.GET(iste('GET', `/api/doktor/hastalar/${A.hasta}`, { token: s.token }), prm({ id: A.hasta })))
+      assert.equal(a.status, 200); assert.ok(a.metin.includes(GIZLI('A')))
+      const b = await coz(R.hasta.GET(iste('GET', `/api/doktor/hastalar/${B.hasta}`, { token: s.token }), prm({ id: B.hasta })))
+      assert.equal(b.status, 404); assert.ok(!b.metin.includes(GIZLI('B')))
+    })
+    it('B seçilince yalnız B: B hastası görünür, A hastası 404; liste yalnız B', async () => {
+      const s = ortakSekreter()
+      const b = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${B.hasta}`, s.token, B.id), prm({ id: B.hasta })))
+      assert.equal(b.status, 200); assert.ok(b.metin.includes(GIZLI('B')))
+      const a = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${A.hasta}`, s.token, B.id), prm({ id: A.hasta })))
+      assert.equal(a.status, 404); assert.ok(!a.metin.includes(GIZLI('A')))
+      const liste = await coz(R.hastalar.GET(isteHekim('GET', '/api/doktor/hastalar', s.token, B.id)))
+      assert.equal(liste.status, 200); assert.ok(liste.metin.includes(GIZLI('B')) && !liste.metin.includes(GIZLI('A')))
+    })
+    it('çalışmadığı bir hekimin kimliği başlıkta gelirse o hekime ASLA geçmez (varsayılana düşer)', async () => {
+      const s = personelKur(A, 'sekreter', 'tekHekimli')
+      const r = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${B.hasta}`, s.token, B.id), prm({ id: B.hasta })))
+      assert.equal(r.status, 404); assert.ok(!r.metin.includes(GIZLI('B')))
+      const o = ortakSekreter()
+      const yabanci = randomUUID()
+      const r2 = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${A.hasta}`, o.token, yabanci), prm({ id: A.hasta })))
+      assert.equal(r2.status, 200, 'bilinmeyen kimlik varsayılan hekime (A) düşer')
+    })
+    it('A erişimi kapatınca ortak sekreter yalnız B ile çalışır (A seçilse bile)', async () => {
+      const s = ortakSekreter()
+      db.tablo('personel').find((p) => p.id === s.personelId)!.aktif = false
+      const a = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${A.hasta}`, s.token, A.id), prm({ id: A.hasta })))
+      assert.equal(a.status, 404); assert.ok(!a.metin.includes(GIZLI('A')))
+      const b = await coz(R.hasta.GET(iste('GET', `/api/doktor/hastalar/${B.hasta}`, { token: s.token }), prm({ id: B.hasta })))
+      assert.equal(b.status, 200)
+    })
+    it('GET /api/personel/me iki hekimi ve seçili hekimi döner; tek hekimli personelde liste boş', async () => {
+      const s = ortakSekreter()
+      const me = JSON.parse((await coz(R.me.GET(isteHekim('GET', '/api/personel/me', s.token, B.id)))).metin)
+      assert.equal(me.doktorId, B.id)
+      assert.deepEqual(me.hekimler.map((h: { doktorId: string }) => h.doktorId).sort(), [A.id, B.id].sort())
+      const tek = JSON.parse((await coz(R.me.GET(iste('GET', '/api/personel/me', { token: sekreterA.token })))).metin)
+      assert.deepEqual(tek.hekimler, [])
+    })
+    it('tüm satırları kaldırılmış personel hesabı (metadata personel) 403 alır', async () => {
+      const userId = randomUUID()
+      db.kullanicilar.set('qa-kaldirilmis', { id: userId, email: 'kaldirilmis@ornek.test', user_metadata: { personel: true } })
+      const r = await coz(R.hastalar.GET(iste('GET', '/api/doktor/hastalar', { token: 'qa-kaldirilmis' })))
+      assert.equal(r.status, 403)
+    })
+    it('hekim B başlık gönderse de kendi pratiğinde kalır', async () => {
+      const r = await coz(R.hasta.GET(isteHekim('GET', `/api/doktor/hastalar/${A.hasta}`, B.token, A.id), prm({ id: A.hasta })))
+      assert.equal(r.status, 404); assert.ok(!r.metin.includes(GIZLI('A')))
+    })
+  })
+
+  describe('SEKRETER-DENETIM-2026-11 — eklenen sekreter yetkileri (A↔B izolasyonu korunur)', () => {
+    const GECERLI_TC = '10000000146'
+    it('TC sorgusu (mernis-lookup): sekreter hekiminin NVI bağlantısını kullanır; B\'nin sekreteri A\'nınkine ulaşmaz; asistan 403', async () => {
+      db.ekle('doctor_integrations', { doctor_id: A.id, provider: 'nvi_kps', status: 'connected', secrets_encrypted: encrypt(JSON.stringify({ username: 'qa', password: 'qa' })), meta: {} })
+      const a = await coz(R.mernis.POST(iste('POST', '/api/doktor/mernis-lookup', { token: sekreterA.token, govde: { tc: GECERLI_TC } })))
+      assert.equal(a.status, 200); assert.equal(JSON.parse(a.metin).nviConnected, true, 'A\'nın NVI bağlantısı kullanılmalı')
+      const sekreterB = personelKur(B, 'sekreter', 'sekreterB')
+      const b = await coz(R.mernis.POST(iste('POST', '/api/doktor/mernis-lookup', { token: sekreterB.token, govde: { tc: GECERLI_TC } })))
+      assert.equal(b.status, 200); assert.equal(JSON.parse(b.metin).nviConnected, false, 'B pratiği A\'nın bağlantısını kullanmamalı')
+      const d = await coz(R.mernis.POST(iste('POST', '/api/doktor/mernis-lookup', { token: danismanA.token, govde: { tc: GECERLI_TC } })))
+      assert.equal(d.status, 200, 'hasta danışmanı da hasta kaydeder (hasta.kayit)')
+      const s = await coz(R.mernis.POST(iste('POST', '/api/doktor/mernis-lookup', { token: asistanA.token, govde: { tc: GECERLI_TC } })))
+      assert.equal(s.status, 403)
+    })
+    it('hasta portalı bağlantısı: sekreter kendi hekiminin hastasına üretir; B hastası 404 ve token yazılmaz; asistan 403', async () => {
+      const once = db.tablo('hasta_portal_tokens').length
+      const a = await coz(R.portalLink.POST(iste('POST', '/api/doktor/araclar/hasta-portali', { token: sekreterA.token, govde: { hastaId: A.hasta } })))
+      assert.equal(a.status, 200); assert.ok(JSON.parse(a.metin).portalUrl)
+      const t = db.tablo('hasta_portal_tokens').at(-1)!
+      assert.equal(t.doctor_id, A.id); assert.equal(t.patient_id, A.hasta)
+      const b = await coz(R.portalLink.POST(iste('POST', '/api/doktor/araclar/hasta-portali', { token: sekreterA.token, govde: { hastaId: B.hasta } })))
+      assert.equal(b.status, 404)
+      assert.equal(db.tablo('hasta_portal_tokens').length, once + 1, 'yabancı hastaya token yazılmamalı')
+      const s = await coz(R.portalLink.POST(iste('POST', '/api/doktor/araclar/hasta-portali', { token: asistanA.token, govde: { hastaId: A.hasta } })))
+      assert.equal(s.status, 403)
+    })
+    it('Google Takvim önerileri: sekreter A\'nınkini görür/yanıtlar; B\'ninkine 404; asistan okur ama yanıtlayamaz', async () => {
+      const oA = db.ekle('randevu_takvim_onerileri', { doktor_id: A.id, randevu_id: A.randevu, tur: 'tasindi', eski_baslangic: null, yeni_baslangic: new Date().toISOString(), yeni_bitis: new Date(Date.now() + 1800e3).toISOString(), durum: 'bekliyor' }).id
+      const oB = db.ekle('randevu_takvim_onerileri', { doktor_id: B.id, randevu_id: B.randevu, tur: 'tasindi', eski_baslangic: null, yeni_baslangic: new Date().toISOString(), yeni_bitis: new Date(Date.now() + 1800e3).toISOString(), durum: 'bekliyor' }).id
+      const g = await coz(R.googleOneri.GET(iste('GET', '/api/doktor/google-takvim/oneriler', { token: sekreterA.token })))
+      assert.equal(g.status, 200)
+      const ids = (JSON.parse(g.metin).oneriler as { id: string }[]).map((o) => o.id)
+      assert.ok(ids.includes(oA) && !ids.includes(oB))
+      const yb = await coz(R.googleOneri.POST(iste('POST', '/api/doktor/google-takvim/oneriler', { token: sekreterA.token, govde: { id: oB, islem: 'yoksay' } })))
+      assert.equal(yb.status, 404)
+      assert.equal(db.tablo('randevu_takvim_onerileri').find((o) => o.id === oB)!.durum, 'bekliyor')
+      const ya = await coz(R.googleOneri.POST(iste('POST', '/api/doktor/google-takvim/oneriler', { token: sekreterA.token, govde: { id: oA, islem: 'yoksay' } })))
+      assert.equal(ya.status, 200)
+      const olay = db.tablo('randevu_olaylari').at(-1)
+      assert.equal(olay?.yapan, 'sekreter', 'olay gerçek rolle yazılmalı')
+      const asg = await coz(R.googleOneri.GET(iste('GET', '/api/doktor/google-takvim/oneriler', { token: asistanA.token })))
+      assert.equal(asg.status, 200)
+      const asp = await coz(R.googleOneri.POST(iste('POST', '/api/doktor/google-takvim/oneriler', { token: asistanA.token, govde: { id: oA, islem: 'uygula' } })))
+      assert.equal(asp.status, 403)
+    })
+    it('aşı stoğu girişi: sekreter rol kapısından geçer (modül kapalıysa modül mesajı); asistan ve danışman 403', async () => {
+      const govde = { asiAdi: 'QA Aşı', barkod: '8690000000001', miktar: 5 }
+      const s = await coz(R.asiStok.POST(iste('POST', '/api/doktor/asi-stok', { token: sekreterA.token, govde })))
+      assert.ok(!s.metin.includes('yalnızca doktor'), `sekreter rol yüzünden reddedilmemeli: ${s.metin}`)
+      for (const p of [asistanA, danismanA]) {
+        const r = await coz(R.asiStok.POST(iste('POST', '/api/doktor/asi-stok', { token: p.token, govde })))
+        assert.equal(r.status, 403)
+      }
+    })
+    it('davet linkini yenileme: yalnız hekim, yalnız kendi kabul edilmemiş daveti', async () => {
+      const bekleyen = db.ekle('personel', { doktor_id: A.id, user_id: null, ad_soyad: 'QA Bekleyen', email: 'bekleyen@ornek.test', aktif: true, rol: 'sekreter', davet_token_hash: 'eski-hash', davet_expires_at: '2026-01-01T00:00:00.000Z', davet_kabul_edildi_at: null }).id
+      const r = await coz(R.personelId.PATCH(iste('PATCH', `/api/doktor/personel/${bekleyen}`, { token: A.token, govde: { yeniDavet: true } }), prm({ id: bekleyen })))
+      assert.equal(r.status, 200); assert.match(JSON.parse(r.metin).davetLinki, /\/davet\/personel\/[0-9a-f]{48}$/)
+      const satir = db.tablo('personel').find((p) => p.id === bekleyen)!
+      assert.notEqual(satir.davet_token_hash, 'eski-hash'); assert.ok(Date.parse(String(satir.davet_expires_at)) > Date.now())
+      assert.equal((await coz(R.personelId.PATCH(iste('PATCH', `/api/doktor/personel/${bekleyen}`, { token: B.token, govde: { yeniDavet: true } }), prm({ id: bekleyen })))).status, 404)
+      assert.equal((await coz(R.personelId.PATCH(iste('PATCH', `/api/doktor/personel/${bekleyen}`, { token: sekreterA.token, govde: { yeniDavet: true } }), prm({ id: bekleyen })))).status, 403)
+      assert.equal((await coz(R.personelId.PATCH(iste('PATCH', `/api/doktor/personel/${sekreterA.personelId}`, { token: A.token, govde: { yeniDavet: true } }), prm({ id: sekreterA.personelId })))).status, 409)
     })
   })
 

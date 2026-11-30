@@ -1,4 +1,6 @@
 import { createHmac } from 'crypto';
+import type { NextRequest } from 'next/server';
+import { pratikOturum } from '@/lib/doktor/pratikOturum';
 import { createClient } from '@supabase/supabase-js';
 import { generatePortalPin, hashPortalPin, isValidPortalPin } from '@/lib/portal/pinAuth';
 import { arsivsizIlaclar, arsivsizNotlar, arsivsizSeanslar } from '@/lib/doktor/arsiv';
@@ -90,25 +92,13 @@ async function portalPaylasimOzeti(patientId: string, doctorId: string): Promise
   return { onayliZiyaret, onaysizNot, aktifIlac, bekleyenRecete, labSonuc, goruntuleme, portalBos, uyari };
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('Authorization');
-    if (!authHeader) {
-      return Response.json(
-        { hata: 'Yetkisiz erişim. Lütfen giriş yapın.' },
-        { status: 401 }
-      );
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-
-    if (authError || !user) {
-      return Response.json(
-        { hata: 'Kullanıcı doğrulanamadı.' },
-        { status: 401 }
-      );
-    }
+    // SEKRETER-DENETIM-2026-11: a secretary / patient liaison ('portal.baglanti') mints the link for her doctor's patient,
+    // exactly as the intake message already does (lib/portal/girisUret.ts). Everything below is scoped by the PRACTICE id.
+    const oturum = await pratikOturum(request as NextRequest);
+    if ('hata' in oturum) return oturum.hata;
+    const user = { id: oturum.doktorId };
 
     const body = await request.json().catch(() => ({}));
     const hastaId = String((body as { hastaId?: string }).hastaId || '');

@@ -68,7 +68,7 @@ export class SahteVeritabani {
   depolama = new Map<string, Map<string, unknown>>()
   /** Every storage read, as "bucket/path" — lets a test prove a foreign file was never opened. */
   depolamaOkumalari: string[] = []
-  kullanicilar = new Map<string, { id: string; email?: string }>()
+  kullanicilar = new Map<string, { id: string; email?: string; user_metadata?: Record<string, unknown> }>()
   bloblar = new Map<string, string>()
   /** NOTYA-PROTOKOL-NO-01: protokol_no_ata() in-memory stand-in state — key "scope_type:scope_id:yil" -> last number. */
   protokolSayaclari = new Map<string, number>()
@@ -116,7 +116,7 @@ export class SahteVeritabani {
         getUser: async (jwt?: string) => {
           const u = db.kullanicilar.get(jwt ?? baslikToken)
           return u
-            ? { data: { user: { id: u.id, email: u.email, user_metadata: {} } }, error: null }
+            ? { data: { user: { id: u.id, email: u.email, user_metadata: u.user_metadata ?? {} } }, error: null }
             : { data: { user: null }, error: { message: 'invalid JWT' } }
         },
         admin: { updateUserById: async () => ({ data: null, error: null }) },

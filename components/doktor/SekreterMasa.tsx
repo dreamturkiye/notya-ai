@@ -74,6 +74,8 @@ export default function SekreterMasa() {
   const [randevular, setRandevular] = useState<RandevuSatir[]>([])
   const [mesajlar, setMesajlar] = useState<MesajOzet[]>([])
   const [gelenSayi, setGelenSayi] = useState(0)
+  // SEKRETER-DENETIM-2026-11: vaccine stock shortcut only when the doctor's stock module is on.
+  const [asiStokAcik, setAsiStokAcik] = useState(false)
   const [yukleniyor, setYukleniyor] = useState(true)
   // MOBIL-PERSONEL-01: this desk serves all three staff roles; each sees only the cards its role may use.
   const [rol, setRol] = useState<PratikRol>('sekreter')
@@ -125,6 +127,12 @@ export default function SekreterMasa() {
             .then((j) => setGelenSayi(j?.erisim === true ? Number(j.sayi) || 0 : 0))
             .catch(() => setGelenSayi(0))
         : Promise.resolve(),
+      meRol === 'sekreter'
+        ? doktorFetch('/api/doktor/asi-stok/modul', { headers: hdr, cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => setAsiStokAcik(j?.etkinAktif === true))
+            .catch(() => setAsiStokAcik(false))
+        : Promise.resolve(),
     ])
     setYukleniyor(false)
   }, [router])
@@ -154,6 +162,17 @@ export default function SekreterMasa() {
     borderRadius: 20,
     boxShadow: '0 14px 28px rgba(58,44,34,0.05)',
   }
+
+  // SEKRETER-DENETIM-2026-11: secretary tools that live under Araçlar / Ayarlar (doctor-only menus). Each is served by
+  // routes she may use; Hasta iletişimi, Geri çağırma and Faturalama are also in her side menu.
+  const digerIsler = rol === 'sekreter'
+    ? [
+        { etiket: 'Hasta portalı bağlantısı', yol: '/doktor-tools/hasta-portali' },
+        { etiket: 'Hatırlatma mesajı', yol: '/doktor-tools/hatirlatma' },
+        { etiket: 'Gün sonu MBYS kuyruğu', yol: '/doktor-tools/enabiz/mbys' },
+        ...(asiStokAcik ? [{ etiket: 'Aşı stoğu', yol: '/dashboard/doktor/entegrasyonlar/asi-stok' }] : []),
+      ]
+    : []
 
   const hizli = [
     ...(can('randevu.yonet') ? [{ etiket: 'Randevu ekle', yol: '/dashboard/doktor/randevular?yeni=1', ikon: 'takvim' as const, vurgu: true }] : []),
@@ -233,6 +252,25 @@ export default function SekreterMasa() {
           ))}
         </div>
       </section>
+
+      {digerIsler.length > 0 && (
+        <nav className="sek-gir-2" aria-label="Diğer ön büro işleri" style={S({ display: 'flex', flexWrap: 'wrap', gap: 8 })}>
+          {digerIsler.map((d) => (
+            <button
+              key={d.yol}
+              type="button"
+              onClick={() => router.push(d.yol)}
+              style={S({
+                minHeight: 44, padding: '8px 14px', borderRadius: 999, cursor: 'pointer',
+                border: `1px solid ${CHROME_RENK.border}`, background: 'transparent', color: CHROME_RENK.ink,
+                fontFamily: CHROME_FONT.sans, fontSize: 13, fontWeight: 600,
+              })}
+            >
+              {d.etiket}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {/* Masanın nabzı — tek bakışta ön büro yükü */}
       <section className="sek-gir-2" aria-label="Bugünün özeti" style={S({

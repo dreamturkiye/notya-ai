@@ -120,6 +120,24 @@ export default function PersonelPage() {
     } catch { setHata('Rol değiştirilemedi. Bağlantınızı kontrol edin.'); }
   }
 
+  // SEKRETER-DENETIM-2026-11: a lost or expired invite link is renewed in place (no "Kaldır" + re-invite).
+  async function davetiYenile(p: PersonelSatiri) {
+    setHata('');
+    try {
+      const t = await token();
+      if (!t) return;
+      const r = await doktorFetch(`/api/doktor/personel/${p.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ yeniDavet: true }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setHata(d.error || 'Davet yenilenemedi.'); return; }
+      setSonDavetLinki({ adSoyad: p.adSoyad || `${p.ad} ${p.soyad}`.trim(), link: d.davetLinki });
+      await yukle();
+    } catch { setHata('Davet yenilenemedi. Bağlantınızı kontrol edin.'); }
+  }
+
   async function kaldir(id: string) {
     if (!confirm('Bu personeli tamamen kaldırmak istiyor musunuz?')) return;
     try {
@@ -143,9 +161,11 @@ export default function PersonelPage() {
       <a href="/dashboard/doktor/ayarlar" style={{ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 15, color: '#6d6055', marginBottom: 4, display: 'inline-block', textDecoration: 'none' }}>‹ Ayarlar</a>
       <h1 style={{ fontFamily: CHROME_FONT.serif, fontWeight: 500, fontSize: 32, margin: '0 0 4px', color: '#2e251d', letterSpacing: '-0.02em' }}>Personel</h1>
       <p style={{ color: CHROME_RENK.muted, fontSize: 14, marginBottom: 20, maxWidth: 560 }}>
-        Ekip arkadaşlarınızı ad, soyad ve rolleriyle davet edin. Her rol yalnızca kendi işine yetecek kadar erişir;
-        hiçbiri not onaylayamaz, e-reçete veya SGK araçlarına erişemez, ayarları ve personeli yönetemez. Rolü istediğiniz an değiştirebilir
-        ya da erişimi kapatabilirsiniz. Personel, her yerden (ofis, ev, telefon) kendi şifresiyle giriş yapabilir.
+        Ekip arkadaşlarınızı ad, soyad ve rolleriyle davet edin. Her rol yalnızca kendi işine yetecek kadar erişir:
+        hiçbiri not onaylayamaz, e-reçete veya SGK araçlarına erişemez, personeli ve bağlantı ayarlarını yönetemez. Rolü istediğiniz an
+        değiştirebilir ya da erişimi kapatabilirsiniz; kapatılan hesap bir sonraki işlemde dışarıda kalır. Personel her yerden (ofis, ev,
+        telefon) kendi şifresiyle giriş yapar. Birden fazla hekimle çalışan bir sekreteri her hekim ayrı davet eder; sekreter tek
+        hesabıyla hekimler arasında geçiş yapar ve yalnız seçtiği hekimin kayıtlarını görür.
       </p>
       <div style={{ maxWidth: 640, width: '100%' }}>
 
@@ -183,7 +203,7 @@ export default function PersonelPage() {
           <div className="ni-card" style={{ marginTop: 12, borderColor: '#0F9B8E' }}>
             <h3 className="ni-h3">{sonDavetLinki.adSoyad} için davet hazır</h3>
             <p className="ni-hint" style={{ marginBottom: 8 }}>
-              Bu linki WhatsApp veya SMS ile kendinize gönderin — 7 gün geçerlidir, tek kullanımlıktır.
+              Bu linki WhatsApp veya SMS ile personelinize gönderin — 7 gün geçerlidir, tek kullanımlıktır. Personel linki açıp şifresini belirler, sonra notya.io/giris/doktor adresinden kendi e-posta ve şifresiyle giriş yapar. Link kaybolursa ya da süresi dolarsa listeden “Yeni davet linki”ne dokunun.
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
               <input className="ni-input" readOnly value={sonDavetLinki.link} onFocus={(e) => e.target.select()} />
@@ -226,6 +246,9 @@ export default function PersonelPage() {
                   >
                     {PERSONEL_ROLLERI.map((r) => <option key={r} value={r}>{ROL_KISA_ETIKETI_TR[r]}</option>)}
                   </select>
+                  {p.davetBeklemede && (
+                    <button type="button" onClick={() => davetiYenile(p)} style={aksiyonBtn}>Yeni davet linki</button>
+                  )}
                   {!p.davetBeklemede && (
                     <button type="button" onClick={() => aktiflikDegistir(p.id, !p.aktif)} style={aksiyonBtn}>
                       {p.aktif ? 'Pasif Yap' : 'Aktif Yap'}

@@ -1,10 +1,11 @@
 /**
- * NOTYA-RANDEVU-01 / MOBIL-PERSONEL-01 — tekil personel: aktif/pasif yap, rolünü değiştir, kaldır.
+ * NOTYA-RANDEVU-01 / MOBIL-PERSONEL-01 — tekil personel: aktif/pasif yap, rolünü değiştir, kaldır, kabul edilmemiş daveti yenile.
  * Yalnız doktor hesabı (sadeceDoktor) ve yalnız KENDİ personeli (id VE doktor_id aynı sorguda — hasta-izolasyon deseni).
  * Rol değişikliği anında etkilidir: pratikOturum her istekte personel satırını okur. Her değişiklik
  * personel_rol_gecmisi'ne (append-only) yazılır.
  */
 import { NextRequest, NextResponse } from 'next/server'
+import { randomBytes, createHash } from 'crypto'
 import { pratikOturum, sadeceDoktor } from '@/lib/doktor/pratikOturum'
 import { personelRoluMu } from '@/lib/doktor/personelYetki'
 import { personelGunlugeYaz } from '@/lib/doktor/personelGunluk'
@@ -18,7 +19,30 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (engel) return engel
   const { supabase, doktorId, user } = oturum
 
-  const body = (await req.json().catch(() => ({}))) as { aktif?: unknown; rol?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { aktif?: unknown; rol?: unknown; yeniDavet?: unknown }
+
+  // SEKRETER-DENETIM-2026-11: the invite link is shown once and lives 7 days. A lost or expired link used to need
+  // "Kaldır" + a new invite (the e-mail is unique per doctor). Renew it for an invite that was never accepted.
+  if (body.yeniDavet === true) {
+    const { data: davet } = await supabase
+      .from('personel')
+      .select('id, email, rol, davet_kabul_edildi_at')
+      .eq('id', params.id)
+      .eq('doktor_id', doktorId)
+      .maybeSingle()
+    if (!davet) return NextResponse.json({ error: 'Personel bulunamadı.' }, { status: 404 })
+    if (davet.davet_kabul_edildi_at) return NextResponse.json({ error: 'Bu davet zaten kabul edildi.' }, { status: 409 })
+    const token = randomBytes(24).toString('hex')
+    const { error } = await supabase
+      .from('personel')
+      .update({ davet_token_hash: createHash('sha256').update(token).digest('hex'), davet_expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() })
+      .eq('id', params.id)
+      .eq('doktor_id', doktorId)
+    if (error) return NextResponse.json({ error: 'Davet yenilenemedi.' }, { status: 500 })
+    await personelGunlugeYaz(supabase, { doktorId, personelId: params.id, email: String(davet.email ?? ''), olay: 'davet', yeniRol: String(davet.rol ?? 'sekreter'), yeniAktif: true, yapanId: user.id })
+    const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.notya.io'
+    return NextResponse.json({ davetLinki: `${site}/davet/personel/${token}` })
+  }
   const guncelleme: { aktif?: boolean; rol?: string } = {}
   if (body.aktif !== undefined) {
     if (typeof body.aktif !== 'boolean') return NextResponse.json({ error: 'aktif alanı geçersiz.' }, { status: 400 })
