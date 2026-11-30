@@ -165,6 +165,10 @@ export default function DavetKabulPage() {
               <div style={{ marginBottom: 14 }}>
                 <label style={etiket}>Şifre *</label>
                 <input style={inp} type="password" value={sifre} onChange={(e) => setSifre(e.target.value)} placeholder="En az 8 karakter" />
+                {/* SEKRETER-DENETIM-2026-11: a secretary who already works for another doctor keeps her one login. */}
+                <p style={{ fontSize: 12, color: R.muted, margin: '6px 0 0', lineHeight: 1.45 }}>
+                  Notya'da başka bir hekimle zaten çalışıyorsanız aynı e-postanın mevcut şifresini girin; şifreniz değişmez.
+                </p>
               </div>
               <div style={{ marginBottom: 14 }}>
                 <label style={etiket}>Şifre (tekrar) *</label>
