@@ -70,5 +70,6 @@ export function demoCspGenislet(csp: string): string {
 }
 
 export function demoYoluMu(pathname: string): boolean {
-  return pathname === '/demo' || pathname === '/demo/'
+  const y = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  return y === '/demo' || y === '/demo/grup'
 }

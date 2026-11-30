@@ -4,7 +4,7 @@
  */
 import { dilTemizMi } from './dil'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
-import { demoCalUrl, KAYIT_URL, pazarlamaUtm } from './sabitler'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaUtm } from './sabitler'
 import type { AdimSablonu, IcerikTaslagi } from './tipler'
 
 export const SELAMLAMA_YEDEK = 'Değerli Meslektaşım'
@@ -57,24 +57,18 @@ export function bosSelamlamaOnar(metin: string): string {
     .replace(/Sayın\s+(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
 }
 
-function htmlKacis(t: string): string {
-  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function urlBagla(kacisli: string): string {
-  return kacisli.replace(/https?:\/\/[^\s<]+/g, (ham) => {
-    const son = ham.match(/[.,;:!?)]+$/)
-    const url = son ? ham.slice(0, ham.length - son[0].length) : ham
-    const art = son ? son[0] : ''
-    return `<a href="${url}">${url}</a>${art}`
-  })
-}
+const HTTPS_URL = /https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g
 
 function htmlYap(metin: string): string {
-  const satirlar = metin.split('\n').map((s) => {
-    if (!s.trim()) return '<p></p>'
-    return `<p>${urlBagla(htmlKacis(s))}</p>`
-  })
+  const kacis = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const baglanti = (kacisli: string) =>
+    kacisli.replace(HTTPS_URL, (ham) => {
+      const son = ham.match(/[.,;:!?)]+$/)
+      const url = son ? ham.slice(0, -son[0].length) : ham
+      const art = son ? son[0] : ''
+      return `<a href="${url}">${url}</a>${art}`
+    })
+  const satirlar = metin.split('\n').map((s) => (s.trim() ? `<p>${baglanti(kacis(s))}</p>` : '<p></p>'))
   return `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#3b2e24">${satirlar.join('\n')}</div>`
 }
 
@@ -99,18 +93,19 @@ export function adimSec<T extends { id: string; sira: number; a_b_variant: strin
 }
 
 export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
-  const unsub = aboneBaglantisi(g.contactId, g.kok, g.jetonAnahtari) || '{{unsub}}'
+  const kok = g.kok || SITE_KOKU
+  const unsub = aboneBaglantisi(g.contactId, kok, g.jetonAnahtari) || '{{unsub}}'
   const videoId = g.adim.video_id
   const videoHedef = videoId ? (g.videoUrlMap?.[videoId] || `https://www.youtube.com/watch?v=${videoId}`) : ''
-  const video = videoId ? (videoBaglantisi(g.contactId, videoId, g.kok, g.jetonAnahtari) || videoHedef) : ''
+  const video = videoId ? (videoBaglantisi(g.contactId, videoId, kok, g.jetonAnahtari) || videoHedef) : ''
   const kurumSatiri = g.kurum ? `${g.kurum}${g.il ? ` · ${g.il}` : ''}\n\n` : (g.il ? `${g.il}\n\n` : '')
   const soyad = soyadParca(g.adSoyad)
   const unvan = String(g.unvan || '').trim()
   const adSoyad = String(g.adSoyad || '').trim()
   const kampanya = g.kampanya || (g.adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${g.adim.sira}`)
   const utm = { kampanya, icerik: g.adim.a_b_variant }
-  const demo = pazarlamaUtm(demoCalUrl(), utm)
-  const kayit = pazarlamaUtm(KAYIT_URL, utm)
+  const demo = pazarlamaUtm(`${kok}${PAZARLAMA_DEMO_YOL}`, utm)
+  const kayit = pazarlamaUtm(`${kok}${PAZARLAMA_KAYIT_YOL}`, utm)
   const alan = {
     selamlama: selamlamaYap(g.adSoyad),
     ad: adParca(g.adSoyad),

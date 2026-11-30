@@ -80,6 +80,14 @@ describe('B. parsing', () => {
     assert.equal(r.gorusmeLinki, 'https://app.cal.com/video/abcDEF123456ghi')
     assert.equal(r.hekimEposta, 'drhanmamur@notya.io')
   })
+  it('keeps up to ten seated attendees on a group booking', () => {
+    const attendees = Array.from({ length: 12 }, (_, i) => ({ name: `H${i}`, email: `h${i}@x.com`, timeZone: 'Europe/Istanbul' }))
+    const r = rez('demo-tr-grup', { attendees })
+    assert.equal(r.etkinlik, 'demo-tr-grup')
+    assert.equal(r.katilimcilar.length, 10)
+    assert.equal(r.katilimcilar[0].eposta, 'h0@x.com')
+    assert.equal(r.katilimcilar[9].eposta, 'h9@x.com')
+  })
   it('a call link only from a known video host; an unknown time zone becomes null; no attendee is an error', () => {
     assert.equal(rez('demo-tr', { videoCallData: { url: 'https://evil.example/x' }, location: 'javascript:alert(1)' }).gorusmeLinki, null)
     assert.equal(rez('demo-tr', { videoCallData: {}, metadata: { videoCallUrl: 'https://meet.google.com/abc-defg-hij' } }).gorusmeLinki, 'https://meet.google.com/abc-defg-hij')
@@ -103,8 +111,8 @@ const YABANCI: Record<string, RegExp> = {
 }
 
 describe('C. languages — one set of words per Cal.com event, in the attendee time zone', () => {
-  it('there are exactly the seven demo events', () => {
-    assert.deepEqual(Object.keys(DEMO_ETKINLIKLERI).sort(), ['demo-au', 'demo-ca', 'demo-nz', 'demo-tr', 'demo-uk', 'demo-usa', 'demo-uz'])
+  it('there are the seven country events plus the TR group class', () => {
+    assert.deepEqual(Object.keys(DEMO_ETKINLIKLERI).sort(), ['demo-au', 'demo-ca', 'demo-nz', 'demo-tr', 'demo-tr-grup', 'demo-uk', 'demo-usa', 'demo-uz'])
   })
 
   it('TR: Turkish only, Dr. Gökhan Mamur, Istanbul time, 30 dakika, Turkish date', () => {
@@ -119,6 +127,16 @@ describe('C. languages — one set of words per Cal.com event, in the attendee t
     const duz = e.metin.replace(/https:\/\/\S+/g, ' ').replace(/Notya|notya\.io|invite\.ics|davet\.ics|Cal\.com/g, ' ')
     assert.doesNotMatch(duz, YABANCI.tr)
     assert.doesNotMatch(e.metin, /Han Mamur/)
+  })
+
+  it('TR group class: Turkish only, rebook link is /demo/grup', () => {
+    const k = rez('demo-tr-grup').katilimcilar[0]
+    const e = demoEpostasi(rez('demo-tr-grup'), DEMO_ETKINLIKLERI['demo-tr-grup'], k)
+    assert.match(e.metin, /grup demo/)
+    assert.match(e.metin, /Dr\. Gökhan Mamur/)
+    assert.doesNotMatch(e.metin, /Han Mamur/)
+    const iptal = demoEpostasi(rez('demo-tr-grup', {}, 'BOOKING_CANCELLED'), DEMO_ETKINLIKLERI['demo-tr-grup'], k)
+    assert.ok(iptal.html.includes('https://www.notya.io/demo/grup'))
   })
 
   for (const [slug, dil, iptalYazimi] of [

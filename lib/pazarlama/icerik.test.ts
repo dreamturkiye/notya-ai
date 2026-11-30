@@ -8,7 +8,7 @@ import { nurtureCalistir } from './ajanlar'
 import {
   adimSec, adParca, bosSelamlamaOnar, icerikUret, selamlamaYap, SELAMLAMA_YEDEK, soyadParca,
 } from './icerik'
-import { DEMO_CAL_URL, KAYIT_URL, pazarlamaUtm, SITE_KOKU } from './sabitler'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, pazarlamaUtm, SITE_KOKU } from './sabitler'
 import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_B_GOVDE, TOHUM_GUN0_B_KONU } from './tohum'
 import type { AdimSablonu } from './tipler'
 
@@ -79,18 +79,18 @@ describe('jeton türevi — DB kolonları', () => {
 })
 
 describe('Day 0 interpolasyon', () => {
-  it('A: soyad + Cal.com demo + kayıt + unsub; boş Dr. yok', () => {
+  it('A: soyad + grup demo + kayıt + unsub; boş Dr. yok', () => {
     const t = uret({ body: TOHUM_GUN0_A_GOVDE, variant: 'A' })
     assert.equal(t.subject, TOHUM_GUN0_A_KONU)
     assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
     assert.doesNotMatch(t.bodyText, /Sayın Dr\.\s*,/)
     assert.doesNotMatch(t.bodyText, /\{\{/)
-    const demo = pazarlamaUtm(DEMO_CAL_URL, { kampanya: 'pediatri-gun0', icerik: 'A' })
-    const kayit = pazarlamaUtm(KAYIT_URL, { kampanya: 'pediatri-gun0', icerik: 'A' })
+    const demo = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}`, { kampanya: 'pediatri-gun0', icerik: 'A' })
+    const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-gun0', icerik: 'A' })
     assert.ok(t.bodyText.includes(demo), t.bodyText)
     assert.ok(t.bodyText.includes(kayit), t.bodyText)
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
-    assert.match(t.bodyHtml, /<a href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/api\/pazarlama\/unsub\?/)
     assert.equal(t.variant, 'A')
@@ -126,11 +126,10 @@ describe('Day 0 interpolasyon', () => {
     assert.equal(t.subject, '')
     assert.equal(t.bodyText, `x  /  /  / ${SELAMLAMA_YEDEK}`)
   })
-  it('{{demo}} env Cal.com adresini kullanır', () => {
-    process.env.NEXT_PUBLIC_DEMO_BOOKING_URL = 'https://cal.com/han-mamur-sugmbo/demo-tr'
+  it('{{demo}} grup sayfasıdır (1:1 Cal.com değil)', () => {
     const t = uret({ body: '{{demo}}' })
-    assert.ok(t.bodyText.startsWith('https://cal.com/han-mamur-sugmbo/demo-tr?'))
-    delete process.env.NEXT_PUBLIC_DEMO_BOOKING_URL
+    assert.ok(t.bodyText.startsWith(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}?`))
+    assert.doesNotMatch(t.bodyText, /han-mamur-sugmbo\/demo-tr[^-]/)
   })
 })
 
@@ -198,7 +197,7 @@ describe('nurture Day 0 50/50 kuyruğa yazar; gönderim kapalı kalır', () => {
     assert.deepEqual(varyantlar, ['A', 'B'])
     assert.equal(db.tablo('pazarlama_ayar').find((a) => a.anahtar === 'gonderim_acik')?.deger, false)
     for (const k of kuyruk) {
-      assert.match(String(k.body_text), /cal\.com\/han-mamur-sugmbo\/demo-tr/)
+      assert.match(String(k.body_text), /notya\.io\/demo\/grup/)
       assert.match(String(k.body_text), /notya\.io\/kayit/)
       assert.match(String(k.body_text), /\/api\/pazarlama\/unsub\?/)
       assert.doesNotMatch(String(k.body_text), /Sayın Dr\.\s*,/)
