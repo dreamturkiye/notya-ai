@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { gonderenAdresi, resendGovdesi } from './gonder'
+import { unsubMetniniDamgala } from './jeton'
 import { izlemeOlayiCoz } from './izleme'
 import { VARSAYILAN_GONDEREN } from './sabitler'
 
@@ -21,6 +22,13 @@ describe('Resend payload', () => {
     assert.equal(g.from, 'Notya <merhaba@notya.io>')
     assert.equal(gonderenAdresi('evil@elsewhere.com'), VARSAYILAN_GONDEREN)
     assert.equal(gonderenAdresi('Notya <merhaba@outreach.notya.io>'), 'Notya <merhaba@outreach.notya.io>')
+  })
+  it('unsubMetniniDamgala replaces a queued HMAC and {{unsub}} with the send-time URL', () => {
+    const yeni = 'https://www.notya.io/api/pazarlama/unsub?t=prod'
+    const html = unsubMetniniDamgala('<a href="https://www.notya.io/api/pazarlama/unsub?t=eski">listeden</a>', yeni)
+    const text = unsubMetniniDamgala('çıkmak: {{unsub}}', yeni)
+    assert.equal(html, '<a href="https://www.notya.io/api/pazarlama/unsub?t=prod">listeden</a>')
+    assert.equal(text, 'çıkmak: https://www.notya.io/api/pazarlama/unsub?t=prod')
   })
   it('click webhook reads nested link', () => {
     const r = izlemeOlayiCoz(JSON.stringify({

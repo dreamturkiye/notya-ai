@@ -59,6 +59,15 @@ export function aboneBaglantisi(contactId: string, kok = process.env.NEXT_PUBLIC
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/unsub?t=${encodeURIComponent(t)}` : null
 }
 
+/** Stamp the send-time unsub URL into html/text so a queued draft never keeps a stale HMAC. */
+export function unsubMetniniDamgala(metin: string, unsubUrl: string): string {
+  const hedef = String(unsubUrl || '').trim()
+  if (!hedef) return String(metin || '')
+  return String(metin || '')
+    .replace(/https?:\/\/[^\s"'<>]*\/api\/pazarlama\/unsub\?t=[^&\s"'<>]+/gi, hedef)
+    .replace(/\{\{\s*unsub\s*\}\}/g, hedef)
+}
+
 export function videoBaglantisi(contactId: string, videoId: string, kok = process.env.NEXT_PUBLIC_APP_URL || 'https://www.notya.io', anahtar?: string): string | null {
   const t = videoJetonu(contactId, videoId, anahtar)
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/video?t=${encodeURIComponent(t)}` : null
