@@ -92,5 +92,15 @@ export async function syncSubscriptionToDb(sb: SupabaseClient, sub: Stripe.Subsc
     })
     .eq('id', userId)
 
+  if (status === 'active') {
+    try {
+      const { data: satir } = await sb.from('users').select('email').eq('id', userId).maybeSingle()
+      const { ucretliDonusumIsle } = await import('@/lib/pazarlama/donusum')
+      await ucretliDonusumIsle(sb, (satir as { email?: string | null } | null)?.email)
+    } catch (e) {
+      console.error('[stripeSync] pazarlama CRM', e instanceof Error ? e.message : e)
+    }
+  }
+
   return userId
 }

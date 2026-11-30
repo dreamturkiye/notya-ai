@@ -4,7 +4,9 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ayarOku, jsonbDogruMu } from './depo'
+import { hekimEslesmesiniOku, kampanyaZiyaretOku, type KampanyaZiyaret } from './donusum'
 import { MAMUR_DEMO_VARSAYILAN } from './sabitler'
+import type { IletisimDurumu } from './tipler'
 
 export function oran(a: number, b: number) {
   return b <= 0 ? 0 : Math.round((1000 * a) / b) / 10
@@ -37,6 +39,16 @@ export type PazarlamaKisiHuni = {
   clicked: number
   video: number
   demoIstenen: number
+  replied: number
+}
+
+/** Kaan's five campaign-effectiveness tiles. Counts only — live tables, never estimates. */
+export type PazarlamaEtki = {
+  ziyaret: KampanyaZiyaret
+  yanit: number
+  mamurDemo: number
+  deneme15: number
+  abonelik: number
 }
 
 export type PazarlamaAbSatir = {
@@ -71,6 +83,7 @@ export type PazarlamaOzet = {
   mamurToplam: number
   kuyrukBekleyen: number
   gonderimAcik: boolean
+  etki: PazarlamaEtki
 }
 
 const BOS_OLAY: PazarlamaOlaySayilari = {
@@ -109,8 +122,10 @@ export function ozetKimlikTasiyorMu(o: unknown): boolean {
   return /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(json)
 }
 
-export function kampanyaTrafikVarMi(o: Pick<PazarlamaOzet, 'olay' | 'kisi' | 'hun'>): boolean {
+export function kampanyaTrafikVarMi(o: Pick<PazarlamaOzet, 'olay' | 'kisi' | 'hun' | 'etki'>): boolean {
   return o.olay.sent > 0 || o.kisi.sent > 0 || o.hun.demo > 0 || o.hun.opened > 0
+    || o.etki.ziyaret.goruntuleme > 0 || o.etki.yanit > 0 || o.etki.mamurDemo > 0
+    || o.etki.deneme15 > 0 || o.etki.abonelik > 0
 }
 
 export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
@@ -136,25 +151,40 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
   ])
   const mamurToplam = typeof mamurHam === 'number' ? mamurHam : Number(mamurHam) || MAMUR_DEMO_VARSAYILAN
 
-  const { data: kisiId } = await sb.from('pazarlama_contacts').select('id, segment, intent_score')
+  const { data: kisiId } = await sb.from('pazarlama_contacts').select('id, segment, intent_score, email_norm, email, status, demo_requested, trial_started, paid_at')
   const { data: dokunus } = await sb.from('pazarlama_touch_history').select('event, subject, video_id, sequence_step_id, contact_id, a_b_variant, resend_id')
   const { data: adimlar } = await sb.from('pazarlama_sequence_steps').select('id, sira')
   const { data: abKayit } = await sb.from('pazarlama_ab_tests').select('ad, varyant, gonderilen, acilan, tiklanan, kazanan, olduruldu, step_id')
+  const ziyaret = await kampanyaZiyaretOku(sb)
 
   const adimAd = new Map<string, string>()
   for (const a of adimlar || []) adimAd.set(String((a as { id: string }).id), `adım ${(a as { sira: number }).sira}`)
 
+  type KisiSatir = {
+    id: string
+    segment: string
+    intent_score: number
+    email_norm: string
+    email?: string | null
+    status: IletisimDurumu
+    demo_requested?: boolean
+    trial_started?: string | null
+    paid_at?: string | null
+  }
   const kisiSeg = new Map<string, string>()
+  const kisiEslesme: { email_norm: string; email?: string | null; status: IletisimDurumu }[] = []
   const niyetKova: Record<string, number> = { '0-19': 0, '20-39': 0, '40-59': 0, '60-79': 0, '80-100': 0 }
   let niyetToplam = 0, niyetN = 0
   for (const k of kisiId || []) {
-    const r = k as { id: string; segment: string; intent_score: number }
+    const r = k as KisiSatir
     kisiSeg.set(r.id, r.segment)
+    kisiEslesme.push({ email_norm: r.email_norm, email: r.email, status: r.status })
     niyetToplam += r.intent_score
     niyetN++
     const b = r.intent_score < 20 ? '0-19' : r.intent_score < 40 ? '20-39' : r.intent_score < 60 ? '40-59' : r.intent_score < 80 ? '60-79' : '80-100'
     niyetKova[b]++
   }
+  const hekim = await hekimEslesmesiniOku(sb, kisiEslesme)
 
   const segment: PazarlamaOzet['kesitler']['segment'] = {}
   const videoMap: Record<string, { n: number }> = {}
@@ -162,7 +192,7 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
   const adimMap = new Map<string, { n: number; acilan: number }>()
   const olay: PazarlamaOlaySayilari = { ...BOS_OLAY }
   const kisiKumeleri: Record<keyof Omit<PazarlamaKisiHuni, 'toplam' | 'demoIstenen'>, Set<string>> = {
-    sent: new Set(), opened: new Set(), clicked: new Set(), video: new Set(),
+    sent: new Set(), opened: new Set(), clicked: new Set(), video: new Set(), replied: new Set(),
   }
   const varyantByResend = new Map<string, string>()
   const stepByResend = new Map<string, string>()
@@ -188,6 +218,7 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
     if (r.event === 'opened') kisiKumeleri.opened.add(r.contact_id)
     if (r.event === 'clicked') kisiKumeleri.clicked.add(r.contact_id)
     if (r.event === 'video_watched') kisiKumeleri.video.add(r.contact_id)
+    if (r.event === 'replied') kisiKumeleri.replied.add(r.contact_id)
 
     const seg = kisiSeg.get(r.contact_id) || 'standart'
     if (!segment[seg]) segment[seg] = { gonderilen: 0, acilan: 0, tiklanan: 0, oranAc: 0, oranTik: 0 }
@@ -267,6 +298,14 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
       clicked: kisiKumeleri.clicked.size,
       video: kisiKumeleri.video.size,
       demoIstenen,
+      replied: kisiKumeleri.replied.size,
+    },
+    etki: {
+      ziyaret,
+      yanit: kisiKumeleri.replied.size,
+      mamurDemo: Math.max(demo, demoIstenen),
+      deneme15: hekim.trial,
+      abonelik: hekim.paid,
     },
     kesitler: {
       segment,

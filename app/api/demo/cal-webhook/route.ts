@@ -13,10 +13,12 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { hizSiniri, istekIp } from '@/lib/belge/hizSiniri'
+import { servisSupabase } from '@/lib/doktor/serverAuth'
 import { IMZA_BASLIGI, calImzasiGecerli, calOlayiCoz } from '@/lib/demo/calOnay/calOlayi'
 import { demoEpostasi } from '@/lib/demo/calOnay/eposta'
 import { demoEpostasiGonder } from '@/lib/demo/calOnay/gonder'
 import { DEMO_ETKINLIKLERI } from '@/lib/demo/calOnay/metinler'
+import { demoRezervasyonuIsle } from '@/lib/pazarlama/donusum'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -51,6 +53,13 @@ export async function POST(req: NextRequest) {
   const r = c.r
   const etkinlik = DEMO_ETKINLIKLERI[r.etkinlik]
   if (!etkinlik) return yanit(200, { tamam: true, yoksayildi: `etkinlik:${r.etkinlik}` })
+
+  // TPK CRM: match attendee e-mail to an existing pazarlama_contact. Never create a contact from Cal.com.
+  try {
+    await demoRezervasyonuIsle(servisSupabase(), r)
+  } catch (e) {
+    console.error('[demo/cal-webhook] pazarlama CRM', e instanceof Error ? e.message : e)
+  }
 
   const apiAnahtari = process.env.RESEND_API_KEY
   if (!apiAnahtari) {
