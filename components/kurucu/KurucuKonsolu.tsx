@@ -21,6 +21,10 @@ const ZiyaretcilerBolumu = dynamic(() => import('./ZiyaretcilerBolumu'), {
   ssr: false,
   loading: () => <p style={{ color: R.muted, marginTop: 28 }}>Loading visitors…</p>,
 })
+const KampanyaBolumu = dynamic(() => import('./KampanyaBolumu'), {
+  ssr: false,
+  loading: () => <p style={{ color: R.muted, marginTop: 28 }}>Loading campaign…</p>,
+})
 
 type Durum = { tur: 'yukleniyor' } | { tur: 'yok' } | { tur: 'hata' } | { tur: 'tamam'; veri: KurucuKonsolVerisi }
 
@@ -89,7 +93,7 @@ function UlkeBolumu({ u }: { u: KonsolUlkesi }) {
   )
 }
 
-export function KonsolGorunumu({ veri }: { veri: KurucuKonsolVerisi }) {
+export function KonsolGorunumu({ veri, kampanya }: { veri: KurucuKonsolVerisi; kampanya?: React.ReactNode }) {
   const s = veri.stripe
   return (
     <div>
@@ -97,6 +101,7 @@ export function KonsolGorunumu({ veri }: { veri: KurucuKonsolVerisi }) {
         <h2 style={{ fontFamily: CHROME_FONT.serif, fontSize: 22, color: R.ink, margin: '0 0 10px' }}>All countries</h2>
         <OzetKutulari o={veri.toplam} />
       </section>
+      {kampanya}
       <ZiyaretcilerBolumu ulkeler={veri.ulkeler} />
       <section style={{ marginTop: 28 }}>
         <h2 style={{ fontFamily: CHROME_FONT.serif, fontSize: 22, color: R.ink, margin: '0 0 10px' }}>Conversions (Stripe)</h2>
@@ -153,6 +158,7 @@ export default function KurucuKonsolu() {
           {/* ESNEK-GELISIM: the El Notu quality dashboard (same founder allowlist on its own route) */}
           {d.tur === 'tamam' && (
             <span style={{ display: 'flex', gap: 16 }}>
+              <a href="/pazarlama" style={{ color: R.pine, fontSize: 14 }}>Outreach →</a>
               <a href="/kurucu/el-notu" style={{ color: R.pine, fontSize: 14 }}>El Notu quality →</a>
               {/* AKKS: Ayşe's internal clinical quality standard (same founder allowlist on its own route) */}
               <a href="/kurucu/ayse-kalite" style={{ color: R.pine, fontSize: 14 }}>Ayşe Kalite →</a>
@@ -162,7 +168,7 @@ export default function KurucuKonsolu() {
         </div>
         {d.tur === 'yukleniyor' ? <p style={{ color: R.muted }}>Loading…</p>
           : d.tur === 'hata' ? <p style={{ color: R.warn }}>Could not load. Try again in a moment.</p>
-          : <KonsolGorunumu veri={d.veri} />}
+          : <KonsolGorunumu veri={d.veri} kampanya={<KampanyaBolumu />} />}
       </div>
     </div>
   )
