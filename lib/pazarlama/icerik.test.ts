@@ -9,7 +9,10 @@ import {
   adimSec, adParca, bosSelamlamaOnar, icerikUret, selamlamaYap, SELAMLAMA_YEDEK, soyadParca,
 } from './icerik'
 import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, pazarlamaUtm, SITE_KOKU } from './sabitler'
-import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_B_GOVDE, TOHUM_GUN0_B_KONU } from './tohum'
+import {
+  TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_B_GOVDE, TOHUM_GUN0_B_KONU,
+  TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_2_KONU, TOHUM_TAKIP_3_GOVDE, TOHUM_TAKIP_3_KONU,
+} from './tohum'
 import type { AdimSablonu } from './tipler'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'x'.repeat(32)
@@ -202,5 +205,97 @@ describe('nurture Day 0 50/50 kuyruğa yazar; gönderim kapalı kalır', () => {
       assert.match(String(k.body_text), /\/api\/pazarlama\/unsub\?/)
       assert.doesNotMatch(String(k.body_text), /Sayın Dr\.\s*,/)
     }
+  })
+})
+
+describe('takip 2–3 interpolasyon', () => {
+  it('sira 2: selamlama + kayıt birincil + demo; boş soyadda Değerli Meslektaşım', () => {
+    const t = uret({ subject: TOHUM_TAKIP_2_KONU, body: TOHUM_TAKIP_2_GOVDE, sira: 2, variant: 'A' })
+    assert.equal(t.subject, TOHUM_TAKIP_2_KONU)
+    assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
+    const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
+    const demo = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
+    assert.ok(t.bodyText.includes(kayit), t.bodyText)
+    assert.ok(t.bodyText.includes(demo), t.bodyText)
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
+    assert.doesNotMatch(t.bodyText, /\{\{/)
+    const bos = uret({ subject: TOHUM_TAKIP_2_KONU, body: TOHUM_TAKIP_2_GOVDE, sira: 2, adSoyad: null, unvan: null })
+    assert.match(bos.bodyText, /^Değerli Meslektaşım,/)
+    assert.doesNotMatch(bos.bodyText, /Sayın Dr\.\s*,/)
+  })
+  it('sira 3: son pencere; demo birincil, kayıt durur', () => {
+    const t = uret({ subject: TOHUM_TAKIP_3_KONU, body: TOHUM_TAKIP_3_GOVDE, sira: 3, variant: 'A' })
+    assert.equal(t.subject, TOHUM_TAKIP_3_KONU)
+    assert.match(t.bodyText, /bu dizideki son notum/)
+    assert.ok(t.bodyText.includes('utm_campaign=pediatri-s3'))
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
+  })
+})
+
+describe('nurture sira 2 ilgi beklemez; sira 3 son adımdır', () => {
+  let db: SahteVeritabani
+  beforeEach(() => { db = new SahteVeritabani() })
+
+  it('Day 0 sonrası herkese sira 2 yazar; sira 3 sonrası next_action kapanır; gönderim kapalı', async () => {
+    const seq = '11111111-1111-4111-8111-111111111111'
+    const step1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
+    const step2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+    const step3 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
+    db.ekle('pazarlama_sequences', { id: seq, slug: 'yuksek-7gun', ad: 'y', aktif: true })
+    db.ekle('pazarlama_sequence_steps', {
+      id: step1, sequence_id: seq, sira: 1, delay_hours: 0,
+      subject_template: TOHUM_GUN0_A_KONU, body_template: TOHUM_GUN0_A_GOVDE,
+      video_id: null, a_b_variant: 'A', kanal: 'email',
+    })
+    db.ekle('pazarlama_sequence_steps', {
+      id: step2, sequence_id: seq, sira: 2, delay_hours: 48,
+      subject_template: TOHUM_TAKIP_2_KONU, body_template: TOHUM_TAKIP_2_GOVDE,
+      video_id: null, a_b_variant: 'A', kanal: 'email',
+    })
+    db.ekle('pazarlama_sequence_steps', {
+      id: step3, sequence_id: seq, sira: 3, delay_hours: 120,
+      subject_template: TOHUM_TAKIP_3_KONU, body_template: TOHUM_TAKIP_3_GOVDE,
+      video_id: null, a_b_variant: 'A', kanal: 'email',
+    })
+    db.ekle('pazarlama_brand_voice', {
+      slug: 'tr-pediatri', gonderen_adres: 'Notya · İstanbul', kvkk_footer: 'listeden',
+      video_map: {}, forbidden_words: [], preferred_phrases: [], onay_durumu: 'taslak',
+    })
+    db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: false })
+    const cid = '00000000-0000-4000-8000-000000000000'
+    const now = new Date().toISOString()
+    db.ekle('pazarlama_contacts', {
+      id: cid, email: 'a@ornek.tr', email_norm: 'a@ornek.tr', ad_soyad: 'Ali Yılmaz', unvan: 'Uzm. Dr.',
+      uzmanlik: 'Pediatri', yan_dal: null, kurum: null, il: null, telefon: null, orcid: null,
+      data_quality_score: 80, segment: 'yuksek', status: 'cold',
+      owner_agent: null, last_touch: null, next_action: now,
+      intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+      unsubscribed_at: null, sequence_id: seq, sequence_step_index: 1, source: 'test',
+      created_at: now, updated_at: now,
+    })
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r2 = await nurtureCalistir(sb, 10)
+    assert.equal(r2.kuyruk, 1)
+    const k2 = db.tablo('pazarlama_send_queue')[0]
+    assert.equal(k2.sequence_step_id, step2)
+    assert.match(String(k2.subject), /15 gün, kart yok/)
+    assert.match(String(k2.body_text), /notya\.io\/kayit/)
+    const kisi2 = db.tablo('pazarlama_contacts')[0]
+    assert.equal(kisi2.sequence_step_index, 2)
+    assert.ok(kisi2.next_action)
+    const bekleMs = new Date(String(kisi2.next_action)).getTime() - Date.now()
+    assert.ok(bekleMs > 70 * 3600_000 && bekleMs < 74 * 3600_000, `gap ${bekleMs}`)
+
+    db.tablo('pazarlama_contacts')[0].next_action = new Date().toISOString()
+    const r3 = await nurtureCalistir(sb, 10)
+    assert.equal(r3.kuyruk, 1)
+    const k3 = db.tablo('pazarlama_send_queue').find((k) => k.sequence_step_id === step3)
+    assert.ok(k3)
+    assert.match(String(k3?.subject), /son notu/)
+    const kisi3 = db.tablo('pazarlama_contacts')[0]
+    assert.equal(kisi3.sequence_step_index, 3)
+    assert.equal(kisi3.next_action, null)
+    assert.equal(db.tablo('pazarlama_ayar').find((a) => a.anahtar === 'gonderim_acik')?.deger, false)
   })
 })
