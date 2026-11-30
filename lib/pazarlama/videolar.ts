@@ -20,11 +20,11 @@ export type Video = {
 };
 
 export const TANITIM_VIDEOSU: Video = {
-  id: "nyk3j5VW8lA",
+  id: "7q7HCNkEot0",
   baslik: "Notya | Hekimlerin Akıllı Meslektaşı: Muayene Biter, Not Hazırdır",
   aciklama:
     "Notya ile bir muayenehane günü: randevu takviminden muayeneye, muayene notundan hastanın Sağlığım sayfasına kadar tek akış. Gerçek uygulama ekranlarıyla.",
-  yuklemeTarihi: "2026-11-28",
+  yuklemeTarihi: "2026-11-30",
   sayfa: "/videolar",
 };
 
