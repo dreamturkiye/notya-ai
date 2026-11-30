@@ -8,11 +8,18 @@
  *   • ilk muayene → "ilk kez geliyor" + intake formu doldurdu mu + alerji (formdan)
  *   • ek işaretler: aktif ilaç sayısı, okunmamış mesajı var mı
  * Yeni ekran yok — dashboard "Bugün" görünümü bu listeyi gösterir.
+ *
+ * SEKRETER-09 (Kaan, 2026-11-30): the clinical part of the briefing (last diagnosis, plan, active medicine count)
+ * goes only to a role that may read notes (doctor, asistan) or to a secretary with the doctor's MBYS switch on.
+ * A secretary without it and the hasta danışmanı get the schedule, visit dates, intake state and messages only;
+ * the clinical columns are not read for them.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
 import { decrypt } from '@/lib/security/encryption'
 import { arsivsizIlaclar, arsivsizNotlar } from '@/lib/doktor/arsiv'
+import { izinVarMi } from '@/lib/doktor/personelYetki'
+import { mbysTamYetki } from '@/lib/enabiz/mbys/yetki'
 
 export const dynamic = 'force-dynamic'
 export const fetchCache = 'force-no-store'
@@ -64,8 +71,9 @@ type NotSatiri = { created_at: string; content_degerlendirme: string | null; con
 export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId } = oturum
+  const { supabase, doktorId, rol, personelId } = oturum
   const { bas, son } = trtGunSinirlari()
+  const klinik = izinVarMi(rol, 'not.oku') || (await mbysTamYetki(supabase, { rol, doktorId, personelId }))
 
   const { data: randevular, error } = await supabase
     .from('randevular')
@@ -83,10 +91,10 @@ export async function GET(req: NextRequest) {
     ? await Promise.all([
         supabase.from('patients').select('id, name_encrypted').eq('doctor_id', doktorId).in('id', hastaIdler),
         // NOTYA-ARSIV-01: arşivlenmiş muayene "son vizit" / vizit sayısı olarak brifinge girmez.
-        arsivsizNotlar(supabase, 'created_at, content_degerlendirme, content_plan, icd10_codes, sessions!inner(patient_id)')
+        arsivsizNotlar(supabase, klinik ? 'created_at, content_degerlendirme, content_plan, icd10_codes, sessions!inner(patient_id)' : 'created_at, sessions!inner(patient_id)')
           .eq('doctor_id', doktorId).not('approved_at', 'is', null).in('sessions.patient_id', hastaIdler)
           .order('created_at', { ascending: false }).limit(400),
-        arsivsizIlaclar(supabase, 'patient_id').eq('doctor_id', doktorId).in('patient_id', hastaIdler).eq('aktif', true),
+        klinik ? arsivsizIlaclar(supabase, 'patient_id').eq('doctor_id', doktorId).in('patient_id', hastaIdler).eq('aktif', true) : Promise.resolve(bos),
         supabase.from('hasta_mesaj_konulari').select('patient_id').eq('doctor_id', doktorId).in('patient_id', hastaIdler).eq('okundu_pratik', false).eq('pratik_arsiv', false),
         supabase.from('hasta_intake_formlari').select('patient_id, durum, form_data_encrypted, created_at').eq('doktor_id', doktorId).in('patient_id', hastaIdler).order('created_at', { ascending: false }),
       ])
@@ -133,8 +141,8 @@ export async function GET(req: NextRequest) {
     if (not) {
       const kodlar = Array.isArray(not.icd10_codes) ? (not.icd10_codes as { code?: string; description?: string; is_primary?: boolean }[]) : []
       const birincil = kodlar.find((k) => k.is_primary) || kodlar[0]
-      const tani = birincil?.description || ilkCumle(not.content_degerlendirme, 80)
-      const plan = ilkCumle(not.content_plan)
+      const tani = klinik ? birincil?.description || ilkCumle(not.content_degerlendirme, 80) : ''
+      const plan = klinik ? ilkCumle(not.content_plan) : ''
       const ne = r.tur === 'kontrol' ? 'Kontrol' : `${vizitSayisi + 1}. vizit`
       brifing = `${ne} — son vizit ${trTarih(not.created_at)}${tani ? `, ${tani}` : ''}.${plan ? ` Plan: ${plan}` : ''}`
     } else if (yeniHasta) {
@@ -152,7 +160,7 @@ export async function GET(req: NextRequest) {
     return {
       id: r.id, baslangic: r.baslangic, bitis: r.bitis, tur: r.tur, durum: r.durum,
       hastaAdi: ad, patientId: pid, yeniHasta, brifing, isaretler,
-      sonVizit: not ? { tarih: not.created_at, tani: ilkCumle(not.content_degerlendirme, 120), plan: ilkCumle(not.content_plan, 160) } : null,
+      sonVizit: not ? { tarih: not.created_at, tani: klinik ? ilkCumle(not.content_degerlendirme, 120) : '', plan: klinik ? ilkCumle(not.content_plan, 160) : '' } : null,
     }
   })
 

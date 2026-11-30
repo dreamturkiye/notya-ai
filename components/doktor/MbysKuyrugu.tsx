@@ -12,6 +12,7 @@
  * old identity-only queue.
  */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth'
 import { toolsCard, toolsInput, toolsLabel, toolsPrimaryBtn } from '@/lib/doktor/toolsUi'
 import { CHROME_FONT, CHROME_RENK } from '@/lib/doktor/chromeTheme'
@@ -81,7 +82,12 @@ const ikincilBtn: CSSProperties = { ...toolsPrimaryBtn(false), width: 'auto', pa
 const linkBtn: CSSProperties = { background: 'none', border: 'none', padding: 0, color: CHROME_RENK.pine, fontWeight: 700, fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }
 
 export default function MbysKuyrugu() {
-  const [gun, setGun] = useState(trBugun())
+  // SEKRETER-10: "En eskisine git" links here with ?gun=YYYY-MM-DD.
+  const aramaParam = useSearchParams()
+  const [gun, setGun] = useState(() => {
+    const g = aramaParam?.get('gun') || ''
+    return /^\d{4}-\d{2}-\d{2}$/.test(g) && g <= trBugun() ? g : trBugun()
+  })
   const [satirlar, setSatirlar] = useState<Satir[]>([])
   const [ayar, setAyar] = useState<MbysAyar | null>(null)
   const [rol, setRol] = useState<'doktor' | 'sekreter'>('doktor')
@@ -96,6 +102,8 @@ export default function MbysKuyrugu() {
   const [mesgul, setMesgul] = useState('')
   const [tamYetki, setTamYetki] = useState(false)
   const [bildirilmemis, setBildirilmemis] = useState(0)
+  /** SEKRETER-10: open items relative to TODAY (today + previous 30 days), whatever day is shown. */
+  const [genel, setGenel] = useState<{ bugun: number; onceki: { sayi: number; enEskiGun: string | null; gunSiniri: number } } | null>(null)
   const [hekimler, setHekimler] = useState<{ doktorId: string; doktorAdi: string }[]>([])
   const [seciliDr, setSeciliDr] = useState('')
   /** `${notId}:${kalem}` → the field groups being shown. */
@@ -113,6 +121,7 @@ export default function MbysKuyrugu() {
       setRol(j.rol && j.rol !== 'doktor' ? 'sekreter' : 'doktor')
       setTamYetki(j.tamYetki === true)
       setBildirilmemis(Number(j.ozet?.bildirilmemis) || 0)
+      setGenel(j.ozet?.onceki ? { bugun: Number(j.ozet.bugun) || 0, onceki: j.ozet.onceki } : null)
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kuyruk yüklenemedi.')
     } finally {
@@ -156,7 +165,9 @@ export default function MbysKuyrugu() {
         const md: MbysDurum = durum === 'bildirildi' ? 'kaydedildi' : durum === 'aktarildi' ? 'aktarildi' : s.durum
         setSatirlar((l) => l.map((x) => (x.notId === s.notId ? { ...x, durum: md } : x)))
       }
-      setBildirilmemis((b) => Math.max(0, b + (k.durum !== 'bildirildi' && yeni === 'bildirildi' ? -1 : k.durum === 'bildirildi' && yeni !== 'bildirildi' ? 1 : 0)))
+      const fark = k.durum !== 'bildirildi' && yeni === 'bildirildi' ? -1 : k.durum === 'bildirildi' && yeni !== 'bildirildi' ? 1 : 0
+      setBildirilmemis((b) => Math.max(0, b + fark))
+      if (fark) setGenel((g) => (g ? (gun === trBugun() ? { ...g, bugun: Math.max(0, g.bugun + fark) } : { ...g, onceki: { ...g.onceki, sayi: Math.max(0, g.onceki.sayi + fark) } }) : g))
       sayiDegisti()
     } catch (e) {
       setHata(e instanceof Error ? e.message : 'Kaydedilemedi.')
@@ -376,6 +387,22 @@ export default function MbysKuyrugu() {
           {bildirilmemis
             ? `${gun === trBugun() ? 'Bugün' : gunAdi(gun)} bildirilmemiş ${bildirilmemis} kayıt var.`
             : `${gun === trBugun() ? 'Bugünün' : `${gunAdi(gun)} gününün`} bütün kayıtları bildirildi.`}
+        </div>
+      )}
+      {tamYetki && !yukleniyor && genel && (genel.onceki.sayi > 0 || (gun !== trBugun() && genel.bugun > 0)) && (
+        <div role="status" style={{ marginTop: 8, borderRadius: 12, padding: '10px 14px', fontSize: 14, background: '#FFF6E5', color: '#7A5B1E', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 200, fontWeight: 700 }}>
+            {[
+              gun !== trBugun() && genel.bugun > 0 ? `Bugün bildirilmemiş ${genel.bugun} kayıt` : '',
+              genel.onceki.sayi > 0 ? `Önceki günlerden ${genel.onceki.sayi} bildirilmemiş kayıt (son ${genel.onceki.gunSiniri} gün)` : '',
+            ].filter(Boolean).join(' · ')}
+          </span>
+          {genel.onceki.enEskiGun && genel.onceki.enEskiGun !== gun && (
+            <button type="button" style={ikincilBtn} onClick={() => setGun(genel.onceki.enEskiGun as string)}>
+              En eskisine git ({gunAdi(genel.onceki.enEskiGun)})
+            </button>
+          )}
+          {gun !== trBugun() && <button type="button" style={linkBtn} onClick={() => setGun(trBugun())}>Bugüne dön</button>}
         </div>
       )}
 

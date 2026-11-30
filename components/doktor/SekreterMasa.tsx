@@ -20,6 +20,7 @@ import TakipPaneli from '@/components/doktor/TakipPaneli'
 import { izinVarMi, personelRoluMu, ROL_KISA_ETIKETI_TR, type PratikRol } from '@/lib/doktor/personelYetki'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import { MBYS_SAYAC_YOLU } from '@/lib/enabiz/mbys/gunlukListe'
+import MbysHatirlatmaKarti from '@/components/doktor/MbysHatirlatmaKarti'
 
 type RandevuSatir = {
   id: string
@@ -77,7 +78,7 @@ export default function SekreterMasa() {
   const [gelenSayi, setGelenSayi] = useState(0)
   // SEKRETER-DENETIM-2026-11: vaccine stock shortcut only when the doctor's stock module is on.
   const [asiStokAcik, setAsiStokAcik] = useState(false)
-  // SEKRETER-01: today's MBYS items not yet reported (null = no MBYS right: the doctor's switch is off).
+  // SEKRETER-01: null = no MBYS right (the doctor's switch is off) — old shortcut label, no reminder card.
   const [mbysSayi, setMbysSayi] = useState<number | null>(null)
   const [yukleniyor, setYukleniyor] = useState(true)
   // MOBIL-PERSONEL-01: this desk serves all three staff roles; each sees only the cards its role may use.
@@ -412,17 +413,7 @@ export default function SekreterMasa() {
         <TakipPaneli kartStili={kart} />
         {can('portal.baglanti') && <RandevuTalepleri kartStili={kart} />}
         {can('gelen_belge') && <GelenBelgelerKarti kartStili={kart} />}
-        {mbysSayi !== null && mbysSayi > 0 && (
-          <div style={{ ...kart, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div style={S({ flex: 1, minWidth: 180 })}>
-              <div style={S({ fontWeight: 700, fontSize: 15 })}>Bugün bildirilmemiş {mbysSayi} MBYS kaydı</div>
-              <div style={S({ fontSize: 13, color: CHROME_RENK.muted, marginTop: 2 })}>Gün bitmeden muayene, reçete ve raporları MBYS’ye girip işaretleyin.</div>
-            </div>
-            <button type="button" onClick={() => router.push('/doktor-tools/enabiz/mbys')} style={S({
-              background: CHROME_RENK.pine, color: '#FAF8F4', border: 'none', borderRadius: 10, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', minHeight: 40,
-            })}>Listeyi aç</button>
-          </div>
-        )}
+        {mbysSayi !== null && <MbysHatirlatmaKarti kartStili={kart} />}
         {mesajlar.length > 0 && (
           <div style={{ ...kart, padding: '16px 18px' }}>
             <div style={S({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 })}>

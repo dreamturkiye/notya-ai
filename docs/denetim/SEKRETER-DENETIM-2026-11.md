@@ -205,8 +205,14 @@ Kaan approved three things on 2026-11-30. All three are done. MBYS / e-Nabız is
   Each branch kept its own wording.
 - Finding: in the au and uz builds only `*.ulke.*` files are routes (`pageExtensions` in next.config.mjs), so this route was not served there. The port keeps the shared code safe. The queue entry is marked carried.
 
+### 4. SEKRETER-09 and SEKRETER-10 (Kaan approved, 2026-11-30) — CLOSED
+
+- **SEKRETER-09:** the switch now also governs the e-Nabız masa. With it off, the secretary sees identity and administrative fields only (T.C., ad soyad, muayene tarihi, tesis kodu, diploma no). The clinical columns are not read for her and there is no technical package; the screen tells her the doctor can open the rest in Ayarlar › Personel. The doctor and a secretary with the switch on are unchanged. Other paths that served note content to the secretary were closed in the same change: the Günün programı briefing (diagnosis, plan and medicine count only for roles that read notes or a secretary with the switch — this also corrects the hasta danışmanı, whose role excludes note content) and `/api/doktor/konsult`, `/api/doktor/not-konsult`, `/api/sessions/ses-yukle` (secretary 403). Already safe: the MBYS list / record / bildir routes (switch-gated), the patient-file visit list and the epikriz / SGK rapor tools (they use the caller's own id), the voice assistant routes (doctor only).
+- **SEKRETER-10:** "Önceki günlerden N bildirilmemiş kayıt" over the previous **30 days** with an "En eskisine git" jump, on the list banner, the menu badge (one number: today + earlier) and the Ana Sayfa card — for the doctor and for a secretary with the switch on. One batched read per request (notes by `idx_notes_doctor_id`, then sessions, then patients / documents / statuses in parallel); EXPLAIN on production shows an Index Scan.
+- Tests: `lib/security/sekreter-mbys.test.ts` 20/20 (masa switch off / on / doctor, A↔B, Günün programı, closed consult and audio routes, earlier-days count with the 30-day bound and the oldest day), `lib/enabiz/mbys/gunlukListe.test.ts`, `lib/doktor/personelYetki.test.ts`.
+
 ### Open after this follow-up
 
-- **SEKRETER-09:** masa clinical fields when the switch is off (Kaan).
-- **SEKRETER-10:** reminder for earlier days (Kaan / Claude).
 - **SEKRETER-11:** live check with a real secretary (Claude + a secretary).
+- **SEKRETER-12:** the secretary's patient-file read (chronic diseases, allergies, medicines) is not governed by the switch (Kaan).
+- **SEKRETER-13:** visits older than 30 days are outside the reminder (Claude, revisit if needed).

@@ -59,6 +59,23 @@ export const MBYS_SAYI_OLAY = 'notya:mbys-sayi'
 /** Read-only count endpoint behind the badge (403 without the full MBYS right). */
 export const MBYS_SAYAC_YOLU = '/api/doktor/araclar/enabiz/mbys?sayac=1'
 
+/** What the count endpoint answers (SEKRETER-10). */
+export type MbysSayac = { gun: string; sayi: number; toplam: number; onceki: { sayi: number; enEskiGun: string | null; gunSiniri: number } }
+
+function trGunKisa(gun: string): string {
+  const d = new Date(`${gun}T12:00:00Z`)
+  return Number.isNaN(d.getTime()) ? gun : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}
+
+/** The reminder lines (Ana Sayfa card, list banner). null = nothing open. */
+export function gunlukHatirlatmaMetni(s: { sayi: number; onceki: { sayi: number; enEskiGun: string | null } }): { bugun: string; onceki: string } | null {
+  const bugun = s.sayi > 0 ? `Bugün bildirilmemiş ${s.sayi} MBYS kaydı` : ''
+  const onceki = s.onceki.sayi > 0
+    ? `Önceki günlerden ${s.onceki.sayi} bildirilmemiş kayıt${s.onceki.enEskiGun ? ` (en eskisi ${trGunKisa(s.onceki.enEskiGun)})` : ''}`
+    : ''
+  return bugun || onceki ? { bugun, onceki } : null
+}
+
 // ── Statuses ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** What the list shows. Stored: aktarildi / kaydedildi (= Bildirildi) / hata. Bekliyor = no row. */

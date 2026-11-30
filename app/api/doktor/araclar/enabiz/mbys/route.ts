@@ -75,19 +75,24 @@ const AKT_ALANLARI = 'note_id, kalem, durum, hata_notu, yapan_id, yapan_rol, upd
 /** A row written before migration 222 has no kalem: it is the muayene. */
 const kalemi = (a: { kalem?: string | null }): MbysKalem => mbysKalemCoz(a.kalem) ?? 'muayene'
 
+/** SEKRETER-10: how far back the "Önceki günlerden" reminder looks (days before today, Türkiye time). */
+const ONCEKI_GUN_SINIRI = 30
+
+const trGun = (iso: unknown): string => new Date(new Date(String(iso)).getTime() + 3 * 3600e3).toISOString().slice(0, 10)
+
 /**
- * The day's approved visits of THIS doctor and their items. Batched: notes → sessions → (patients, documents, statuses)
- * in parallel; no per-visit query (performans bütçesi). `hastalarTam` = also decrypt what the MBYS record needs.
+ * Approved visits of THIS doctor in [bas, son) and their items. Batched: notes → sessions → (patients, documents,
+ * statuses) in parallel; no per-visit query (performans bütçesi). `hastalarTam` = also decrypt what the MBYS record
+ * needs (the list); without it only ownership + e-Nabız refusal are read (badge, reminders).
  */
-async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarTam: boolean) {
-  const { gun, bas, son } = trGunAraligi(gunQ)
+async function aralikVerisi(supabase: Sb, doktorId: string, bas: string, son: string, hastalarTam: boolean, sinir: number) {
   const { data: notlarHam } = await arsivsizNotlar(supabase, `${NOT_ALANLARI}, content_ilaclar`)
     .eq('doctor_id', doktorId)
     .not('approved_at', 'is', null)
     .gte('created_at', bas)
     .lt('created_at', son)
     .order('created_at', { ascending: true })
-    .limit(200)
+    .limit(sinir)
   const notlar = (notlarHam || []) as unknown as Record<string, unknown>[]
   const seansIds = [...new Set(notlar.map((n) => String(n.session_id)))]
   const { data: seanslar } = seansIds.length
@@ -98,12 +103,12 @@ async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarT
   const notIds = notlar.map((n) => String(n.id))
   const [hastalar, sahipler, belgeQ, aktQ] = await Promise.all([
     hastalarTam ? hastaBilgileri(supabase, doktorId, hastaIds) : Promise.resolve(null),
-    // Light ownership read for the badge (no decryption).
+    // Light ownership read for the badge / reminders (no decryption).
     !hastalarTam && hastaIds.length
       ? supabase.from('patients').select('id, enabiz_gonderilmesin').eq('doctor_id', doktorId).in('id', hastaIds)
       : Promise.resolve({ data: [] as { id: string; enabiz_gonderilmesin?: boolean }[] }),
     hastaIds.length
-      ? supabase.from('belgeler').select('patient_id, tur, created_at').eq('ulke', 'tr').eq('doctor_id', doktorId).in('patient_id', hastaIds).gte('created_at', bas).lt('created_at', son).limit(500)
+      ? supabase.from('belgeler').select('patient_id, tur, created_at').eq('ulke', 'tr').eq('doctor_id', doktorId).in('patient_id', hastaIds).gte('created_at', bas).lt('created_at', son).limit(sinir * 3)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     notIds.length
       ? supabase.from('mbys_aktarimlar').select(AKT_ALANLARI).eq('doctor_id', doktorId).in('note_id', notIds)
@@ -113,10 +118,11 @@ async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarT
   const sahip = hastalar
     ? new Set([...hastalar.entries()].filter(([, h]) => !h.kilit).map(([id]) => id))
     : new Set(((sahipler.data || []) as { id: string; enabiz_gonderilmesin?: boolean }[]).filter((p) => p.enabiz_gonderilmesin !== true).map((p) => String(p.id)))
-  // A document joins the patient's latest visit of the day that started before it (else the first visit of the day).
+  // A document joins the patient's latest visit OF THAT DAY that started before it (else that day's first visit).
   const belgeTurleri = new Map<string, string[]>()
   for (const b of (belgeQ.data || []) as { patient_id: string; tur: string; created_at: string }[]) {
-    const adaylar = notlar.filter((n) => seansHasta.get(String(n.session_id)) === String(b.patient_id))
+    const gunu = trGun(b.created_at)
+    const adaylar = notlar.filter((n) => seansHasta.get(String(n.session_id)) === String(b.patient_id) && trGun(n.created_at) === gunu)
     if (!adaylar.length) continue
     const once = adaylar.filter((n) => String(n.created_at) <= String(b.created_at))
     const hedef = String((once.length ? once[once.length - 1] : adaylar[0]).id)
@@ -124,7 +130,38 @@ async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarT
   }
   const akt = new Map<string, AktSatiri>()
   for (const a of (aktQ.data || []) as AktSatiri[]) akt.set(`${a.note_id}:${kalemi(a)}`, a)
-  return { gun, notlar, seansHasta, hastalar, sahip, belgeTurleri, akt }
+  return { notlar, seansHasta, hastalar, sahip, belgeTurleri, akt }
+}
+
+/** One day's data (the list). */
+async function gunVerisi(supabase: Sb, doktorId: string, gunQ: string, hastalarTam: boolean) {
+  const { gun, bas, son } = trGunAraligi(gunQ)
+  return { gun, ...(await aralikVerisi(supabase, doktorId, bas, son, hastalarTam, 200)) }
+}
+
+type Ozet = { bugun: number; onceki: { sayi: number; enEskiGun: string | null; gunSiniri: number } }
+
+/**
+ * SEKRETER-10: items not yet Bildirildi — today, and on the previous ONCEKI_GUN_SINIRI days with the oldest such day.
+ * ONE batched read over the whole window (notes by the doctor_id index, then three parallel reads), no decryption.
+ */
+async function bildirilmemisOzeti(supabase: Sb, doktorId: string): Promise<Ozet> {
+  const bugun = trGunAraligi('')
+  const bas = new Date(new Date(bugun.bas).getTime() - ONCEKI_GUN_SINIRI * 86400e3).toISOString()
+  const v = await aralikVerisi(supabase, doktorId, bas, bugun.son, false, 2000)
+  const o: Ozet = { bugun: 0, onceki: { sayi: 0, enEskiGun: null, gunSiniri: ONCEKI_GUN_SINIRI } }
+  for (const n of v.notlar) {
+    const hastaId = v.seansHasta.get(String(n.session_id)) || ''
+    if (!hastaId || !v.sahip.has(hastaId)) continue
+    const kalemler = vizitKalemleri({ ilaclar: n.content_ilaclar, belgeTurleri: v.belgeTurleri.get(String(n.id)) || [] })
+    const acik = bildirilmemisSayisi(kalemler.map((k) => ({ durum: gunlukDurum(v.akt.get(`${n.id}:${k}`)?.durum) })))
+    if (!acik) continue
+    const gun = trGun(n.created_at)
+    if (gun === bugun.gun) { o.bugun += acik; continue }
+    o.onceki.sayi += acik
+    if (!o.onceki.enEskiGun || gun < o.onceki.enEskiGun) o.onceki.enEskiGun = gun
+  }
+  return o
 }
 
 export async function GET(req: NextRequest) {
@@ -138,18 +175,11 @@ export async function GET(req: NextRequest) {
   const tamYetki = await mbysTamYetki(supabase, { rol, doktorId, personelId })
   const muayeneDahil = tamYetki
 
-  // ── Menu badge: today's items not yet Bildirildi ──
+  // ── Menu badge / Ana Sayfa reminder: today's and earlier days' items not yet Bildirildi (SEKRETER-10) ──
   if (sp.get('sayac') === '1') {
     if (!tamYetki) return NextResponse.json({ error: MBYS_YETKI_YOK_MESAJI }, { status: 403 })
-    const v = await gunVerisi(supabase, doktorId, '', false)
-    let sayi = 0
-    for (const n of v.notlar) {
-      const hastaId = v.seansHasta.get(String(n.session_id)) || ''
-      if (!hastaId || !v.sahip.has(hastaId)) continue
-      const kalemler = vizitKalemleri({ ilaclar: n.content_ilaclar, belgeTurleri: v.belgeTurleri.get(String(n.id)) || [] })
-      sayi += bildirilmemisSayisi(kalemler.map((k) => ({ durum: gunlukDurum(v.akt.get(`${n.id}:${k}`)?.durum) })))
-    }
-    return NextResponse.json({ gun: v.gun, sayi })
+    const o = await bildirilmemisOzeti(supabase, doktorId)
+    return NextResponse.json({ gun: trGunAraligi('').gun, sayi: o.bugun, onceki: o.onceki, toplam: o.bugun + o.onceki.sayi })
   }
 
   const ayar = await ayarOku(supabase, doktorId)
@@ -195,7 +225,10 @@ export async function GET(req: NextRequest) {
   }
 
   // ── The day's list ──
-  const v = await gunVerisi(supabase, doktorId, String(sp.get('gun') || ''), true)
+  const [v, ozet] = await Promise.all([
+    gunVerisi(supabase, doktorId, String(sp.get('gun') || ''), true),
+    tamYetki ? bildirilmemisOzeti(supabase, doktorId) : Promise.resolve(null),
+  ])
   const etiketler = tamYetki ? await yapanEtiketleri(supabase, doktorId, [...v.akt.values()]) : new Map<string, string>()
   const satirlar = []
   let bildirilmemis = 0
@@ -238,7 +271,11 @@ export async function GET(req: NextRequest) {
     }
     satirlar.push(satir)
   }
-  return NextResponse.json({ gun: v.gun, ayar, rol, tamYetki, satirlar, ...(tamYetki ? { ozet: { bildirilmemis } } : {}) })
+  return NextResponse.json({
+    gun: v.gun, ayar, rol, tamYetki, satirlar,
+    // bildirilmemis = the shown day; bugun / onceki = relative to today (SEKRETER-10), whatever day is shown.
+    ...(ozet ? { ozet: { bildirilmemis, bugun: ozet.bugun, onceki: ozet.onceki } } : {}),
+  })
 }
 
 const KIMLIK_ALANLARI = ['tcKimlikNo', 'pasaportNo', 'sahisNo', 'ad', 'soyad', 'uyruk'] as const

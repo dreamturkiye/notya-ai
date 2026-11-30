@@ -109,6 +109,19 @@ function personelKur(h: Hekim, rol: string, ad: string, o: { aktif?: boolean; us
   const personelId = db.ekle('personel', { doktor_id: h.id, user_id: userId, ad: 'QA', soyad: ad, ad_soyad: `QA ${ad}`, email: `${ad}@ornek.test`, rol, aktif: o.aktif ?? true, davet_kabul_edildi_at: new Date().toISOString() }).id
   return { token, userId, personelId }
 }
+/** An approved visit `gunOnce` days ago (Türkiye calendar), with a medicine → two items (muayene + reçete). */
+function eskiVizit(h: Hekim, gunOnce: number): string {
+  const zaman = new Date(Date.now() - gunOnce * 86400e3).toISOString()
+  const seans = db.ekle('sessions', { doctor_id: h.id, patient_id: h.hasta, specialty: 'pediatri', status: 'completed', created_at: zaman }).id
+  return db.ekle('notes', {
+    session_id: seans, doctor_id: h.id, note_type: 'soap', approved_at: zaman, created_at: zaman,
+    basvuru_yakinmasi: `Eski ${GIZLI(h.harf)}`, content_plan: `Eski plan ${GIZLI(h.harf)}`, icd10_codes: [], vitaller: {},
+    content_ilaclar: [{ ad: 'Parasetamol', doz: '120 mg' }],
+  }).id
+}
+const trGunu = (gunOnce: number) => new Date(Date.now() - gunOnce * 86400e3 + 3 * 3600e3).toISOString().slice(0, 10)
+const KLINIK_IZLER = (h: string) => [`Öksürük ${GIZLI(h)}`, `Plan ${GIZLI(h)}`, 'Amoksisilin', 'J02.9', 'İki gündür', 'Hiperemi']
+
 function sahneKur() {
   db = new SahteVeritabani()
   A = hekimKur('A')
@@ -137,6 +150,11 @@ describe('SEKRETER-01 — MBYS yetkisi ve Günün MBYS listesi (gerçek route ha
       bildir: await ice('app/api/doktor/araclar/enabiz/mbys/bildir/route'),
       personel: await ice('app/api/doktor/personel/route'),
       personelId: await ice('app/api/doktor/personel/[id]/route'),
+      masa: await ice('app/api/doktor/araclar/enabiz/route'),
+      gunProgrami: await ice('app/api/doktor/gun-programi/route'),
+      notKonsult: await ice('app/api/doktor/not-konsult/route'),
+      konsult: await ice('app/api/doktor/konsult/route'),
+      sesYukle: await ice('app/api/sessions/ses-yukle/route'),
     }
   })
   beforeEach(() => sahneKur())
@@ -285,6 +303,89 @@ describe('SEKRETER-01 — MBYS yetkisi ve Günün MBYS listesi (gerçek route ha
     it('asistan ve hasta danışmanı MBYS listesine/sayacına giremez', async () => {
       const s = await coz(R.mbys.GET(iste('GET', `${MBYS}?sayac=1`, { token: asistanA.token })))
       assert.equal(s.status, 403)
+    })
+  })
+
+  describe('SEKRETER-09 — anahtar e-Nabız masasını da yönetir; başka yoldan sızıntı yok', () => {
+    it('anahtar kapalı: masa yalnız kimlik / kurum alanları döner; klinik alan, paket ve klinik metin yok', async () => {
+      for (const tur of ['muayene', 'recete', 'epikriz', 'rapor']) {
+        const m = await coz(R.masa.GET(iste('GET', `/api/doktor/araclar/enabiz?notId=${A.not}&tur=${tur}`, { token: sekreterA.token })))
+        assert.equal(m.status, 200, 'pozitif kontrol: masa açılır')
+        assert.equal(m.json.klinikAlanlar, false)
+        assert.equal(m.json.paket, null)
+        assert.ok(m.json.cikti.alanlar.length > 0)
+        for (const a of m.json.cikti.alanlar) assert.ok(['tc', 'ad', 'tarih', 'tesis', 'diploma'].includes(a.id), `idari olmayan alan: ${a.id}`)
+        for (const iz of KLINIK_IZLER('A')) assert.ok(!m.metin.includes(iz), `${tur}: "${iz}" sızdı`)
+        assert.ok(m.metin.includes(GIZLI('A')), 'hasta adı (kimlik) görünür')
+      }
+    })
+    it('anahtar açık ve hekim: klinik alanlar görünür', async () => {
+      const dr = await coz(R.masa.GET(iste('GET', `/api/doktor/araclar/enabiz?notId=${A.not}`, { token: A.token })))
+      assert.equal(dr.json.klinikAlanlar, true); assert.ok(dr.metin.includes(`Plan ${GIZLI('A')}`) && dr.metin.includes(`Öksürük ${GIZLI('A')}`))
+      await anahtar(sekreterA, true)
+      const sk = await coz(R.masa.GET(iste('GET', `/api/doktor/araclar/enabiz?notId=${A.not}&tur=recete`, { token: sekreterA.token })))
+      assert.equal(sk.json.klinikAlanlar, true); assert.ok(sk.metin.includes('Amoksisilin'))
+    })
+    it('izolasyon korunur: A\'nın sekreteri (anahtar açık) B\'nin masasını açamaz', async () => {
+      await anahtar(sekreterA, true)
+      for (const q of [`notId=${B.not}`, `hastaId=${B.hasta}`]) {
+        const m = await coz(R.masa.GET(iste('GET', `/api/doktor/araclar/enabiz?${q}`, { token: sekreterA.token })))
+        assert.equal(m.status, 404); assert.ok(!m.metin.includes(GIZLI('B')))
+      }
+    })
+    it('Günün programı: anahtarsız sekreter tanı / plan / ilaç sayısı almaz; anahtar açıkken ve hekim alır', async () => {
+      db.ekle('randevular', { doktor_id: A.id, patient_id: A.hasta, baslangic: new Date().toISOString(), bitis: new Date(Date.now() + 1800e3).toISOString(), durum: 'planlandi', tur: 'kontrol' })
+      db.ekle('hasta_ilaclar', { doctor_id: A.id, patient_id: A.hasta, ilac_adi: 'Amoksisilin', aktif: true })
+      const kapali = await coz(R.gunProgrami.GET(iste('GET', '/api/doktor/gun-programi', { token: sekreterA.token })))
+      assert.equal(kapali.status, 200)
+      assert.equal(kapali.json.program.length, 1, 'pozitif kontrol: randevu görünür')
+      assert.ok(!kapali.metin.includes(`Plan ${GIZLI('A')}`) && !kapali.metin.includes('aktif ilaç'))
+      const dr = await coz(R.gunProgrami.GET(iste('GET', '/api/doktor/gun-programi', { token: A.token })))
+      assert.ok(dr.metin.includes(`Plan ${GIZLI('A')}`) && dr.metin.includes('aktif ilaç'))
+      await anahtar(sekreterA, true)
+      const acik = await coz(R.gunProgrami.GET(iste('GET', '/api/doktor/gun-programi', { token: sekreterA.token })))
+      assert.ok(acik.metin.includes(`Plan ${GIZLI('A')}`))
+    })
+    it('klinik konsült sohbetleri ve ses → SOAP sekretere 403 (anahtar açık olsa da)', async () => {
+      await anahtar(sekreterA, true)
+      const nk = await coz(R.notKonsult.POST(iste('POST', '/api/doktor/not-konsult', { token: sekreterA.token, govde: { notId: A.not, mesajlar: [{ rol: 'doktor', icerik: 'özet' }] } })))
+      assert.equal(nk.status, 403); assert.ok(!nk.metin.includes(GIZLI('A')))
+      const k = await coz(R.konsult.POST(iste('POST', '/api/doktor/konsult', { token: sekreterA.token, govde: { hastaId: A.hasta, mesajlar: [{ rol: 'doktor', icerik: 'özet' }] } })))
+      assert.equal(k.status, 403)
+      const sy = await coz(R.sesYukle.POST(iste('POST', '/api/sessions/ses-yukle', { token: sekreterA.token, govde: { path: `${A.id}/qa.m4a`, patientId: A.hasta } })))
+      assert.equal(sy.status, 403)
+    })
+  })
+
+  describe('SEKRETER-10 — önceki günlerden bildirilmemişler (son 30 gün)', () => {
+    it('sayaç bugünü ve önceki günleri ayrı verir; 30 günden eskisi sayılmaz; en eski gün doğru; B sayılmaz', async () => {
+      eskiVizit(A, 3)
+      const yedi = eskiVizit(A, 7)
+      eskiVizit(A, 40)
+      eskiVizit(B, 5)
+      const s = await coz(R.mbys.GET(iste('GET', `${MBYS}?sayac=1`, { token: A.token })))
+      assert.equal(s.status, 200)
+      assert.equal(s.json.sayi, 2)
+      assert.equal(s.json.onceki.sayi, 4)
+      assert.equal(s.json.onceki.enEskiGun, trGunu(7))
+      assert.equal(s.json.onceki.gunSiniri, 30)
+      assert.equal(s.json.toplam, 6)
+      // the oldest day reported → the next oldest becomes the jump target
+      await durum(A.token, { notId: yedi, durum: 'bildirildi' })
+      await durum(A.token, { notId: yedi, kalem: 'recete', durum: 'bildirildi' })
+      const s2 = await coz(R.mbys.GET(iste('GET', `${MBYS}?sayac=1`, { token: A.token })))
+      assert.equal(s2.json.onceki.sayi, 2); assert.equal(s2.json.onceki.enEskiGun, trGunu(3))
+    })
+    it('liste aynı özeti verir (hekim ve anahtarı açık sekreter); anahtarsız sekreter almaz', async () => {
+      eskiVizit(A, 2)
+      const dr = await coz(R.mbys.GET(iste('GET', `${MBYS}?gun=${bugun()}`, { token: A.token })))
+      assert.equal(dr.json.ozet.onceki.sayi, 2); assert.equal(dr.json.ozet.bugun, 2)
+      const kapali = await coz(R.mbys.GET(iste('GET', `${MBYS}?gun=${bugun()}`, { token: sekreterA.token })))
+      assert.equal(kapali.json.ozet, undefined)
+      await anahtar(sekreterA, true)
+      const acik = await coz(R.mbys.GET(iste('GET', `${MBYS}?gun=${trGunu(2)}`, { token: sekreterA.token })))
+      assert.equal(acik.json.ozet.onceki.enEskiGun, trGunu(2))
+      assert.equal(acik.json.ozet.bildirilmemis, 2, 'gösterilen gün')
     })
   })
 })

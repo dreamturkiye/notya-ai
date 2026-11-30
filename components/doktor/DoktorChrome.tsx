@@ -315,13 +315,14 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
     return () => { window.removeEventListener(GELEN_OLAY, yukle); window.removeEventListener(GELEN_SAYI_OLAY, yukle); };
   }, []);
 
-  // SEKRETER-01: the secretary's MBYS badge (one small read; only for a secretary — 403 when her switch is off).
+  // SEKRETER-01 / SEKRETER-10: the MBYS badge = items not yet reported today + the previous 30 days. The doctor sees it on
+  // e-Nabız, a secretary with the switch on on "Günün MBYS listesi" (403 for everyone else → no badge, no item).
   useEffect(() => {
-    if (rol !== 'sekreter') return;
+    if (rol !== 'sekreter' && rol !== 'doktor') return;
     const yukle = async () => {
       try {
         const r = await doktorFetch(MBYS_SAYAC_YOLU, { cache: 'no-store' });
-        if (r.ok) { const d = await r.json(); setMbysErisim(true); setMbysSayi(Number(d.sayi) || 0); }
+        if (r.ok) { const d = await r.json(); setMbysErisim(true); setMbysSayi(Number(d.toplam ?? d.sayi) || 0); }
         else setMbysErisim(false);
       } catch { /* no badge */ }
     };
@@ -392,7 +393,7 @@ export default function DoktorChrome({ children }: { children: React.ReactNode }
     ikon: NAV_IKON_ANAHTARI[item.route],
     aktif: Boolean(pathname === item.route || (item.route !== '/dashboard/doktor' && pathname?.startsWith(item.route)
       && !(item.route === '/doktor-tools/enabiz' && mbysErisim && pathname?.startsWith('/doktor-tools/enabiz/mbys')))),
-    rozet: item.route === '/dashboard/doktor/mesajlar' && mesajUnread > 0 ? mesajUnread : item.route === '/dashboard/doktor/gelen-belgeler' ? gelenSayi : item.route === '/doktor-tools/enabiz/mbys' ? mbysSayi : 0,
+    rozet: item.route === '/dashboard/doktor/mesajlar' && mesajUnread > 0 ? mesajUnread : item.route === '/dashboard/doktor/gelen-belgeler' ? gelenSayi : item.route === '/doktor-tools/enabiz/mbys' || (item.route === '/doktor-tools/enabiz' && rol === 'doktor') ? mbysSayi : 0,
   });
   const sekmeOge = (item: NavItem): KabukOge => ({ ...oge(item), aktif: sekmeAktif(item.route, pathname), rozet: item.route === '/dashboard/doktor/mesajlar' ? mesajUnread : 0 });
   const asistanOge = (item: NavItem): KabukOge => ({ ...oge(item), label: 'Asistana sor' });

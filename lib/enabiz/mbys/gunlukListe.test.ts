@@ -7,7 +7,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { bosMasaGirdi, masaAlanlari, MASA_IDARI_ALANLAR } from '../masa'
 import {
+  gunlukHatirlatmaMetni,
   bildirilmemisSayisi,
   durumGecisi,
   gunlukDurum,
@@ -117,5 +119,33 @@ describe('migration 222', () => {
     assert.match(sql, /olay = 'durum_degisti' or payload_hash is not null/)
     assert.match(sql, /'mbys_yetkisi_degisti'/)
     assert.ok(!/drop table|delete from|truncate/i.test(sql.replace(/--.*$/gm, '')), 'no data is removed')
+  })
+})
+
+describe('SEKRETER-09 — masa without the switch', () => {
+  it('only identity / administrative fields, for every output type', () => {
+    const g = { ...bosMasaGirdi(), hastaAd: 'QA', tcKimlik: '10000000146', muayeneTarihi: '30.11.2026', sikayet: 'Öksürük', fizik: 'Hiperemi', tani: 'Farenjit', icd10: 'J02.9', plan: 'Kontrol', ilaclar: 'Amoksisilin', usgGovde: 'USG metni', gebeSat: '2026-01-01', tesisKodu: '123', diplomaNo: '456' }
+    for (const tur of ['muayene', 'recete', 'epikriz', 'rapor', 'usg', 'gebe'] as const) {
+      const c = masaAlanlari(tur, g, { yalnizIdari: true })
+      for (const a of c.alanlar) assert.ok(MASA_IDARI_ALANLAR.includes(a.id), `${tur}: ${a.id}`)
+      for (const iz of ['Öksürük', 'Hiperemi', 'Farenjit', 'J02.9', 'Kontrol', 'Amoksisilin', 'USG metni', '2026-01-01']) assert.ok(!c.topluMetin.includes(iz), `${tur}: ${iz}`)
+    }
+    assert.ok(masaAlanlari('muayene', g).topluMetin.includes('Öksürük'), 'unchanged for the doctor / switch on')
+  })
+  it('the masa screen shows only what the API returns and tells the secretary why', () => {
+    const ui = readFileSync(new URL('../../../components/doktor/EnabizMasa.tsx', import.meta.url), 'utf8')
+    assert.match(ui, /klinikAlanlar/)
+    assert.match(ui, /MBYS bildirimini benim adıma yapabilir/)
+    assert.match(ui, /cikti\.alanlar\.map/)
+  })
+})
+
+describe('SEKRETER-10 — reminder lines', () => {
+  it('today and earlier days, with the oldest day; nothing when nothing is open', () => {
+    assert.equal(gunlukHatirlatmaMetni({ sayi: 0, onceki: { sayi: 0, enEskiGun: null } }), null)
+    const m = gunlukHatirlatmaMetni({ sayi: 3, onceki: { sayi: 5, enEskiGun: '2026-11-21' } })
+    assert.equal(m?.bugun, 'Bugün bildirilmemiş 3 MBYS kaydı')
+    assert.match(m?.onceki || '', /^Önceki günlerden 5 bildirilmemiş kayıt \(en eskisi 21 Kasım\)$/)
+    assert.equal(gunlukHatirlatmaMetni({ sayi: 0, onceki: { sayi: 1, enEskiGun: '2026-11-29' } })?.bugun, '')
   })
 })

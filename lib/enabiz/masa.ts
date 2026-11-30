@@ -75,7 +75,13 @@ function alan(id: string, etiket: string, deger: string): EnabizAlan {
   return { id, etiket, deger: d, eksik: !d }
 }
 
-export function masaAlanlari(tur: EnabizMasaTur, g: EnabizMasaGirdi): EnabizMasaCikti {
+/**
+ * SEKRETER-09 (Kaan, 2026-11-30): what a secretary WITHOUT the MBYS switch may see on the masa — identity and
+ * administrative fields only. No complaint, history, findings, diagnoses, ICD-10, plan, medicines, imaging or pregnancy.
+ */
+export const MASA_IDARI_ALANLAR: readonly string[] = ['tc', 'ad', 'tarih', 'tesis', 'diploma']
+
+export function masaAlanlari(tur: EnabizMasaTur, g: EnabizMasaGirdi, o: { yalnizIdari?: boolean } = {}): EnabizMasaCikti {
   const ortak = [
     alan('tc', 'T.C. Kimlik No', g.tcKimlik),
     alan('ad', 'Ad Soyad', g.hastaAd),
@@ -121,7 +127,7 @@ export function masaAlanlari(tur: EnabizMasaTur, g: EnabizMasaGirdi): EnabizMasa
       alan('durum', 'Gebelik durumu', g.gebeDurum),
     ]
   }
-  const alanlar = [...ortak, ...extra]
+  const alanlar = [...ortak, ...extra].filter((a) => !o.yalnizIdari || MASA_IDARI_ALANLAR.includes(a.id))
   const eksikler = alanlar.filter((a) => a.eksik).map((a) => a.etiket)
   const topluMetin = alanlar.map((a) => `${a.etiket}: ${a.deger || '—'}`).join('\n')
   return { tur, ad: MASA_CIKTI_AD[tur], alanlar, topluMetin, eksikler }

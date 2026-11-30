@@ -29,6 +29,8 @@ const BEKLENEN: Record<PratikRol, Yetki[]> = {
   hasta_danismani: ['randevu.gor', 'randevu.yonet', 'hasta.liste', 'hasta.kayit', 'iletisim.gonder', 'mesaj', 'intake.oku', 'intake.yonet', 'portal.baglanti', 'hesap.kendi'],
 }
 
+const SEKRETER09_KAPALI = new Set(['/api/doktor/konsult', '/api/doktor/not-konsult', '/api/sessions/ses-yukle'])
+
 describe('rol x yetki matrisi', () => {
   for (const rol of Object.keys(BEKLENEN) as PratikRol[]) {
     for (const y of TUM_YETKILER) {
@@ -192,9 +194,20 @@ describe('pratikOturum kullanan her rota sınıflandırılmış', () => {
       if (yol === '/api/doktor/el-notu/onay-bekleyen' || yol === '/api/doktor/el-notu/dosya-onerisi') continue
       // ESNEK-MUAYENE-B: the doctor's own Phase B routes, doctor only from the start (sadeceDoktor) — no existing access lost.
       if (yol.startsWith('/api/doktor/esnek/')) continue
+      // SEKRETER-09 (Kaan, 2026-11-30): clinical consult chats and audio → SOAP served note content to the secretary by URL
+      // (no screen of hers opens them). Closed for her on purpose, together with the masa's clinical fields.
+      if (SEKRETER09_KAPALI.has(yol)) continue
       if (YENI_ROTALAR.has(yol) || NOT_KAPALI(yol) || yol.startsWith('/api/doktor/hasta-foto') || yol.startsWith('/api/doktor/genital-estetik') || yol === '/api/doktor/kd-tarama') continue
       for (const m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
         assert.equal(yolIzniVarMi('sekreter', yol, m).izin, true, `sekreter ${m} ${yol}`)
+      }
+    }
+  })
+  it('SEKRETER-09: klinik konsült sohbetleri ve ses → SOAP sekretere kapalı; doktor girer', () => {
+    for (const yol of SEKRETER09_KAPALI) {
+      for (const m of ['GET', 'POST']) {
+        assert.equal(yolIzniVarMi('sekreter', yol, m).izin, false, `sekreter ${m} ${yol}`)
+        assert.equal(yolIzniVarMi('doktor', yol, m).izin, true)
       }
     }
   })

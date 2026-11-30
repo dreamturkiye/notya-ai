@@ -27,6 +27,8 @@ export default function EnabizMasa({ gizliBaslik }: { gizliBaslik?: boolean }) {
   const [cikti, setCikti] = useState<Cikti | null>(null)
   const [paket, setPaket] = useState<Record<string, unknown> | null>(null)
   const [kilit, setKilit] = useState(false)
+  // SEKRETER-09: false = a secretary without the doctor's MBYS permission (identity / administrative fields only).
+  const [klinikAlanlar, setKlinikAlanlar] = useState(true)
   const [hata, setHata] = useState('')
   const [yukleniyor, setYukleniyor] = useState(false)
   const [kopya, setKopya] = useState('')
@@ -60,6 +62,7 @@ export default function EnabizMasa({ gizliBaslik }: { gizliBaslik?: boolean }) {
       setVizitler(Array.isArray(j.vizitler) ? j.vizitler : [])
       setCiktilar(Array.isArray(j.ciktilar) ? j.ciktilar : [])
       setKilit(Boolean(j.izin?.kilit))
+      setKlinikAlanlar(j.klinikAlanlar !== false)
       setCikti(j.cikti || null)
       setPaket(j.paket && typeof j.paket === 'object' ? j.paket : null)
       if (j.tur) setTur(String(j.tur))
@@ -226,6 +229,11 @@ export default function EnabizMasa({ gizliBaslik }: { gizliBaslik?: boolean }) {
 
       {cikti && !kilit && (
         <div style={{ ...toolsCard, marginTop: 16 }}>
+          {!klinikAlanlar && (
+            <div role="note" style={{ background: '#F2EDE3', borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 13, color: CHROME_RENK.ink }}>
+              Burada yalnız kimlik ve kurum bilgileri görünür. Muayene, tanı, plan ve ilaç alanlarını hekiminiz Ayarlar › Personel’de “MBYS bildirimini benim adıma yapabilir” izniyle açabilir.
+            </div>
+          )}
           {cikti.eksikler.length > 0 && (
             <div style={{ background: '#FFF6E5', border: '1px solid #E8D4A8', borderRadius: 10, padding: '10px 12px', marginBottom: 12, fontSize: 13, color: '#7A5B1E' }}>
               <b>e-Nabız’da boş kalır:</b> {cikti.eksikler.join(' · ')}

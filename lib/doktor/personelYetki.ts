@@ -114,6 +114,8 @@ type Kural = {
 
 const K = (yol: string, oku: Yetki, yaz: Yetki | null, ek: Partial<Kural> = {}): Kural => ({ yol, oku, yaz, ...ek })
 const KAPALI = (yol: string): Kural => ({ yol, okuKapali: true, yaz: null })
+/** Closed to every staff role, the secretary included. */
+const HEKIME_OZEL = (yol: string): Kural => ({ yol, okuKapali: true, yaz: null, sekreterKapali: true })
 
 export const ROTA_YETKILERI: readonly Kural[] = [
   // ── own account (every staff role)
@@ -231,8 +233,10 @@ export const ROTA_YETKILERI: readonly Kural[] = [
   KAPALI('/api/doktor/rrs'),
   KAPALI('/api/doktor/seans-paketi'),
   KAPALI('/api/doktor/asi-stok'),
-  KAPALI('/api/doktor/konsult'),
-  KAPALI('/api/doktor/not-konsult'),
+  // SEKRETER-09 (Kaan, 2026-11-30): the clinical consult chats on a patient file / note answer from the note's complaint,
+  // diagnoses, medicines and plan. They served the secretary by URL although no screen of hers opens them; closed for her.
+  HEKIME_OZEL('/api/doktor/konsult'),
+  HEKIME_OZEL('/api/doktor/not-konsult'),
   KAPALI('/api/doktor/eylem'),
   KAPALI('/api/doktor/hafiza'),
   KAPALI('/api/doktor/kullanim'),
@@ -246,6 +250,8 @@ export const ROTA_YETKILERI: readonly Kural[] = [
   KAPALI('/api/doktor/dikte-sozlugu'),
   KAPALI('/api/asistan'),
   KAPALI('/api/sessions'),
+  // SEKRETER-09: audio → SOAP note (reads the previous visit's plan and diagnosis into context). Doctor only.
+  HEKIME_OZEL('/api/sessions/ses-yukle'),
 ]
 
 function yolEsler(kuralYolu: string, yol: string): boolean {

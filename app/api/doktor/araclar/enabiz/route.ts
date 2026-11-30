@@ -1,9 +1,15 @@
 /**
  * e-Nabız yapıştırma masası. pratikOturum — sekreter aynı masayı okur.
  * Hasta/not/seans id doğrulanmadan okuma yok (HASTA-IZOLASYON).
+ *
+ * SEKRETER-09 (Kaan, 2026-11-30): the clinical fields (complaint, history, findings, diagnoses, ICD-10, plan,
+ * medicines, imaging, pregnancy) are served only to the doctor and to a secretary whose doctor turned on "MBYS
+ * bildirimini benim adıma yapabilir" (lib/enabiz/mbys/yetki.ts). Anyone else gets identity / administrative fields
+ * only, and the clinical columns and tables are not even read for them. No technical package either.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
+import { mbysTamYetki } from '@/lib/enabiz/mbys/yetki'
 import { hastaSahibiMi, seansSahibi } from '@/lib/doktor/hastaSahipligi'
 import { hastaAdiCoz } from '@/lib/doktor/hastaCozumleyici'
 import { notAlanlariCoz } from '@/lib/doktor/hastaKayitAlanlari'
@@ -47,7 +53,7 @@ function ilacSatir(v: unknown): string {
 export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
-  const { supabase, doktorId } = oturum
+  const { supabase, doktorId, rol, personelId } = oturum
   const hastaIdQ = String(req.nextUrl.searchParams.get('hastaId') || '').trim()
   const notIdQ = String(req.nextUrl.searchParams.get('notId') || '').trim()
   const seansIdQ = String(req.nextUrl.searchParams.get('seansId') || '').trim()
@@ -110,6 +116,8 @@ export async function GET(req: NextRequest) {
   const kart = notAlanlariCoz(hasta.notes_encrypted as string | null)
   const tcKimlik = metin(kart.tcKimlik || kart.tcKimlikNo)
   const istemiyor = hasta.enabiz_gonderilmesin === true
+  // SEKRETER-09: clinical fields only with the full MBYS right (the doctor; a secretary with the switch on).
+  const klinik = await mbysTamYetki(supabase, { rol, doktorId, personelId })
 
   const { data: seanslarHam } = await arsivsizSeanslar(supabase, 'id, created_at')
     .eq('doctor_id', doktorId)
@@ -118,7 +126,9 @@ export async function GET(req: NextRequest) {
     .limit(20)
   const seansIds = (seanslarHam || []).map((s) => String((s as { id: string }).id))
   const { data: notlarHam } = seansIds.length
-    ? await arsivsizNotlar(supabase, 'id, session_id, created_at, approved_at, basvuru_yakinmasi, content_subjektif, content_objektif, content_tani, content_degerlendirme, content_plan, content_ilaclar, icd10_codes')
+    ? await arsivsizNotlar(supabase, klinik
+        ? 'id, session_id, created_at, approved_at, basvuru_yakinmasi, content_subjektif, content_objektif, content_tani, content_degerlendirme, content_plan, content_ilaclar, icd10_codes'
+        : 'id, session_id, created_at, approved_at')
         .eq('doctor_id', doktorId)
         .in('session_id', seansIds)
         .order('created_at', { ascending: false })
@@ -138,20 +148,24 @@ export async function GET(req: NextRequest) {
     || null
   if (not) notId = String(not.id)
 
-  const { data: ilaclarHam } = await arsivsizIlaclar(supabase, 'ilac_adi, doz, kullanim_sikli, aktif')
-    .eq('doctor_id', doktorId)
-    .eq('patient_id', hastaId)
-    .eq('aktif', true)
-    .limit(40)
+  const { data: ilaclarHam } = klinik
+    ? await arsivsizIlaclar(supabase, 'ilac_adi, doz, kullanim_sikli, aktif')
+        .eq('doctor_id', doktorId)
+        .eq('patient_id', hastaId)
+        .eq('aktif', true)
+        .limit(40)
+    : { data: [] as { ilac_adi: string; doz: string; kullanim_sikli: string }[] }
 
-  const { data: goruntu } = await supabase
-    .from('hasta_goruntulemeler')
-    .select('modalite, rapor_metni, goruntuleme_tarihi')
-    .eq('doctor_id', doktorId)
-    .eq('patient_id', hastaId)
-    .order('goruntuleme_tarihi', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const { data: goruntu } = klinik
+    ? await supabase
+        .from('hasta_goruntulemeler')
+        .select('modalite, rapor_metni, goruntuleme_tarihi')
+        .eq('doctor_id', doktorId)
+        .eq('patient_id', hastaId)
+        .order('goruntuleme_tarihi', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null as { modalite: string; rapor_metni: string } | null }
 
   const { data: hekim } = await supabase
     .from('users')
@@ -160,7 +174,7 @@ export async function GET(req: NextRequest) {
     .maybeSingle()
 
   const brans = bransAnahtari(String(hekim?.specialty || ''))
-  const gebeGoster = brans === 'kadin-hastaliklari-dogum'
+  const gebeGoster = klinik && brans === 'kadin-hastaliklari-dogum'
   let gebeSat = ''
   let gebeDogum = ''
   let gebeDurum = ''
@@ -211,8 +225,8 @@ export async function GET(req: NextRequest) {
   const ciktilar = masaCiktiListesi({ usgVar: !!goruntu, gebeGoster })
   const turGecerli = ciktilar.some((c) => c.tur === tur) ? tur : 'muayene'
   const kilit = izinKilitliMi(istemiyor)
-  const cikti = kilit ? null : masaAlanlari(turGecerli, girdi)
-  const paket = kilit || !cikti
+  const cikti = kilit ? null : masaAlanlari(turGecerli, girdi, { yalnizIdari: !klinik })
+  const paket = kilit || !cikti || !klinik
     ? null
     : enabizEpikriz({
         hastaAd: girdi.hastaAd || 'Hasta',
@@ -228,6 +242,7 @@ export async function GET(req: NextRequest) {
     hastaAd,
     notId: notId || null,
     izin: { istemiyor, kilit },
+    klinikAlanlar: klinik,
     vizitler,
     ciktilar,
     tur: turGecerli,

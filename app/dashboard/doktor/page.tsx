@@ -25,6 +25,7 @@ import HazirMesajlar from '@/components/doktor/iletisim/HazirMesajlar'
 import RandevuTalepleri from '@/components/doktor/randevu/RandevuTalepleri'
 import GeriCagirmaKarti from '@/components/doktor/geriCagirma/GeriCagirmaKarti'
 import GelenBelgelerKarti from '@/components/doktor/gelenBelgeler/GelenBelgelerKarti'
+import MbysHatirlatmaKarti from '@/components/doktor/MbysHatirlatmaKarti'
 import SekreterMasa from '@/components/doktor/SekreterMasa'
 import { CHROME_RENK, CHROME_FONT, gunKickerTRT } from '@/lib/doktor/chromeTheme'
 import { useState, useEffect, useMemo } from 'react'
@@ -406,6 +407,9 @@ export default function DoktorDashboard() {
 
       {/* NOTYA-GELEN-BELGELER: "N yeni belge" — hidden when 0 */}
       <GelenBelgelerKarti />
+
+      {/* SEKRETER-10: MBYS items not yet reported — today and the previous 30 days. Hidden when nothing is open. */}
+      <MbysHatirlatmaKarti />
 
       <BekleyenKonsultasyonOzeti />
 
