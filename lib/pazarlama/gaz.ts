@@ -1,5 +1,6 @@
 /**
- * PAZARLAMA-AJAN-01 — 24 h throttle. Never bulk. ~60/hour, 30–90 s gap, warmup daily cap.
+ * PAZARLAMA-AJAN-01 — 24 h throttle. Never bulk.
+ * 10/hour, ~6 min gap measured from the last *sent* message (not a batch), warmup daily cap.
  */
 import { isinmaGunlukTavan, MAX_ARALIK_MS, MIN_ARALIK_MS, rastgeleAralikMs, SAATLIK_TAVAN, TIK_TAVANI } from './sabitler'
 import type { GazKarari } from './tipler'

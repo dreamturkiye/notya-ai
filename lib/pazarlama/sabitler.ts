@@ -1,11 +1,15 @@
 /**
  * PAZARLAMA-AJAN-01 — throttle, warmup, intent, demo-slot ceilings.
- * Hard cap: never more than ~60/hour, 30–90 s gap, spread over 24 h. Warmup 7–10 days.
+ * Hard cap (Kaan 2026-11-29): at most 10/hour, ~6 min between messages, one send per tick.
+ * Never a burst. Delay is last-message timestamp vs MIN_ARALIK_MS, not a batch sleep.
+ * Warmup 7–10 days. Sending still gated on gonderim_acik.
  */
-export const SAATLIK_TAVAN = 60
-export const TIK_TAVANI = 3
-export const MIN_ARALIK_MS = 30_000
-export const MAX_ARALIK_MS = 90_000
+export const SAATLIK_TAVAN = 10
+/** One live Resend call per cron tick — never pull a batch. */
+export const TIK_TAVANI = 1
+/** 5.5 min floor so a 6 min cron still fires after send latency; ~6 min between messages. */
+export const MIN_ARALIK_MS = 5 * 60_000 + 30_000
+export const MAX_ARALIK_MS = 6 * 60_000 + 30_000
 export const ISINMA_GUN = 10
 export const ISINMA_ILK_GUN = 20
 export const GUNLUK_TAVAN = SAATLIK_TAVAN * 16

@@ -11,7 +11,7 @@ import { izlemeOlayiCoz } from './izleme'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
-import { MAMUR_DEMO_VARSAYILAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
+import { MAMUR_DEMO_VARSAYILAN, SAATLIK_TAVAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -199,12 +199,16 @@ export async function sendCalistir(
   ])
   const warmupIso = await ayarOku<string>(sb, 'warmup_started_at', new Date(simdiMs).toISOString())
   const warmupGunu = Math.max(1, Math.floor((simdiMs - new Date(warmupIso).getTime()) / 86400000) + 1)
+  const dbTavan = Number(await ayarOku<number | string>(sb, 'saatlik_tavan', SAATLIK_TAVAN))
+  const saatlikTavan = Math.min(SAATLIK_TAVAN, Number.isFinite(dbTavan) && dbTavan > 0 ? dbTavan : SAATLIK_TAVAN)
   const gaz = gazKarari({
     sonSaat: sonSaat ?? 0,
     bugun: bugun ?? 0,
     sonGonderimMs: son?.[0] ? new Date(String((son[0] as { created_at: string }).created_at)).getTime() : null,
     simdiMs,
     warmupGunu,
+    saatlikTavan,
+    tikTavani: Math.min(1, TIK_TAVANI),
     gonderimAcik: jsonbDogruMu(acik),
   }, opts.rastgele)
   if (!gaz.izin) {
@@ -212,12 +216,13 @@ export async function sendCalistir(
     return { gonderilen: 0, blok: 0, neden: gaz.neden }
   }
   const anahtar = process.env.RESEND_API_KEY || ''
+  // One pending row per tick. TIK_TAVANI is 1; Math.min keeps a later bump from bursting.
   const { data: kuyruk } = await sb.from('pazarlama_send_queue')
     .select('*')
     .eq('status', 'pending')
     .lte('scheduled_at', new Date(simdiMs).toISOString())
     .order('scheduled_at', { ascending: true })
-    .limit(TIK_TAVANI)
+    .limit(Math.min(1, TIK_TAVANI))
   let gonderilen = 0, blok = 0
   const ses = await sesOku(sb)
   for (const satir of kuyruk || []) {
@@ -283,6 +288,7 @@ export async function sendCalistir(
       if (ab) await sb.from('pazarlama_ab_tests').update({ gonderilen: Number((ab as { gonderilen: number }).gonderilen) + 1 }).eq('id', (ab as { id: string }).id)
     }
     gonderilen++
+    break
   }
   await ajanYaz(sb, 'send', `send ${gonderilen} blok=${blok}`)
   return { gonderilen, blok }

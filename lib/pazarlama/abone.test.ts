@@ -117,4 +117,49 @@ describe('unsub → kuyruk iptal → send reddi', () => {
     assert.equal(r.gonderilen, 0)
     assert.equal(db.tablo('pazarlama_touch_history').filter((t) => t.event === 'sent').length, 0)
   })
+
+  it('sendCalistir one tick: two pending queue rows → one Resend call (per-message, not a batch)', async () => {
+    function kisi(email: string) {
+      const cid = id()
+      db.ekle('pazarlama_contacts', {
+        id: cid, email, email_norm: email,
+        ad_soyad: 'Test Hekim', unvan: 'Uzm. Dr.', uzmanlik: 'Çocuk sağlığı',
+        yan_dal: null, kurum: null, il: 'Ankara', telefon: null, orcid: null,
+        data_quality_score: 80, segment: 'yuksek', status: 'cold',
+        owner_agent: null, last_touch: null, next_action: new Date().toISOString(),
+        intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+        unsubscribed_at: null, sequence_id: null, sequence_step_index: 1, source: 'test',
+        created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      })
+      return cid
+    }
+    function kuyruk(cid: string) {
+      db.ekle('pazarlama_send_queue', {
+        id: id(), contact_id: cid, sequence_step_id: null,
+        scheduled_at: new Date(Date.now() - 1000).toISOString(), status: 'pending',
+        subject: 'Ayşe Kaya — Muayene Notu',
+        body_html: '<p>Akıllı Meslektaşınız</p>',
+        body_text: 'Akıllı Meslektaşınız Ayşe Kaya. Listeden çıkmak: https://x/unsub',
+        video_id: null, a_b_variant: 'A', resend_id: null, skip_reason: null,
+        created_at: new Date().toISOString(), sent_at: null,
+      })
+    }
+    kuyruk(kisi('a@ornek.tr'))
+    kuyruk(kisi('b@ornek.tr'))
+    db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: true })
+    db.ekle('pazarlama_ayar', { anahtar: 'warmup_started_at', deger: '2020-01-01T00:00:00.000Z' })
+    db.ekle('pazarlama_brand_voice', {
+      slug: 'tr-pediatri', gonderen_adres: 'Notya · İstanbul', kvkk_footer: 'listeden',
+      video_map: {}, forbidden_words: [], preferred_phrases: [], onay_durumu: 'taslak',
+    })
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    let resend = 0
+    const r = await sendCalistir(sb, {
+      fetchFn: (async () => { resend++; return new Response(JSON.stringify({ id: `re_${resend}` }), { status: 200 }) }) as typeof fetch,
+    })
+    assert.equal(resend, 1)
+    assert.equal(r.gonderilen, 1)
+    assert.equal(db.tablo('pazarlama_send_queue').filter((q) => q.status === 'sent').length, 1)
+    assert.equal(db.tablo('pazarlama_send_queue').filter((q) => q.status === 'pending').length, 1)
+  })
 })
