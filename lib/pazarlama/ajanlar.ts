@@ -89,11 +89,6 @@ async function adimlar(sb: SupabaseClient, sequenceId: string): Promise<AdimSabl
   return (data || []) as AdimSablonu[]
 }
 
-async function ilgiVarMi(sb: SupabaseClient, contactId: string): Promise<boolean> {
-  const { data } = await sb.from('pazarlama_touch_history').select('event').eq('contact_id', contactId).in('event', ['opened', 'clicked', 'video_watched', 'replied']).limit(1)
-  return !!(data && data.length)
-}
-
 async function oldurulenAdimlar(sb: SupabaseClient, stepIds: string[]): Promise<Set<string>> {
   if (!stepIds.length) return new Set()
   const { data } = await sb.from('pazarlama_ab_tests').select('step_id').in('step_id', stepIds).eq('olduruldu', true)
@@ -130,14 +125,8 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
     const k = ham as PazarlamaKisi
     if (!gonderilebilirMi(k)) { atlanan++; continue }
     const liste = await adimlar(sb, k.sequence_id!)
-    let sira = k.sequence_step_index + 1
-    let adim = await siraAdimi(sb, liste, sira, k.id)
-    if (adim && adim.sira === 2 && adim.video_id === 'howto') {
-      if (!(await ilgiVarMi(sb, k.id))) {
-        sira = 3
-        adim = await siraAdimi(sb, liste, 3, k.id)
-      }
-    }
+    const sira = k.sequence_step_index + 1
+    const adim = await siraAdimi(sb, liste, sira, k.id)
     if (!adim) {
       await sb.from('pazarlama_contacts').update({ next_action: null, updated_at: now }).eq('id', k.id)
       atlanan++
@@ -181,7 +170,7 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
       video_id: taslak.videoId,
       a_b_variant: taslak.variant,
     })
-    const sonraki = liste.find((a) => a.sira > adim!.sira)
+    const sonraki = liste.find((a) => a.sira > adim.sira)
     const bekleSaat = sonraki ? Math.max(1, sonraki.delay_hours - adim.delay_hours) : null
     await sb.from('pazarlama_contacts').update({
       sequence_step_index: adim.sira,

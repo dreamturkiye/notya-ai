@@ -86,6 +86,11 @@ describe('ozetTopla — empty CRM', () => {
     assert.equal(o.unsub, 0)
     assert.equal(o.gonderimAcik, false)
     assert.equal(o.ab.length, 0)
+    assert.equal(o.etki.ziyaret.goruntuleme, 0)
+    assert.equal(o.etki.yanit, 0)
+    assert.equal(o.etki.mamurDemo, 0)
+    assert.equal(o.etki.deneme15, 0)
+    assert.equal(o.etki.abonelik, 0)
     assert.equal(kampanyaTrafikVarMi(o), false)
     assert.equal(ozetKimlikTasiyorMu(o), false)
   })
@@ -104,7 +109,12 @@ describe('ozetTopla — live webhook rows', () => {
     const b = kisi({ email: 'beta@ornek.tr', segment: 'standart' })
     const c = kisi({ email: 'gamma@ornek.tr', status: 'unsub' })
     kisi({ email: 'delta@ornek.tr', status: 'trial' })
+    kisi({ email: 'epsilon@ornek.tr', status: 'paid' })
     db.ekle('pazarlama_conversions', { id: id(), contact_id: a, tur: 'demo', kaynak: 'yanit', created_at: simdi() })
+    db.ekle('users', { id: id(), email: 'delta@ornek.tr', stripe_subscription_id: null, subscription_status: null })
+    db.ekle('users', { id: id(), email: 'epsilon@ornek.tr', stripe_subscription_id: 'sub_live', subscription_status: 'active' })
+    db.ekle('site_visits_daily', { ulke: 'tr', day: '2026-11-29', path: '/kayit', referrer_host: '', device: 'desktop', views: 5, unique_visitors: 3 })
+    db.ekle('site_visits_daily', { ulke: 'tr', day: '2026-11-29', path: '/demo/grup', referrer_host: '', device: 'desktop', views: 2, unique_visitors: 1 })
 
     dokunus({ contact_id: a, event: 'sent', a_b_variant: 'A', sequence_step_id: stepA, resend_id: 're_a', subject: 'Ayşe Kaya A' })
     dokunus({ contact_id: a, event: 'sent', a_b_variant: 'A', sequence_step_id: stepA, resend_id: 're_a', subject: 'Ayşe Kaya A' }) // delivered mapped as sent
@@ -113,10 +123,11 @@ describe('ozetTopla — live webhook rows', () => {
     dokunus({ contact_id: b, event: 'sent', a_b_variant: 'B', sequence_step_id: stepB, resend_id: 're_b', subject: 'Ayşe Kaya B' })
     dokunus({ contact_id: b, event: 'opened', a_b_variant: 'B', sequence_step_id: stepB, resend_id: 're_b' })
     dokunus({ contact_id: c, event: 'unsubscribed' })
+    dokunus({ contact_id: a, event: 'replied' })
 
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     const o = await ozetTopla(sb)
-    assert.equal(o.kisi.toplam, 4)
+    assert.equal(o.kisi.toplam, 5)
     assert.equal(o.kisi.sent, 2, 'two people sent, even though A has two sent events')
     assert.equal(o.olay.sent, 3)
     assert.equal(o.kisi.opened, 2)
@@ -124,9 +135,15 @@ describe('ozetTopla — live webhook rows', () => {
     assert.equal(o.hun.demo, 1)
     assert.equal(o.unsub, 1)
     assert.equal(o.hun.trial, 1)
+    assert.equal(o.etki.yanit, 1)
+    assert.equal(o.etki.mamurDemo, 1)
+    assert.equal(o.etki.deneme15, 1)
+    assert.equal(o.etki.abonelik, 1)
+    assert.equal(o.etki.ziyaret.goruntuleme, 7)
+    assert.equal(o.etki.ziyaret.ziyaretciGun, 4)
     assert.equal(kampanyaTrafikVarMi(o), true)
     assert.equal(ozetKimlikTasiyorMu(o), false)
-    assert.doesNotMatch(JSON.stringify(o), /alpha@|beta@|gamma@|delta@|ornek\.tr|\+90555/)
+    assert.doesNotMatch(JSON.stringify(o), /alpha@|beta@|gamma@|delta@|epsilon@|ornek\.tr|\+90555/)
 
     const abA = o.ab.find((x) => x.varyant === 'A')
     const abB = o.ab.find((x) => x.varyant === 'B')
@@ -198,18 +215,25 @@ describe('KampanyaOzeti — founder chrome, no list e-mails', () => {
     const bos = {
       hun: { cold: 0, opened: 0, clicked: 0, video: 0, demo: 0, trial: 0, paid: 0 },
       olay: { sent: 0, opened: 0, clicked: 0, video_watched: 0, bounced: 0, unsubscribed: 0, complained: 0 },
-      kisi: { toplam: 0, sent: 0, opened: 0, clicked: 0, video: 0, demoIstenen: 0 },
+      kisi: { toplam: 0, sent: 0, opened: 0, clicked: 0, video: 0, demoIstenen: 0, replied: 0 },
       kesitler: { segment: {}, video: {}, konu: [], adim: [] },
       ab: [],
       niyet: { kova: { '0-19': 0, '20-39': 0, '40-59': 0, '60-79': 0, '80-100': 0 }, ortalama: 0 },
       unsub: 0, bounce: 0, mamurKalan: 12, mamurToplam: 12, kuyrukBekleyen: 0, gonderimAcik: false,
+      etki: { ziyaret: { goruntuleme: 0, ziyaretciGun: 0, yollar: [] }, yanit: 0, mamurDemo: 0, deneme15: 0, abonelik: 0 },
     }
     const html = renderToStaticMarkup(React.createElement(KampanyaOzeti, { o: bos, tamSayfaBag: true }))
     assert.match(html, /Contacts/)
+    assert.match(html, /Effectiveness/)
+    assert.match(html, /Site visits/)
+    assert.match(html, /Email replies/)
+    assert.match(html, /Mamur demos/)
+    assert.match(html, /15-day trials/)
+    assert.match(html, /Paid subscriptions/)
     assert.match(html, /Demo bookings/)
     assert.match(html, /A vs B/)
     assert.match(html, /Unsubscribed/)
-    assert.match(html, /Outreach/)
+    assert.match(html, /Outreach CRM/)
     assert.match(html, /No campaign traffic yet/)
     assert.match(html, /Sending is <strong>off<\/strong>/)
     assert.doesNotMatch(html, /@[A-Z0-9.-]+\./i)
@@ -220,7 +244,7 @@ describe('KampanyaOzeti — founder chrome, no list e-mails', () => {
     const o = {
       hun: { cold: 2, opened: 2, clicked: 1, video: 0, demo: 1, trial: 0, paid: 0 },
       olay: { sent: 3, opened: 2, clicked: 1, video_watched: 0, bounced: 0, unsubscribed: 0, complained: 0 },
-      kisi: { toplam: 4, sent: 2, opened: 2, clicked: 1, video: 0, demoIstenen: 0 },
+      kisi: { toplam: 4, sent: 2, opened: 2, clicked: 1, video: 0, demoIstenen: 0, replied: 1 },
       kesitler: { segment: {}, video: {}, konu: [], adim: [] },
       ab: [
         { ad: 'yuksek-gun0-konu', varyant: 'A', gonderilen: 1, acilan: 1, tiklanan: 1, oranAc: 100, oranTik: 100, kazanan: null, olduruldu: false },
@@ -228,6 +252,7 @@ describe('KampanyaOzeti — founder chrome, no list e-mails', () => {
       ],
       niyet: { kova: { '0-19': 4, '20-39': 0, '40-59': 0, '60-79': 0, '80-100': 0 }, ortalama: 0 },
       unsub: 1, bounce: 0, mamurKalan: 11, mamurToplam: 12, kuyrukBekleyen: 0, gonderimAcik: false,
+      etki: { ziyaret: { goruntuleme: 7, ziyaretciGun: 4, yollar: [] }, yanit: 1, mamurDemo: 1, deneme15: 1, abonelik: 1 },
     }
     const html = renderToStaticMarkup(React.createElement(KampanyaOzeti, { o }))
     assert.match(html, />A</)
@@ -244,5 +269,13 @@ describe('kurucu page wiring', () => {
     assert.match(src, /dynamic\(\(\) => import\('\.\/KampanyaBolumu'\)/)
     assert.match(src, /<KonsolGorunumu veri=\{d\.veri\} kampanya=\{<KampanyaBolumu/)
     assert.match(src, /if \(d\.tur === 'yok'\) notFound\(\)/)
+    assert.doesNotMatch(src, /\/api\/pazarlama\/crm/)
+  })
+  it('outreach page mounts the CRM panel; kurucu campaign fetch is ozet only', () => {
+    const pazarlama = readFileSync(join(process.cwd(), 'components/pazarlama/PazarlamaKonsolu.tsx'), 'utf8')
+    const kampanya = readFileSync(join(process.cwd(), 'components/kurucu/KampanyaBolumu.tsx'), 'utf8')
+    assert.match(pazarlama, /CrmPaneli/)
+    assert.match(kampanya, /\/api\/pazarlama\/ozet/)
+    assert.doesNotMatch(kampanya, /\/api\/pazarlama\/crm/)
   })
 })

@@ -67,6 +67,14 @@ export async function PUT(req: NextRequest) {
     try { await referansKaydet((ad, a) => sb().rpc(ad, { ...a, p_ulke: 'tr' }), meta.ref_kodu, user.id) } catch { /* the first paid invoice records it instead */ }
   }
 
+  // TPK CRM: if this e-mail is on the pediatrician list, record the 15-day trial. Never blocks kayıt.
+  try {
+    const { kayitDonusumIsle } = await import('@/lib/pazarlama/donusum')
+    await kayitDonusumIsle(sb(), user.email)
+  } catch (e) {
+    console.error('[users/trial] pazarlama CRM', e instanceof Error ? e.message : e)
+  }
+
   return NextResponse.json({
     ok: true,
     plan: 'professional',

@@ -1,6 +1,7 @@
 /**
  * PAZARLAMA-AJAN-01 — draft sequence copy (Kaan approves). Migration 218 seeded the first draft;
- * migration 219 replaces Day 0 with the 2026-11-29 A/B pair (50/50 on both sequences).
+ * migration 219 replaces Day 0 with the 2026-11-29 A/B pair (50/50 on both sequences);
+ * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5.
  * Never AI / yapay zeka / artificial intelligence / SOAP.
  */
 export const TOHUM_YASAK = ['yapay zeka', 'yapay zekâ', 'artificial intelligence', 'soap', 'chatbot', 'chatgpt'] as const
@@ -53,6 +54,47 @@ Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni 
 
 ${GUN0_MADDELER}`
 
+/** Cumulative hours from Day 0. 7-day: D2 + D5 last window. 15-day: D5 + D12 last window. */
+export const TOHUM_TAKIP_GECIKME = {
+  'yuksek-7gun': { 2: 48, 3: 120 },
+  'standart-15gun': { 2: 120, 3: 288 },
+} as const
+
+export const TOHUM_TAKIP_2_KONU = 'Kendiniz deneyin — 15 gün, kart yok'
+export const TOHUM_TAKIP_3_KONU = 'Bu dizinin son notu — yerler sınırlı'
+
+export const TOHUM_TAKIP_2_GOVDE = `{{selamlama}},
+
+Notu akşama bırakmamak için iki yol var: ses ve kâğıt not fotoğrafı. İkisini aynı muayenede de kullanabilirsiniz.
+
+Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak olarak yazar. Siz bakmadan, siz onaylamadan dosyaya geçmez. Fısıltı, gelen aşıyı ve kontrol tarihini hatırlatır.
+
+Bunu kendi odanızda denemenizi istiyorum. 15 gün tam erişim, kredi kartı gerekmez. Pediatri ekranı kayıt olur olmaz açılır.
+
+{{kayit}}
+
+Dr. Gökhan Mamur
+
+Önce 30 dakikada canlı bakmak isterseniz: {{demo}}
+
+Bu e-postaları almak istemiyorsanız: {{unsub}}`
+
+export const TOHUM_TAKIP_3_GOVDE = `{{selamlama}},
+
+Bu, bu dizideki son notum. Yeni bir konu açmıyorum.
+
+Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için grup bakış yerleri her hafta sınırlı — 30 dakika, 3–10 meslektaş aynı saatte:
+
+{{demo}}
+
+Kart gerekmeden 15 gün denemek hâlâ açık:
+
+{{kayit}}
+
+Dr. Gökhan Mamur
+
+Bu e-postaları almak istemiyorsanız: {{unsub}}`
+
 function gun0(dizi: TohumAdim['dizi'], varyant: 'A' | 'B'): TohumAdim {
   return {
     dizi,
@@ -65,51 +107,27 @@ function gun0(dizi: TohumAdim['dizi'], varyant: 'A' | 'B'): TohumAdim {
   }
 }
 
+function takip(dizi: TohumAdim['dizi'], sira: 2 | 3): TohumAdim {
+  return {
+    dizi,
+    sira,
+    delay_hours: TOHUM_TAKIP_GECIKME[dizi][sira],
+    video_id: null,
+    a_b_variant: 'A',
+    subject: sira === 2 ? TOHUM_TAKIP_2_KONU : TOHUM_TAKIP_3_KONU,
+    body: sira === 2 ? TOHUM_TAKIP_2_GOVDE : TOHUM_TAKIP_3_GOVDE,
+  }
+}
+
 export const TOHUM_ADIMLAR: readonly TohumAdim[] = [
   gun0('yuksek-7gun', 'A'),
   gun0('yuksek-7gun', 'B'),
-  {
-    dizi: 'yuksek-7gun', sira: 2, delay_hours: 36, video_id: 'howto', a_b_variant: 'A',
-    subject: 'Ayşe Kaya muayene notunu nasıl tutuyor',
-    body: '{{selamlama}},\n\nDün gönderdiğim kısa tanıtımı açtıysanız teşekkür ederim. Bu sefer Ayşe Kaya’nın Muayene Notu’nu nasıl tuttuğunu gösteriyorum — sizin konuşmanız, sizin onayınız.\n\n{{video}}\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'yuksek-7gun', sira: 3, delay_hours: 72, video_id: 'zaman', a_b_variant: 'A',
-    subject: 'Muayene notu için ayırdığınız süre',
-    body: '{{selamlama}},\n\nMuayene bittikten sonra notu yazmak çoğu meslektaşın akşamına kayıyor. Ayşe Kaya bunu muayene sırasında tutar; siz yalnızca bakıp onaylarsınız.\n\n{{video}}\n\nDr. Gökhan Mamur ile bakmak isterseniz yerler sınırlı — yanıtınız yeter.\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'yuksek-7gun', sira: 4, delay_hours: 120, video_id: null, a_b_variant: 'A',
-    subject: 'Dr. Mamur ile kısa bir bakış — yerler sınırlı',
-    body: '{{selamlama}},\n\nDr. Gökhan Mamur, Notya’nın Akıllı Meslektaşınız’ı Ayşe Kaya ile kendi muayenehanesinde kullanan çocuk sağlığı hekimidir. Onunla kısa bir bakış için bu ay sınırlı yer açıldı.\n\nİsterseniz bu iletiye yanıt vermeniz yeterli. İstemezseniz listenin dışına çıkarsınız: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'yuksek-7gun', sira: 5, delay_hours: 168, video_id: null, a_b_variant: 'A',
-    subject: 'Size özel bir sonraki adım',
-    body: '{{selamlama}},\n\nBu, yüksek ilgi gösteren meslektaşlara yazdığım son not. Ayşe Kaya’yı kendi tempo ve muayene düzeninizde denemek isterseniz yanıtınız yeter; Dr. Mamur bakışına yer kalmışsa onu da ayırırız.\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
+  takip('yuksek-7gun', 2),
+  takip('yuksek-7gun', 3),
   gun0('standart-15gun', 'A'),
   gun0('standart-15gun', 'B'),
-  {
-    dizi: 'standart-15gun', sira: 2, delay_hours: 72, video_id: 'intro', a_b_variant: 'A',
-    subject: 'İki dakikalık tanıtım — Ayşe Kaya',
-    body: '{{selamlama}},\n\nAyşe Kaya’nın Muayene Notu’nu nasıl tuttuğunu iki dakikada gösteriyoruz:\n\n{{video}}\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'standart-15gun', sira: 3, delay_hours: 168, video_id: 'zaman', a_b_variant: 'A',
-    subject: 'Muayene notunu akşama bırakmamak',
-    body: '{{selamlama}},\n\nMeslektaşların çoğu notu muayene bittikten sonra yazıyor. Ayşe Kaya bunu muayene sırasında tutar; siz bakıp onaylarsınız.\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'standart-15gun', sira: 4, delay_hours: 264, video_id: null, a_b_variant: 'A',
-    subject: 'Dr. Gökhan Mamur günlük işinde kullanıyor',
-    body: '{{selamlama}},\n\nÇocuk sağlığı hekimi Dr. Gökhan Mamur, Akıllı Meslektaşınız Ayşe Kaya ile kendi muayenehanesinde kullanıyor. Aynı düzeni denemek isterseniz yanıtınız yeter.\n\nListeden çıkmak: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
-  {
-    dizi: 'standart-15gun', sira: 5, delay_hours: 360, video_id: null, a_b_variant: 'A',
-    subject: 'Kısa bir bakış — bu ay sınırlı yer',
-    body: '{{selamlama}},\n\nDr. Mamur ile kısa bir bakış — Ayşe Kaya ve Muayene Notu’nu kendi muayenehanenizde görmek için bu ay sınırlı yer var. İsterseniz yanıtlayın; istemezseniz listenin dışına çıkın: {{unsub}}.\n\nSaygılarımla,\nNotya',
-  },
+  takip('standart-15gun', 2),
+  takip('standart-15gun', 3),
 ]
 
 export const TOHUM_WHATSAPP_TASLAK =
