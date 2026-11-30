@@ -12,6 +12,7 @@ import { CHROME_FONT, CHROME_FONT_HREF, CHROME_RENK as R } from '@/lib/doktor/ch
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import type { PazarlamaOzet } from '@/lib/pazarlama/ozet'
 import { KampanyaOzeti } from '@/components/pazarlama/KampanyaOzeti'
+import { CrmPaneli } from '@/components/pazarlama/CrmPaneli'
 
 type Durum = { tur: 'yukleniyor' } | { tur: 'yok' } | { tur: 'hata' } | { tur: 'tamam'; veri: PazarlamaOzet }
 
@@ -65,9 +66,9 @@ export default function PazarlamaKonsolu() {
     <div style={{ minHeight: '100dvh', background: R.cream, color: R.ink, fontFamily: CHROME_FONT.sans, padding: 'calc(24px + env(safe-area-inset-top, 0px)) 16px 40px', boxSizing: 'border-box' }}>
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={CHROME_FONT_HREF} />
-      <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-        <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 30, color: R.pine, marginBottom: 6 }}>Notya · Outreach</div>
-        <p style={{ color: R.muted, fontSize: 14, margin: '0 0 22px' }}>Pediatrician list — isolated from the doctor app. Copy is draft until you approve brand voice.</p>
+      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 30, color: R.pine, marginBottom: 6 }}>Notya · Outreach CRM</div>
+        <p style={{ color: R.muted, fontSize: 14, margin: '0 0 22px' }}>Pediatrician campaign — contacts, sequences, events, unsubscribes. Isolated from the doctor app. Founder only.</p>
         {d.tur === 'yukleniyor' ? <p style={{ color: R.muted }}>Loading…</p>
           : d.tur === 'hata' ? <p style={{ color: R.warn }}>Could not load.</p>
           : (
@@ -126,6 +127,7 @@ export default function PazarlamaKonsolu() {
                 Steps: {d.veri.kesitler.adim.map((a) => `${a.step} sent ${a.n}`).join(' · ') || 'none yet'}.
                 Videos: {Object.entries(d.veri.kesitler.video).map(([id, v]) => `${id} × ${v.n}`).join(' · ') || 'none yet'}.
               </p>
+              <CrmPaneli />
             </>
           )}
       </div>

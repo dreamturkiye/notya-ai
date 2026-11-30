@@ -158,7 +158,7 @@ export default function KurucuKonsolu() {
           {/* ESNEK-GELISIM: the El Notu quality dashboard (same founder allowlist on its own route) */}
           {d.tur === 'tamam' && (
             <span style={{ display: 'flex', gap: 16 }}>
-              <a href="/pazarlama" style={{ color: R.pine, fontSize: 14 }}>Outreach →</a>
+              <a href="/pazarlama" style={{ color: R.pine, fontSize: 14 }}>Outreach CRM →</a>
               <a href="/kurucu/el-notu" style={{ color: R.pine, fontSize: 14 }}>El Notu quality →</a>
               {/* AKKS: Ayşe's internal clinical quality standard (same founder allowlist on its own route) */}
               <a href="/kurucu/ayse-kalite" style={{ color: R.pine, fontSize: 14 }}>Ayşe Kalite →</a>

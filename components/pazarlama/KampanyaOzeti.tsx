@@ -25,6 +25,13 @@ function yuzde(n: number) {
 
 export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBag?: boolean }) {
   const trafik = kampanyaTrafikVarMi(o)
+  const etki: [string, number | string, string][] = [
+    ['Site visits', o.etki.ziyaret.goruntuleme, `${o.etki.ziyaret.ziyaretciGun} daily unique-visitor counts on /kayit, /demo, /demo/grup — path only, no UTM`],
+    ['Email replies', o.etki.yanit, 'CRM replied events (logged in Outreach, not guessed from opens)'],
+    ['Mamur demos', o.etki.mamurDemo, 'Cal.com BOOKING_CREATED matched to a CRM contact (demo-tr / demo-tr-grup)'],
+    ['15-day trials', o.etki.deneme15, 'CRM contacts whose e-mail matches a TR doctor trial account'],
+    ['Paid subscriptions', o.etki.abonelik, 'CRM contacts whose e-mail matches a paid TR doctor account'],
+  ]
   const huni: [string, number, string][] = [
     ['Contacts', o.kisi.toplam, 'CRM rows'],
     ['Sent', o.kisi.sent, `${o.olay.sent} webhook events`],
@@ -32,22 +39,27 @@ export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBa
     ['Clicked', o.kisi.clicked, `${o.olay.clicked} clicks`],
     ['Video', o.kisi.video, `${o.olay.video_watched} watches`],
     ['Demo bookings', o.hun.demo, o.kisi.demoIstenen ? `${o.kisi.demoIstenen} flagged on contact` : 'conversion rows'],
-    ['Trial', o.hun.trial, 'contact status'],
-    ['Paid', o.hun.paid, 'contact status'],
+    ['Trial (status)', o.hun.trial, 'contact status'],
+    ['Paid (status)', o.hun.paid, 'contact status'],
   ]
   return (
     <div data-kampanya="ozet">
       <p style={{ color: R.muted, fontSize: 14, margin: '0 0 14px' }}>
-        Pediatrician outreach. Numbers are live CRM and Resend webhook rows — not estimates.
+        Pediatrician outreach. Numbers are live CRM, visit-counter, Cal.com, kayıt and paid rows — not estimates.
         Sending is <strong>{o.gonderimAcik ? 'on' : 'off'}</strong>
         {o.kuyrukBekleyen ? ` · queue ${o.kuyrukBekleyen}` : ''}.
-        {tamSayfaBag ? <> Full dashboard: <a href="/pazarlama" style={{ color: R.pine }}>Outreach →</a></> : null}
+        {tamSayfaBag ? <> Manage contacts: <a href="/pazarlama" style={{ color: R.pine }}>Outreach CRM →</a></> : null}
       </p>
       {!trafik ? (
         <p style={{ ...kutu, color: R.muted, fontSize: 14, margin: '0 0 14px' }}>
-          No campaign traffic yet. Opens, clicks and demo bookings stay at zero until a real send and its Resend webhook land. They are not projected.
+          No campaign traffic yet. Site visits, replies, Mamur demos, 15-day trials and paid subscriptions stay at zero until those events land. They are not projected.
         </p>
       ) : null}
+      <h3 style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, margin: '0 0 8px', color: R.ink }}>Effectiveness</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 16 }} data-kampanya="etki">
+        {etki.map(([e, d, ip]) => <Kutu key={e} etiket={e} deger={d} ipucu={ip} />)}
+      </div>
+      <h3 style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, margin: '0 0 8px', color: R.ink }}>Funnel</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }}>
         {huni.map(([e, d, ip]) => <Kutu key={e} etiket={e} deger={d} ipucu={ip} />)}
       </div>

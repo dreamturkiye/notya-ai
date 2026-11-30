@@ -7,7 +7,7 @@ import { doktorViewport } from '@/lib/doktor/chromeTheme'
 
 export const dynamic = 'force-dynamic'
 export const viewport = doktorViewport
-export const metadata: Metadata = { title: 'Notya outreach', robots: { index: false, follow: false, nocache: true } }
+export const metadata: Metadata = { title: 'Notya outreach CRM', robots: { index: false, follow: false, nocache: true } }
 
 export default function PazarlamaSayfasi() {
   return <PazarlamaKonsolu />
