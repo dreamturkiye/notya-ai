@@ -75,9 +75,13 @@ const ALIAS: Record<string, string> = {
   yandal: 'yan_dal',
   'yan dal': 'yan_dal',
   institution: 'kurum',
+  kurum_satiri: 'kurum',
+  kurum_alandan: 'kurum',
   city: 'il',
+  il_alandan: 'il',
   phone: 'telefon',
   tel: 'telefon',
+  telefon_kamuya_acik: 'telefon',
 }
 
 export function satirAnahtarlariniDuzelt(satir: Record<string, unknown>): HamKisi {
