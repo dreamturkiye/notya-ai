@@ -42,7 +42,8 @@ describe('tohum kopyası', () => {
     }
   })
   it('kişiselleştirilmiş çıktı da temiz', () => {
-    const a = TOHUM_ADIMLAR[0]
+    const a = TOHUM_ADIMLAR.find((x) => x.dizi === 'yuksek-7gun' && x.sira === 1 && x.a_b_variant === 'A')
+    assert.ok(a)
     const t = icerikUret({
       adim: {
         id: 's1', sequence_id: 'q1', sira: a.sira, delay_hours: a.delay_hours,
@@ -55,10 +56,19 @@ describe('tohum kopyası', () => {
       contactId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
     })
     assert.equal(dilTemizMi(t.subject + '\n' + t.bodyText), true)
-    assert.match(t.subject, /Ayşe/)
+    assert.equal(t.subject, 'Veliler hangi pediatristi tavsiye ediyor?')
+    assert.match(t.bodyText, /Sayın Dr\. Yılmaz/)
     assert.match(t.bodyText, /Akıllı Meslektaşınız/)
     assert.match(t.bodyText, /Muayene Notu/)
     assert.doesNotMatch(t.bodyText, /\bSOAP\b/i)
+  })
+  it('Day 0 A ve B her iki dizide de tohumda durur', () => {
+    const gun0 = TOHUM_ADIMLAR.filter((a) => a.sira === 1)
+    assert.equal(gun0.length, 4)
+    assert.deepEqual(
+      gun0.map((a) => `${a.dizi}:${a.a_b_variant}`).sort(),
+      ['standart-15gun:A', 'standart-15gun:B', 'yuksek-7gun:A', 'yuksek-7gun:B'],
+    )
   })
   it('{{demo}} is the group class page and {{kayit}} is the trial; inline https links become anchors', () => {
     const t = icerikUret({
@@ -93,5 +103,22 @@ describe('migration 218 tohum gövdesi', () => {
     assert.match(sql, /Akıllı Meslektaşınız/)
     assert.match(sql, /Ayşe Kaya/)
     assert.match(sql, /Muayene Notu/)
+  })
+})
+
+describe('migration 219 Day 0 A/B', () => {
+  const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../db/migrations/219_pazarlama_gun0_ab.sql'), 'utf8')
+  it('Kaan konuları, jetonlar, dil kilidi; gönderim açılmaz', () => {
+    assert.match(sql, /Veliler hangi pediatristi tavsiye ediyor\?/)
+    assert.match(sql, /Muayene biter, not hazırdır/)
+    assert.match(sql, /\{\{soyad\}\}/)
+    assert.match(sql, /\{\{demo\}\}/)
+    assert.match(sql, /\{\{kayit\}\}/)
+    assert.match(sql, /\{\{unsub\}\}/)
+    assert.match(sql, /\{\{selamlama\}\}/)
+    assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
+    assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)
+    const t = metinleriTara([sql])
+    assert.deepEqual(t.kirli, [])
   })
 })

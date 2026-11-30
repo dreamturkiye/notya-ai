@@ -1,0 +1,206 @@
+/**
+ * PAZARLAMA-GUN0-AB — interpolator tokens, greeting fallback, production URLs, 50/50 Day 0.
+ */
+import { describe, it, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { SahteVeritabani } from '../security/testing/sahteSupabase'
+import { nurtureCalistir } from './ajanlar'
+import {
+  adimSec, adParca, bosSelamlamaOnar, icerikUret, selamlamaYap, SELAMLAMA_YEDEK, soyadParca,
+} from './icerik'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, pazarlamaUtm, SITE_KOKU } from './sabitler'
+import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_B_GOVDE, TOHUM_GUN0_B_KONU } from './tohum'
+import type { AdimSablonu } from './tipler'
+
+process.env.PAZARLAMA_UNSUB_SECRET = 'x'.repeat(32)
+delete process.env.NEXT_PUBLIC_DEMO_BOOKING_URL
+
+const CID = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+
+function adim(over: Partial<AdimSablonu> & { subject_template: string; body_template: string }): AdimSablonu {
+  return {
+    id: over.id || 's1',
+    sequence_id: 'q1',
+    sira: over.sira ?? 1,
+    delay_hours: over.delay_hours ?? 0,
+    video_id: over.video_id ?? null,
+    a_b_variant: over.a_b_variant ?? 'A',
+    kanal: 'email',
+    subject_template: over.subject_template,
+    body_template: over.body_template,
+  }
+}
+
+function uret(opts: {
+  subject?: string
+  body: string
+  adSoyad?: string | null
+  unvan?: string | null
+  variant?: string | null
+  sira?: number
+}) {
+  return icerikUret({
+    adim: adim({
+      sira: opts.sira ?? 1,
+      a_b_variant: opts.variant ?? 'A',
+      subject_template: opts.subject ?? TOHUM_GUN0_A_KONU,
+      body_template: opts.body,
+    }),
+    adSoyad: opts.adSoyad === undefined ? 'Mehmet Yılmaz' : opts.adSoyad,
+    unvan: opts.unvan === undefined ? 'Uzm. Dr.' : opts.unvan,
+    kurum: null,
+    il: null,
+    contactId: CID,
+  })
+}
+
+describe('jeton türevi — DB kolonları', () => {
+  it('soyad ad_soyad son parçasıdır; tek parça soyad sayılmaz', () => {
+    assert.equal(soyadParca('Ayşe Yılmaz'), 'Yılmaz')
+    assert.equal(soyadParca('Mehmet Ali Kaya'), 'Kaya')
+    assert.equal(soyadParca('Yılmaz'), '')
+    assert.equal(soyadParca(null), '')
+    assert.equal(soyadParca('  '), '')
+    assert.equal(adParca('Ayşe Yılmaz'), 'Ayşe')
+    assert.equal(adParca(null), '')
+  })
+  it('selamlama: soyad varsa Sayın Dr. {soyad}; yoksa Değerli Meslektaşım', () => {
+    assert.equal(selamlamaYap('Ayşe Yılmaz'), 'Sayın Dr. Yılmaz')
+    assert.equal(selamlamaYap(null), SELAMLAMA_YEDEK)
+    assert.equal(selamlamaYap('Ayşe'), SELAMLAMA_YEDEK)
+    assert.equal(SELAMLAMA_YEDEK, 'Değerli Meslektaşım')
+    assert.match(SELAMLAMA_YEDEK, /ş/)
+    assert.match(SELAMLAMA_YEDEK, /ı/)
+  })
+  it('bosSelamlamaOnar boş Dr. satırını yedekler', () => {
+    assert.equal(bosSelamlamaOnar('Sayın Dr. ,\n\nMerhaba'), `${SELAMLAMA_YEDEK},\n\nMerhaba`)
+    assert.equal(bosSelamlamaOnar('Sayın Dr. Yılmaz,'), 'Sayın Dr. Yılmaz,')
+  })
+})
+
+describe('Day 0 interpolasyon', () => {
+  it('A: soyad + grup demo + kayıt + unsub; boş Dr. yok', () => {
+    const t = uret({ body: TOHUM_GUN0_A_GOVDE, variant: 'A' })
+    assert.equal(t.subject, TOHUM_GUN0_A_KONU)
+    assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
+    assert.doesNotMatch(t.bodyText, /Sayın Dr\.\s*,/)
+    assert.doesNotMatch(t.bodyText, /\{\{/)
+    const demo = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}`, { kampanya: 'pediatri-gun0', icerik: 'A' })
+    const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-gun0', icerik: 'A' })
+    assert.ok(t.bodyText.includes(demo), t.bodyText)
+    assert.ok(t.bodyText.includes(kayit), t.bodyText)
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/api\/pazarlama\/unsub\?/)
+    assert.equal(t.variant, 'A')
+  })
+  it('B: konu ve açılış farklı; aynı üretim linkleri', () => {
+    const t = uret({ subject: TOHUM_GUN0_B_KONU, body: TOHUM_GUN0_B_GOVDE, variant: 'B' })
+    assert.equal(t.subject, TOHUM_GUN0_B_KONU)
+    assert.match(t.bodyText, /Bu döngüyü hepimiz biliyoruz/)
+    assert.ok(t.bodyText.includes('utm_content=b'))
+    assert.ok(t.bodyText.includes('utm_campaign=pediatri-gun0'))
+  })
+  it('ad/soyad yok → Değerli Meslektaşım; Sayın Dr. boş kalmaz', () => {
+    for (const adSoyad of [null, '', 'Ayşe', '  ']) {
+      const t = uret({ body: TOHUM_GUN0_A_GOVDE, adSoyad, unvan: null })
+      assert.match(t.bodyText, /^Değerli Meslektaşım,/)
+      assert.doesNotMatch(t.bodyText, /Sayın Dr\.\s*,/)
+      assert.doesNotMatch(t.bodyText, /Sayın Dr\. $/)
+      assert.doesNotMatch(t.bodyText, /Sayın Dr\. \n/)
+    }
+  })
+  it('{{unvan}} {{ad_soyad}} {{soyad}} boşken uydurma unvan basılmaz', () => {
+    const t = icerikUret({
+      adim: adim({
+        subject_template: '{{unvan}} {{ad}} {{soyad}}',
+        body_template: 'x {{unvan}} / {{ad_soyad}} / {{soyad}} / {{selamlama}}',
+      }),
+      adSoyad: null,
+      unvan: null,
+      kurum: null,
+      il: null,
+      contactId: CID,
+    })
+    assert.equal(t.subject, '')
+    assert.equal(t.bodyText, `x  /  /  / ${SELAMLAMA_YEDEK}`)
+  })
+  it('{{demo}} grup sayfasıdır (1:1 Cal.com değil)', () => {
+    const t = uret({ body: '{{demo}}' })
+    assert.ok(t.bodyText.startsWith(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}?`))
+    assert.doesNotMatch(t.bodyText, /han-mamur-sugmbo\/demo-tr[^-]/)
+  })
+})
+
+describe('50/50 Day 0 adimSec', () => {
+  const A = adim({ id: 'aa', a_b_variant: 'A', subject_template: 'A', body_template: 'A' })
+  const B = adim({ id: 'bb', a_b_variant: 'B', subject_template: 'B', body_template: 'B' })
+  it('son 8 hex çift → A, tek → B (sıralı A sonra B)', () => {
+    const cift = '00000000-0000-4000-8000-000000000000'
+    const tek = '00000000-0000-4000-8000-000000000001'
+    assert.equal(adimSec([B, A], 1, cift)?.a_b_variant, 'A')
+    assert.equal(adimSec([B, A], 1, tek)?.a_b_variant, 'B')
+  })
+  it('öldürülen varyantı atlar', () => {
+    const tek = '00000000-0000-4000-8000-000000000001'
+    assert.equal(adimSec([A, B], 1, tek, new Set(['bb']))?.a_b_variant, 'A')
+  })
+})
+
+describe('nurture Day 0 50/50 kuyruğa yazar; gönderim kapalı kalır', () => {
+  let db: SahteVeritabani
+  beforeEach(() => { db = new SahteVeritabani() })
+
+  it('iki kişi A ve B alır; gonderim_acik dokunulmaz', async () => {
+    const seq = '11111111-1111-4111-8111-111111111111'
+    const stepA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    const stepB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    db.ekle('pazarlama_sequences', { id: seq, slug: 'yuksek-7gun', ad: 'y', aktif: true })
+    db.ekle('pazarlama_sequence_steps', {
+      id: stepA, sequence_id: seq, sira: 1, delay_hours: 0,
+      subject_template: TOHUM_GUN0_A_KONU, body_template: TOHUM_GUN0_A_GOVDE,
+      video_id: null, a_b_variant: 'A', kanal: 'email',
+    })
+    db.ekle('pazarlama_sequence_steps', {
+      id: stepB, sequence_id: seq, sira: 1, delay_hours: 0,
+      subject_template: TOHUM_GUN0_B_KONU, body_template: TOHUM_GUN0_B_GOVDE,
+      video_id: null, a_b_variant: 'B', kanal: 'email',
+    })
+    db.ekle('pazarlama_brand_voice', {
+      slug: 'tr-pediatri', gonderen_adres: 'Notya · İstanbul', kvkk_footer: 'listeden',
+      video_map: {}, forbidden_words: [], preferred_phrases: [], onay_durumu: 'taslak',
+    })
+    db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: false })
+    const cA = '00000000-0000-4000-8000-000000000000'
+    const cB = '00000000-0000-4000-8000-000000000001'
+    const now = new Date().toISOString()
+    for (const [id, email, ad] of [
+      [cA, 'a@ornek.tr', 'Ali Yılmaz'],
+      [cB, 'b@ornek.tr', 'Ayşe Kaya'],
+    ] as const) {
+      db.ekle('pazarlama_contacts', {
+        id, email, email_norm: email, ad_soyad: ad, unvan: 'Uzm. Dr.',
+        uzmanlik: 'Pediatri', yan_dal: null, kurum: null, il: null, telefon: null, orcid: null,
+        data_quality_score: 80, segment: 'yuksek', status: 'cold',
+        owner_agent: null, last_touch: null, next_action: now,
+        intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+        unsubscribed_at: null, sequence_id: seq, sequence_step_index: 0, source: 'test',
+        created_at: now, updated_at: now,
+      })
+    }
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r = await nurtureCalistir(sb, 10)
+    assert.equal(r.kuyruk, 2)
+    const kuyruk = db.tablo('pazarlama_send_queue')
+    const varyantlar = kuyruk.map((k) => k.a_b_variant).sort()
+    assert.deepEqual(varyantlar, ['A', 'B'])
+    assert.equal(db.tablo('pazarlama_ayar').find((a) => a.anahtar === 'gonderim_acik')?.deger, false)
+    for (const k of kuyruk) {
+      assert.match(String(k.body_text), /notya\.io\/demo\/grup/)
+      assert.match(String(k.body_text), /notya\.io\/kayit/)
+      assert.match(String(k.body_text), /\/api\/pazarlama\/unsub\?/)
+      assert.doesNotMatch(String(k.body_text), /Sayın Dr\.\s*,/)
+    }
+  })
+})

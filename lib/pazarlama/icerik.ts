@@ -4,8 +4,10 @@
  */
 import { dilTemizMi } from './dil'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
-import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaSayfaUrl } from './sabitler'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaUtm } from './sabitler'
 import type { AdimSablonu, IcerikTaslagi } from './tipler'
+
+export const SELAMLAMA_YEDEK = 'Değerli Meslektaşım'
 
 export type IcerikGirdi = {
   adim: AdimSablonu
@@ -17,15 +19,42 @@ export type IcerikGirdi = {
   videoUrlMap?: Record<string, string>
   kok?: string
   jetonAnahtari?: string
+  kampanya?: string
 }
 
-function adParca(adSoyad: string | null): string {
-  const p = String(adSoyad || '').trim().split(/\s+/)
-  return p[0] || 'Hekim'
+function parcalar(adSoyad: string | null): string[] {
+  return String(adSoyad || '').trim().split(/\s+/).filter(Boolean)
+}
+
+/** First token of `ad_soyad`. Empty when the contact has no name — never a fake "Hekim". */
+export function adParca(adSoyad: string | null): string {
+  return parcalar(adSoyad)[0] || ''
+}
+
+/**
+ * Last token of `ad_soyad` when there are at least two parts.
+ * Not a DB column — derived. A single token is treated as missing (could be ad or soyad).
+ */
+export function soyadParca(adSoyad: string | null): string {
+  const p = parcalar(adSoyad)
+  return p.length >= 2 ? p[p.length - 1] : ''
+}
+
+/** `Sayın Dr. {soyad}` when soyad is known; otherwise `Değerli Meslektaşım` (Turkish İ/ş). */
+export function selamlamaYap(adSoyad: string | null): string {
+  const soyad = soyadParca(adSoyad)
+  return soyad ? `Sayın Dr. ${soyad}` : SELAMLAMA_YEDEK
 }
 
 function doldur(sablon: string, alan: Record<string, string>): string {
   return sablon.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_, k: string) => alan[k] ?? '')
+}
+
+/** If a template still says `Sayın Dr. {{soyad}}` and soyad was empty, never leave a blank Dr. */
+export function bosSelamlamaOnar(metin: string): string {
+  return metin
+    .replace(/Sayın Dr\.\s*(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
+    .replace(/Sayın\s+(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
 }
 
 const HTTPS_URL = /https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g
@@ -43,6 +72,26 @@ function htmlYap(metin: string): string {
   return `<div style="font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#3b2e24">${satirlar.join('\n')}</div>`
 }
 
+/** Stable 50/50 among same-`sira` A/B rows. Skips optimizer-killed step ids when any remain. */
+export function adimSec<T extends { id: string; sira: number; a_b_variant: string | null }>(
+  liste: T[],
+  sira: number,
+  contactId: string,
+  oldurulenIds: ReadonlySet<string> = new Set(),
+): T | undefined {
+  const adaylar = liste
+    .filter((a) => a.sira === sira)
+    .slice()
+    .sort((a, b) => String(a.a_b_variant || '').localeCompare(String(b.a_b_variant || '')))
+  if (!adaylar.length) return undefined
+  const acik = adaylar.filter((a) => !oldurulenIds.has(a.id))
+  const havuz = acik.length ? acik : adaylar
+  if (havuz.length === 1) return havuz[0]
+  const hex = contactId.replace(/-/g, '').slice(-8)
+  const n = Number.parseInt(hex, 16)
+  return havuz[(Number.isFinite(n) ? n : 0) % havuz.length]
+}
+
 export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
   const kok = g.kok || SITE_KOKU
   const unsub = aboneBaglantisi(g.contactId, kok, g.jetonAnahtari) || '{{unsub}}'
@@ -50,20 +99,29 @@ export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
   const videoHedef = videoId ? (g.videoUrlMap?.[videoId] || `https://www.youtube.com/watch?v=${videoId}`) : ''
   const video = videoId ? (videoBaglantisi(g.contactId, videoId, kok, g.jetonAnahtari) || videoHedef) : ''
   const kurumSatiri = g.kurum ? `${g.kurum}${g.il ? ` · ${g.il}` : ''}\n\n` : (g.il ? `${g.il}\n\n` : '')
+  const soyad = soyadParca(g.adSoyad)
+  const unvan = String(g.unvan || '').trim()
+  const adSoyad = String(g.adSoyad || '').trim()
+  const kampanya = g.kampanya || (g.adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${g.adim.sira}`)
+  const utm = { kampanya, icerik: g.adim.a_b_variant }
+  const demo = pazarlamaUtm(`${kok}${PAZARLAMA_DEMO_YOL}`, utm)
+  const kayit = pazarlamaUtm(`${kok}${PAZARLAMA_KAYIT_YOL}`, utm)
   const alan = {
+    selamlama: selamlamaYap(g.adSoyad),
     ad: adParca(g.adSoyad),
-    ad_soyad: g.adSoyad || 'meslektaşım',
-    unvan: g.unvan || 'Uzm. Dr.',
+    soyad,
+    ad_soyad: adSoyad,
+    unvan,
     kurum: g.kurum || '',
     il: g.il || '',
     kurum_satiri: kurumSatiri,
     video,
-    demo: pazarlamaSayfaUrl(PAZARLAMA_DEMO_YOL, kok),
-    kayit: pazarlamaSayfaUrl(PAZARLAMA_KAYIT_YOL, kok),
+    demo,
+    kayit,
     unsub,
   }
-  const subject = doldur(g.adim.subject_template, alan).replace(/\s+/g, ' ').trim()
-  const bodyText = doldur(g.adim.body_template, alan).trim()
+  const subject = bosSelamlamaOnar(doldur(g.adim.subject_template, alan)).replace(/\s+/g, ' ').replace(/^[,–—\s]+/, '').trim()
+  const bodyText = bosSelamlamaOnar(doldur(g.adim.body_template, alan)).replace(/[ \t]+\n/g, '\n').trim()
   return {
     subject,
     bodyText,
