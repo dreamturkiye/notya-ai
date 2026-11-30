@@ -46,3 +46,24 @@ export async function diziSluglari(sb: SupabaseClient): Promise<Record<string, s
   for (const r of data || []) m[String((r as { slug: string }).slug)] = String((r as { id: string }).id)
   return m
 }
+
+/** PostgREST default max-rows is 1000. Page so CRM counts are not silently truncated. */
+export const POSTGREST_SAYFA = 1000
+
+export async function pazarlamaSayfaOku<T>(
+  sb: SupabaseClient,
+  tablo: string,
+  kolonlar: string,
+): Promise<T[]> {
+  const out: T[] = []
+  let from = 0
+  for (;;) {
+    const { data, error } = await sb.from(tablo).select(kolonlar).range(from, from + POSTGREST_SAYFA - 1)
+    if (error) break
+    const n = (data || []).length
+    if (n) out.push(...(data as T[]))
+    if (n < POSTGREST_SAYFA) break
+    from += POSTGREST_SAYFA
+  }
+  return out
+}

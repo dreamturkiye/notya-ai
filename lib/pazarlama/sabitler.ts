@@ -20,6 +20,8 @@ export const YUKSEK_ESIK = 70
 export const STANDART_ESIK = 40
 export const YUKSEK_DIZI = 'yuksek-7gun'
 export const STANDART_DIZI = 'standart-15gun'
+/** PostgREST upsert payload cap — keep well under the 1000-row default. */
+export const INGEST_TOPLU = 250
 export const RESEND_URL = 'https://api.resend.com/emails'
 /** Live verified domain (Resend DKIM + MAIL FROM send.notya.io already in DNS). Product From — not meslek@, not a first-name mailbox, not demo@. */
 export const VARSAYILAN_GONDEREN = 'Notya <merhaba@notya.io>'

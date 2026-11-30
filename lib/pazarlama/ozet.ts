@@ -3,7 +3,7 @@
  * Counts only: no contact e-mail, name, or phone leaves this module.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ayarOku, jsonbDogruMu } from './depo'
+import { ayarOku, jsonbDogruMu, pazarlamaSayfaOku } from './depo'
 import { hekimEslesmesiniOku, kampanyaZiyaretOku, type KampanyaZiyaret } from './donusum'
 import { MAMUR_DEMO_VARSAYILAN } from './sabitler'
 import type { IletisimDurumu } from './tipler'
@@ -151,11 +151,23 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
   ])
   const mamurToplam = typeof mamurHam === 'number' ? mamurHam : Number(mamurHam) || MAMUR_DEMO_VARSAYILAN
 
-  const { data: kisiId } = await sb.from('pazarlama_contacts').select('id, segment, intent_score, email_norm, email, status, demo_requested, trial_started, paid_at')
-  const { data: dokunus } = await sb.from('pazarlama_touch_history').select('event, subject, video_id, sequence_step_id, contact_id, a_b_variant, resend_id')
-  const { data: adimlar } = await sb.from('pazarlama_sequence_steps').select('id, sira')
-  const { data: abKayit } = await sb.from('pazarlama_ab_tests').select('ad, varyant, gonderilen, acilan, tiklanan, kazanan, olduruldu, step_id')
-  const ziyaret = await kampanyaZiyaretOku(sb)
+  const [kisiId, dokunus, adimlar, abKayit, ziyaret] = await Promise.all([
+    pazarlamaSayfaOku<{
+      id: string
+      segment: string
+      intent_score: number
+      email_norm: string
+      email?: string | null
+      status: IletisimDurumu
+      demo_requested?: boolean
+      trial_started?: string | null
+      paid_at?: string | null
+    }>(sb, 'pazarlama_contacts', 'id, segment, intent_score, email_norm, email, status, demo_requested, trial_started, paid_at'),
+    pazarlamaSayfaOku<Dokunus>(sb, 'pazarlama_touch_history', 'event, subject, video_id, sequence_step_id, contact_id, a_b_variant, resend_id'),
+    pazarlamaSayfaOku<{ id: string; sira: number }>(sb, 'pazarlama_sequence_steps', 'id, sira'),
+    pazarlamaSayfaOku<AbKayit>(sb, 'pazarlama_ab_tests', 'ad, varyant, gonderilen, acilan, tiklanan, kazanan, olduruldu, step_id'),
+    kampanyaZiyaretOku(sb),
+  ])
 
   const adimAd = new Map<string, string>()
   for (const a of adimlar || []) adimAd.set(String((a as { id: string }).id), `adım ${(a as { sira: number }).sira}`)

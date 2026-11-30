@@ -3,7 +3,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { bastirmaKaydi, gonderilebilirMi } from './abone'
-import { ajanYaz, ayarOku, diziSluglari, jsonbDogruMu, kisiEmail, kisiGetir } from './depo'
+import { ajanYaz, ayarOku, diziSluglari, jsonbDogruMu, kisiEmail, kisiGetir, pazarlamaSayfaOku } from './depo'
 import { gazKarari, saatPencerisi } from './gaz'
 import { pazarlamaEpostasiGonder } from './gonder'
 import { adimSec, icerikBelkiYenidenYaz, icerikUret } from './icerik'
@@ -11,7 +11,7 @@ import { izlemeOlayiCoz } from './izleme'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
-import { MAMUR_DEMO_VARSAYILAN, SAATLIK_TAVAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
+import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, SAATLIK_TAVAN, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -27,27 +27,36 @@ export async function ingestCalistir(sb: SupabaseClient, satirlar: unknown[], ka
   const diziler = await diziSluglari(sb)
   const now = simdi()
   let upsert = 0
-  for (const k of kisiler) {
-    const sequence_id = k.segment === 'yuksek' ? diziler[YUKSEK_DIZI] : diziler[STANDART_DIZI]
-    const { error } = await sb.from('pazarlama_contacts').upsert({
+  const topLu = Math.max(1, Math.min(INGEST_TOPLU, 1000))
+  for (let i = 0; i < kisiler.length; i += topLu) {
+    const dilim = kisiler.slice(i, i + topLu).map((k) => ({
       ...k,
-      sequence_id: sequence_id || null,
+      sequence_id: (k.segment === 'yuksek' ? diziler[YUKSEK_DIZI] : diziler[STANDART_DIZI]) || null,
       source: kaynak,
       next_action: now,
       updated_at: now,
-    }, { onConflict: 'email_norm' })
-    if (!error) upsert++
+    }))
+    const { error } = await sb.from('pazarlama_contacts').upsert(dilim, { onConflict: 'email_norm' })
+    if (!error) {
+      upsert += dilim.length
+      continue
+    }
+    for (const row of dilim) {
+      const { error: e2 } = await sb.from('pazarlama_contacts').upsert(row, { onConflict: 'email_norm' })
+      if (!e2) upsert++
+    }
   }
   await ajanYaz(sb, 'ingest', `ingest ${upsert}/${kisiler.length} (hata ${hatalar})`, { meta: { kaynak, hatalar } })
   return { alinan: kisiler.length, hatalar, upsert }
 }
 
 export async function segmentCalistir(sb: SupabaseClient): Promise<{ guncellenen: number }> {
-  const { data } = await sb.from('pazarlama_contacts').select('*').in('status', ['cold', 'trial'])
+  const data = (await pazarlamaSayfaOku<PazarlamaKisi>(sb, 'pazarlama_contacts', '*'))
+    .filter((k) => k.status === 'cold' || k.status === 'trial')
   const diziler = await diziSluglari(sb)
   const { segmentSec, veriKalitesi } = await import('./parcala')
   let n = 0
-  for (const ham of data || []) {
+  for (const ham of data) {
     const k = ham as PazarlamaKisi
     const score = veriKalitesi({
       email: k.email,
