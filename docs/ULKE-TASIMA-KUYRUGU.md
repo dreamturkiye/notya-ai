@@ -115,3 +115,5 @@ Append under "Queue" with: id, date, what it is (one line), main commits, migrat
   (6) Personel page: "Yeni davet linki" (`PATCH /api/doktor/personel/[id] { yeniDavet: true }`) and the corrected copy.
   Not carried (Türkiye-only): NVI/KPS lookup for staff (`mernis-lookup`), MBYS queue wording. Status: OPEN for (2)–(6); (1) DONE 2026-11-30.
   SEKRETER-01 (2026-11-30, the secretary's MBYS switch + Günün MBYS listesi, migration 222) is MBYS / e-Nabız = Türkiye-only and is NOT queued.
+
+- **KURUCU-TEST-HESAP-FILTRE** — 2026-11-30 — Hide QA / dummy doctor logins from the founder `/kurucu` Trial list (not TPK send). Shared helper `testHesapMi` in `lib/kurucu/denemeBildirimi.ts` (exact Kaan list + `@notya.ai` QA locals + `@dreamturkiye.test` + dummy `testdoktor`/`newdoktor` gmails + `qa: true` metadata). TR console also strips leftover QA rows from a country founder-stats payload. No migration. Country notes: port the same helper into each country's founder-stats query (`bildirimDisiMi` / account list) so QA logins there are not counted as trials; same look (footer "Test accounts (not counted)"). Active: au, uz. us/gb/ca/nz frozen. Status: OPEN.

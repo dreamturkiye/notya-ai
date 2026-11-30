@@ -7,7 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { kaliteTablosu, satirTemizle, type KaliteTablosu } from './elNotuKaliteHesap'
-import { KAAN_TEST_EPOSTASI, kurucuEpostalari } from './denemeBildirimi'
+import { bildirimDisiMi, kurucuEpostalari } from './denemeBildirimi'
 import { sonHaftalar } from '@/core/elNotu/regresyonSeti'
 import { regresyonOzeti, type RegresyonOzeti } from '@/lib/elNotu/regresyon'
 import { bransOnerileriListe, type BransOneriSatiri } from '@/lib/elNotu/bransSozluk'
@@ -39,7 +39,7 @@ export async function elNotuKaliteVerisi(sb: SupabaseClient, simdi = new Date())
   ])
   const satirlar = error ? [] : ((ham || []) as Record<string, unknown>[]).map(satirTemizle)
   const ids = [...new Set(satirlar.map((s) => s.doctor_id))]
-  const haric = new Set([KAAN_TEST_EPOSTASI, ...kurucuEpostalari()].map((e) => e.toLowerCase()))
+  const kurucular = kurucuEpostalari()
   const doktorlar = new Map<string, { ad: string; brans: string | null }>()
   const hekimDk = new Map<string, number | null>()
   let haricHesap = 0
@@ -50,7 +50,7 @@ export async function elNotuKaliteVerisi(sb: SupabaseClient, simdi = new Date())
       sb.from('esnek_muayene_ayarlari').select('doctor_id, taban_dakika_not').in('doctor_id', parca),
     ])
     for (const x of (u || []) as { id: string; full_name: string | null; specialty: string | null; email: string | null }[]) {
-      if (x.email && haric.has(String(x.email).toLowerCase())) { haricHesap++; continue }
+      if (x.email && bildirimDisiMi(x.email, kurucular)) { haricHesap++; continue }
       doktorlar.set(String(x.id), { ad: String(x.full_name || '').trim() || 'Unnamed doctor', brans: x.specialty ? String(x.specialty) : null })
     }
     for (const x of (a || []) as { doctor_id: string; taban_dakika_not: number | null }[]) hekimDk.set(String(x.doctor_id), x.taban_dakika_not != null ? Number(x.taban_dakika_not) : null)

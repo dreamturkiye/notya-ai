@@ -20,10 +20,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import React from 'react'
 import { SahteVeritabani } from '../security/testing/sahteSupabase'
 import { govdeImzaDogrula, govdeImzaUret, IMZA_BASLIGI, imzaBellegiTemizle, imzaDogrula, imzaUret, IMZA_PENCERESI_MS, sinirlayici } from './imza'
-import { BILDIRIM_YUKU_ANAHTARLARI, bildirimDisiMi, bildirimEpostasi, bildirimYuku, bildirimYukuCoz, bildirimZamani, kurucuEpostalari, SIGNUP_NOTIFY_AMAC } from './denemeBildirimi'
+import { BILDIRIM_YUKU_ANAHTARLARI, bildirimDisiMi, bildirimEpostasi, bildirimYuku, bildirimYukuCoz, bildirimZamani, kurucuEpostalari, SIGNUP_NOTIFY_AMAC, TEST_EPOSTALARI, testHesabiAdlandirMi, testHesapMi } from './denemeBildirimi'
 import { bildirimGonder, type TasiyiciKur } from './smtpGonder'
 import { hastaAlaniVarMi, hesapSatiriTemizle, ozetHesapla, ulkeYanitiTemizle, type KurucuUlkeYaniti } from './tipler'
-import { konsolVerisiTopla, ulkeIstatistigiCek } from './konsol'
+import { hesaplardanTestAyikla, konsolVerisiTopla, ulkeIstatistigiCek } from './konsol'
 import { donusumSay, stripeDonusumuOku } from './stripeDonusum'
 import { trDenemeKaydiBildir } from './trDenemeBildir'
 import { TR_SOZLUK } from './trBildirimMetni'
@@ -126,6 +126,30 @@ describe('the internal trial-signup e-mail', () => {
     assert.equal(bildirimDisiMi('kaan@notya.io'), true)
     assert.equal(bildirimDisiMi('qa@ornek.test'), false)
   })
+  it('QA / dummy doctor logins are never trial prospects (exact list + durable patterns)', () => {
+    const kaanListesi = [
+      'qa.goz@notya.ai', 'qa.derm@notya.ai', 'qa.kd@notya.ai', 'qa.dahiliye@notya.ai',
+      'grok.notya.audit.1789500223573@dreamturkiye.test', 'qa.test@notya.ai',
+      'dr.gokhanmamur@gmail.com', 'newdoktor99@gmail.com', 'testdoktor1782414541656@gmail.com',
+      'dr.gokhan@notya.ai',
+    ]
+    for (const e of kaanListesi) {
+      assert.equal(testHesapMi(e), true, e)
+      assert.equal(bildirimDisiMi(e), true, e)
+      assert.equal(TEST_EPOSTALARI.includes(e) || testHesapMi(e), true, e)
+    }
+    assert.equal(testHesapMi('qa.superuser.brans@notya.ai'), true)
+    assert.equal(testHesapMi('qa@notya.ai'), true)
+    assert.equal(testHesapMi('ajan.42@dreamturkiye.test'), true)
+    assert.equal(testHesapMi('testdoktor1@gmail.com'), true)
+    assert.equal(testHesapMi('newdoktor00@gmail.com'), true)
+    assert.equal(testHesapMi('hekim@ornek.tr', { qa: true }), true)
+    assert.equal(testHesapMi('qa@ornek.test'), false)
+    assert.equal(testHesapMi('qa@example.test'), false)
+    assert.equal(testHesapMi('doktor@klinik.com'), false)
+    assert.equal(testHesabiAdlandirMi('x@degerlendirme.notya.io'), false)
+    assert.equal(bildirimDisiMi('x@degerlendirme.notya.io'), true)
+  })
   it('no SMTP_PASS → a no-op that never connects; with it → one SMTP send from and to kaan@notya.io, "Notya Bildirim"', async () => {
     let kuruldu = 0
     const gonderilen: Array<Record<string, any>> = []
@@ -185,7 +209,8 @@ describe('the internal trial-signup e-mail', () => {
     db.ekle('personel', { id: randomUUID(), user_id: personelSatiri.id, doktor_id: randomUUID(), rol: 'sekreter' })
     const mali = hekim({ satir: { profession_type: 'mali', specialty: 'Muhasebe' } })
     const kaan = hekim({ email: 'kaanari@mac.com' })
-    for (const u of [personel, personelSatiri, mali, kaan]) assert.equal(await trDenemeKaydiBildir(sb, u), 'disarida')
+    const qa = hekim({ email: 'qa.goz@notya.ai' })
+    for (const u of [personel, personelSatiri, mali, kaan, qa]) assert.equal(await trDenemeKaydiBildir(sb, u), 'disarida')
     assert.equal(db.tablo('users').filter((r) => r.deneme_bildirim_at).length, 0)
   })
   it('the routes call it after their own write, through arkaPlanda (never awaited by the response)', () => {
@@ -320,6 +345,39 @@ describe('founder console', () => {
     assert.equal(hastaAlaniVarMi(veri), false)
     assert.doesNotMatch(JSON.stringify(veri), /GIZLI-NOT-ICERIGI/)
   })
+  it('QA and dummy doctor logins are named as test accounts, never listed as Trial', async () => {
+    const kurucuId = randomUUID()
+    db.kullanicilar.set('qa-kurucu', { id: kurucuId, email: 'kaan@notya.io' })
+    const gercek = randomUUID()
+    const kaanListesi = [
+      'qa.goz@notya.ai', 'qa.derm@notya.ai', 'qa.kd@notya.ai', 'qa.dahiliye@notya.ai',
+      'grok.notya.audit.1789500223573@dreamturkiye.test', 'qa.test@notya.ai',
+      'dr.gokhanmamur@gmail.com', 'newdoktor99@gmail.com', 'testdoktor1782414541656@gmail.com',
+      'dr.gokhan@notya.ai',
+    ]
+    authListesi = [
+      { id: gercek, email: 'hekim@klinik.tr', created_at: new Date().toISOString(), user_metadata: { trial_ends: new Date(Date.now() + 5 * 86400000).toISOString() } },
+      { id: kurucuId, email: 'kaan@notya.io', created_at: new Date().toISOString(), user_metadata: {} },
+      ...kaanListesi.map((email) => ({ id: randomUUID(), email, created_at: new Date().toISOString(), user_metadata: { qa: email.startsWith('qa.') } })),
+    ]
+    db.ekle('users', { id: gercek, email: 'hekim@klinik.tr', first_name: 'Gerçek', last_name: 'Hekim', specialty: 'pediatri', profession_type: 'doktor' })
+    const y = await OZET.GET(new NextRequestSinifi('http://localhost/api/kurucu/ozet', { headers: { authorization: 'Bearer qa-kurucu' } }))
+    assert.equal(y.status, 200)
+    const veri = await y.json()
+    const tr = veri.ulkeler.find((u: any) => u.ulke === 'tr')
+    assert.deepEqual(tr.veri.hesaplar.map((h: any) => h.eposta), ['hekim@klinik.tr'])
+    assert.equal(tr.veri.hesaplar[0].plan, 'trial')
+    for (const e of kaanListesi) {
+      assert.equal(tr.veri.hesaplar.some((h: any) => h.eposta === e), false, e)
+      assert.ok(tr.veri.testHesaplari.includes(e), e)
+    }
+    assert.doesNotMatch(JSON.stringify(tr.veri.hesaplar), /qa\.goz@notya\.ai|testdoktor|gokhanmamur|dreamturkiye\.test/)
+    const { KonsolGorunumu } = await import('../../components/kurucu/KurucuKonsolu')
+    const html = renderToStaticMarkup(React.createElement(KonsolGorunumu, { veri }))
+    assert.doesNotMatch(html, /<tbody>[\s\S]*qa\.goz@notya\.ai[\s\S]*<\/tbody>/)
+    assert.match(html, /hekim@klinik\.tr/)
+    assert.match(html, /Test accounts \(not counted\):[\s\S]*qa\.goz@notya\.ai/)
+  })
   it('a country answer carrying patient fields is stripped to the allowed doctor-account keys', () => {
     const kotu = { uretildi: 'x', hesaplar: [{ ...ornekHesap(), patient_id: 'p', hasta_adi: 'GIZLI', content_plan: 'GIZLI' }], testHesaplari: [] }
     const temiz = ulkeYanitiTemizle('au', kotu)!
@@ -348,6 +406,25 @@ describe('founder console', () => {
     assert.match(html, /Not connected\./)
     assert.match(html, /General practice/)
     assert.match(html, /kaanari@mac\.com \(TR\)/)
+  })
+  it('a country payload that still lists a QA login as Trial is stripped before the table and tiles', async () => {
+    const veri = await konsolVerisiTopla({
+      tr: async () => ({
+        ulke: 'tr', uretildi: 'x',
+        hesaplar: [ornekHesap({ eposta: 'hekim@klinik.tr', plan: 'trial', denemeKalanGun: 4 }), ornekHesap({ eposta: 'qa.goz@notya.ai' })],
+        testHesaplari: [],
+      }),
+      ulke: async () => ({ ok: false as const, neden: 'timeout' }),
+      stripe: async () => ({ durum: 'bagli-degil' as const }),
+    })
+    const tr = veri.ulkeler.find((u) => u.ulke === 'tr')
+    assert.ok(tr && tr.durum === 'tamam')
+    if (tr.durum !== 'tamam') throw new Error('expected TR')
+    assert.deepEqual(tr.veri.hesaplar.map((h) => h.eposta), ['hekim@klinik.tr'])
+    assert.ok(tr.veri.testHesaplari.includes('qa.goz@notya.ai'))
+    assert.equal(veri.toplam.toplam, 1)
+    const ayik = hesaplardanTestAyikla({ ulke: 'au', uretildi: 'x', hesaplar: [ornekHesap({ eposta: 'qa.derm@notya.ai' }), ornekHesap({ eposta: 'qa@example.test' })], testHesaplari: [] })
+    assert.deepEqual(ayik.hesaplar.map((h) => h.eposta), ['qa@example.test'])
   })
   it('summary tiles', () => {
     const simdi = Date.parse('2026-11-07T12:00:00Z')

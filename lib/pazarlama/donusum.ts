@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DemoRezervasyonu } from '@/lib/demo/calOnay/calOlayi'
 import { DEMO_TR_ETKINLIK, DEMO_TR_GRUP_ETKINLIK } from '@/lib/demo/grupDemo'
 import { ajanYaz, kisiEmail } from './depo'
+import { testHesapMi } from '@/lib/kurucu/denemeBildirimi'
 import type { DonusumTuru, IletisimDurumu, PazarlamaKisi } from './tipler'
 
 /** Public pages the TPK emails send people to. Visit counter stores path only — no UTM. */
@@ -77,7 +78,7 @@ export async function emailDonusumIsle(
   opts: { email: unknown; tur: DonusumTuru; kaynak: string },
 ): Promise<{ eslesti: boolean; yazildi: boolean; contactId?: string }> {
   const email = emailNorm(opts.email)
-  if (!email || !email.includes('@')) return { eslesti: false, yazildi: false }
+  if (!email || !email.includes('@') || testHesapMi(email)) return { eslesti: false, yazildi: false }
   const kisi = await kisiEmail(sb, email)
   if (!kisi) return { eslesti: false, yazildi: false }
   const r = await donusumYaz(sb, { kisi, tur: opts.tur, kaynak: opts.kaynak })
@@ -196,7 +197,7 @@ export function hekimEslesmesiniSay(
   const gorulen = new Set<string>()
   for (const k of kisiler) {
     const e = k.email_norm || emailNorm(k.email)
-    if (!e || gorulen.has(e)) continue
+    if (!e || gorulen.has(e) || testHesapMi(e)) continue
     gorulen.add(e)
     if (k.status === 'paid' || hekim.get(e) === true) paid++
     else if (k.status === 'trial' || hekim.has(e)) trial++

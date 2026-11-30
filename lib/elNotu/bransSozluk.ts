@@ -15,7 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { tohumlarTr } from '@/core/elNotu/tohum'
 import { bransOnerileri, bransTohumuBirlestir, oneriKorumaliMi, type HekimGirdisi } from '@/core/elNotu/bransSozlukBuyume'
 import type { SozlukGirdisi } from '@/core/elNotu/tipler'
-import { KAAN_TEST_EPOSTASI, kurucuEpostalari } from '@/lib/kurucu/denemeBildirimi'
+import { bildirimDisiMi, kurucuEpostalari } from '@/lib/kurucu/denemeBildirimi'
 
 const ONBELLEK_MS = 10 * 60 * 1000
 const onbellek = new Map<string, { t: number; girdiler: { kisaltma: string; anlam: string }[] }>()
@@ -43,11 +43,11 @@ export async function bransTohumu(sb: SupabaseClient, brans: string | null | und
 
 /** Accounts that never count as an independent doctor (founders, Kaan's test account). */
 async function sayilmayanDoktorlar(sb: SupabaseClient, ids: string[]): Promise<Set<string>> {
-  const haric = new Set([KAAN_TEST_EPOSTASI, ...kurucuEpostalari()].map((e) => e.toLowerCase()))
+  const kurucular = kurucuEpostalari()
   const out = new Set<string>()
   for (let i = 0; i < ids.length; i += 500) {
     const { data } = await sb.from('users').select('id, email').in('id', ids.slice(i, i + 500))
-    for (const u of (data || []) as { id: string; email: string | null }[]) if (u.email && haric.has(String(u.email).toLowerCase())) out.add(String(u.id))
+    for (const u of (data || []) as { id: string; email: string | null }[]) if (u.email && bildirimDisiMi(u.email, kurucular)) out.add(String(u.id))
   }
   return out
 }
