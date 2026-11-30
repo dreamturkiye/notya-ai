@@ -4,7 +4,8 @@
  */
 import React from 'react'
 import { CHROME_FONT, CHROME_RENK as R } from '@/lib/doktor/chromeTheme'
-import { kampanyaTrafikVarMi, type PazarlamaOzet } from '@/lib/pazarlama/ozet'
+import type { PazarlamaOzet } from '@/lib/pazarlama/ozet'
+import { kampanyaTrafikVarMi } from '@/lib/pazarlama/ozetGorunum'
 
 const kutu: React.CSSProperties = { background: R.paper, border: `1px solid ${R.border}`, borderRadius: 14, padding: '14px 16px' }
 const hucre: React.CSSProperties = { padding: '8px 10px', borderBottom: `1px solid ${R.borderSoft}`, fontSize: 13, textAlign: 'left' }

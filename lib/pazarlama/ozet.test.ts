@@ -278,4 +278,18 @@ describe('kurucu page wiring', () => {
     assert.match(kampanya, /\/api\/pazarlama\/ozet/)
     assert.doesNotMatch(kampanya, /\/api\/pazarlama\/crm/)
   })
+  it('client campaign UI never value-imports ozet/donusum (node:crypto webpack break)', () => {
+    const ozetUi = readFileSync(join(process.cwd(), 'lib/pazarlama/ozetGorunum.ts'), 'utf8')
+    const kart = readFileSync(join(process.cwd(), 'components/pazarlama/KampanyaOzeti.tsx'), 'utf8')
+    const konsol = readFileSync(join(process.cwd(), 'components/pazarlama/PazarlamaKonsolu.tsx'), 'utf8')
+    const bolum = readFileSync(join(process.cwd(), 'components/kurucu/KampanyaBolumu.tsx'), 'utf8')
+    const crm = readFileSync(join(process.cwd(), 'components/pazarlama/CrmPaneli.tsx'), 'utf8')
+    assert.doesNotMatch(ozetUi, /node:crypto|donusum|ajanlar|izleme/)
+    assert.match(kart, /from '@\/lib\/pazarlama\/ozetGorunum'/)
+    for (const src of [kart, konsol, bolum]) {
+      assert.doesNotMatch(src, /^import \{[^}]*\} from '@\/lib\/pazarlama\/ozet'/m)
+      assert.doesNotMatch(src, /from '@\/lib\/pazarlama\/(donusum|ajanlar|izleme)'/)
+    }
+    assert.doesNotMatch(crm, /^import \{[^}]*\} from '@\/lib\/pazarlama\/crm'/m)
+  })
 })
