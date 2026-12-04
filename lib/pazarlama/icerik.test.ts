@@ -267,27 +267,35 @@ describe('nurture sira 2 ilgi beklemez; sira 3 son adımdır', () => {
     db.ekle('pazarlama_ayar', { anahtar: 'gonderim_acik', deger: false })
     const cid = '00000000-0000-4000-8000-000000000000'
     const now = new Date().toISOString()
+    const gun0Sent = '2026-11-20T10:00:00.000Z'
     db.ekle('pazarlama_contacts', {
       id: cid, email: 'a@ornek.tr', email_norm: 'a@ornek.tr', ad_soyad: 'Ali Yılmaz', unvan: 'Uzm. Dr.',
       uzmanlik: 'Pediatri', yan_dal: null, kurum: null, il: null, telefon: null, orcid: null,
       data_quality_score: 80, segment: 'yuksek', status: 'cold',
-      owner_agent: null, last_touch: null, next_action: now,
+      owner_agent: null, last_touch: gun0Sent, next_action: now,
       intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
       unsubscribed_at: null, sequence_id: seq, sequence_step_index: 1, source: 'test',
       created_at: now, updated_at: now,
     })
+    db.ekle('pazarlama_send_queue', {
+      id: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+      contact_id: cid, sequence_step_id: step1,
+      scheduled_at: gun0Sent, status: 'sent', sent_at: gun0Sent,
+      subject: TOHUM_GUN0_A_KONU, body_html: '<p>x</p>', body_text: 'x',
+      video_id: null, a_b_variant: 'A', resend_id: 're_gun0', skip_reason: null,
+      created_at: gun0Sent,
+    })
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     const r2 = await nurtureCalistir(sb, 10)
     assert.equal(r2.kuyruk, 1)
-    const k2 = db.tablo('pazarlama_send_queue')[0]
+    const k2 = db.tablo('pazarlama_send_queue').find((k) => k.sequence_step_id === step2)
+    assert.ok(k2)
     assert.equal(k2.sequence_step_id, step2)
     assert.match(String(k2.subject), /15 gün, kart yok/)
     assert.match(String(k2.body_text), /notya\.io\/kayit/)
     const kisi2 = db.tablo('pazarlama_contacts')[0]
     assert.equal(kisi2.sequence_step_index, 2)
-    assert.ok(kisi2.next_action)
-    const bekleMs = new Date(String(kisi2.next_action)).getTime() - Date.now()
-    assert.ok(bekleMs > 70 * 3600_000 && bekleMs < 74 * 3600_000, `gap ${bekleMs}`)
+    assert.equal(kisi2.next_action, null)
 
     db.tablo('pazarlama_contacts')[0].next_action = new Date().toISOString()
     const r3 = await nurtureCalistir(sb, 10)

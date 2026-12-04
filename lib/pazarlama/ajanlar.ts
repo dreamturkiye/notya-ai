@@ -11,7 +11,8 @@ import { izlemeOlayiCoz } from './izleme'
 import { aboneBaglantisi, izlemeMetniniDamgala, unsubMetniniDamgala, videoBaglantisi, type TikHedef } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
-import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
+import { kuyrukAdayiSec, sonrakiTakipIso, type KuyrukAday } from './kuyrukOncelik'
+import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -110,8 +111,198 @@ async function sesOku(sb: SupabaseClient) {
   }
 }
 
+type Ses = Awaited<ReturnType<typeof sesOku>>
+type AdimHarita = { siraByStep: Map<string, number>; delayByStep: Map<string, number> }
+
+async function adimHaritasi(sb: SupabaseClient): Promise<AdimHarita> {
+  const { data } = await sb.from('pazarlama_sequence_steps').select('id, sira, delay_hours')
+  const siraByStep = new Map<string, number>()
+  const delayByStep = new Map<string, number>()
+  for (const ham of data || []) {
+    const r = ham as { id: string; sira: number; delay_hours: number }
+    siraByStep.set(r.id, Number(r.sira) || 1)
+    delayByStep.set(r.id, Number(r.delay_hours) || 0)
+  }
+  return { siraByStep, delayByStep }
+}
+
+async function gun0SentHaritasi(
+  sb: SupabaseClient,
+  ids: string[],
+  siraByStep: Map<string, number>,
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>()
+  if (!ids.length) return map
+  const { data } = await sb.from('pazarlama_send_queue')
+    .select('contact_id, sent_at, sequence_step_id')
+    .in('contact_id', ids)
+    .eq('status', 'sent')
+  for (const ham of data || []) {
+    const r = ham as { contact_id: string; sent_at: string | null; sequence_step_id: string | null }
+    const sira = r.sequence_step_id ? (siraByStep.get(r.sequence_step_id) ?? 0) : 0
+    if (sira !== 1 || !r.sent_at) continue
+    const ms = new Date(r.sent_at).getTime()
+    if (!Number.isFinite(ms)) continue
+    const once = map.get(r.contact_id)
+    if (once == null || ms < once) map.set(r.contact_id, ms)
+  }
+  return map
+}
+
+async function niyetKumesi(sb: SupabaseClient, ids: string[]): Promise<Set<string>> {
+  const set = new Set<string>()
+  if (!ids.length) return set
+  const { data: kisiler } = await sb.from('pazarlama_contacts').select('id, intent_score').in('id', ids)
+  for (const ham of kisiler || []) {
+    const k = ham as { id: string; intent_score: number }
+    if (Number(k.intent_score) >= NIYET_YUKSELT) set.add(k.id)
+  }
+  const { data: olay } = await sb.from('pazarlama_touch_history')
+    .select('contact_id')
+    .in('contact_id', ids)
+    .in('event', ['clicked', 'video_watched', 'replied'])
+  for (const ham of olay || []) set.add(String((ham as { contact_id: string }).contact_id))
+  return set
+}
+
+async function adimKuyruktaMi(sb: SupabaseClient, contactId: string, stepId: string): Promise<boolean> {
+  const { data } = await sb.from('pazarlama_send_queue')
+    .select('id')
+    .eq('contact_id', contactId)
+    .eq('sequence_step_id', stepId)
+    .in('status', ['pending', 'sending', 'sent'])
+    .limit(1)
+  return !!(data && data.length)
+}
+
+async function kisiAdimKuyrugaAl(
+  sb: SupabaseClient,
+  k: PazarlamaKisi,
+  adim: AdimSablonu,
+  ses: Ses,
+  now: string,
+): Promise<'ok' | 'uyum' | 'var'> {
+  if (await adimKuyruktaMi(sb, k.id, adim.id)) return 'var'
+  const taslak0 = icerikUret({
+    adim,
+    adSoyad: k.ad_soyad,
+    unvan: k.unvan,
+    kurum: k.kurum,
+    il: k.il,
+    contactId: k.id,
+    videoUrlMap: ses.videoMap,
+    kampanya: adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${adim.sira}`,
+  })
+  const taslak = await icerikBelkiYenidenYaz(taslak0)
+  const unsub = aboneBaglantisi(k.id)
+  const uyum = uyumDenetle({
+    status: k.status,
+    unsubscribed_at: k.unsubscribed_at,
+    subject: taslak.subject,
+    bodyText: taslak.bodyText + '\n' + ses.footer,
+    bodyHtml: taslak.bodyHtml,
+    unsubUrl: unsub,
+    physicalAddress: ses.adres,
+  })
+  if (!uyum.ok) {
+    await ajanYaz(sb, 'compliance', `blok ${k.email_norm}`, { seviye: 'warn', contactId: k.id, meta: { nedenler: uyum.nedenler } })
+    return 'uyum'
+  }
+  await sb.from('pazarlama_send_queue').insert({
+    contact_id: k.id,
+    sequence_step_id: adim.id,
+    scheduled_at: now,
+    status: 'pending',
+    subject: taslak.subject,
+    body_html: taslak.bodyHtml,
+    body_text: taslak.bodyText + '\n\n' + ses.footer,
+    video_id: taslak.videoId,
+    a_b_variant: taslak.variant,
+  })
+  await sb.from('pazarlama_contacts').update({
+    sequence_step_index: adim.sira,
+    next_action: null,
+    updated_at: now,
+  }).eq('id', k.id)
+  return 'ok'
+}
+
+/** Stale next_action was set at Day 0 enroll. Re-key off sent_at (or clear until Day 0 actually sends). */
+async function takipSaatiOnar(sb: SupabaseClient, limit = 400): Promise<number> {
+  const { data } = await sb.from('pazarlama_contacts')
+    .select('id, sequence_id, sequence_step_index, next_action')
+    .in('status', ['cold', 'trial'])
+    .eq('sequence_step_index', 1)
+    .not('next_action', 'is', null)
+    .limit(limit)
+  const kisiler = (data || []) as Array<Pick<PazarlamaKisi, 'id' | 'sequence_id'>>
+  if (!kisiler.length) return 0
+  const harita = await adimHaritasi(sb)
+  const gun0 = await gun0SentHaritasi(sb, kisiler.map((k) => k.id), harita.siraByStep)
+  const now = simdi()
+  const diziAdim = new Map<string, AdimSablonu[]>()
+  let n = 0
+  for (const k of kisiler) {
+    const sentMs = gun0.get(k.id)
+    if (sentMs == null) {
+      await sb.from('pazarlama_contacts').update({ next_action: null, updated_at: now }).eq('id', k.id)
+      n++
+      continue
+    }
+    if (!k.sequence_id) continue
+    let liste = diziAdim.get(k.sequence_id)
+    if (!liste) {
+      liste = await adimlar(sb, k.sequence_id)
+      diziAdim.set(k.sequence_id, liste)
+    }
+    const sonraki = liste.find((a) => a.sira === 2)
+    const due = sonraki ? sonrakiTakipIso(new Date(sentMs).toISOString(), sonraki.delay_hours) : null
+    await sb.from('pazarlama_contacts').update({ next_action: due, updated_at: now }).eq('id', k.id)
+    n++
+  }
+  return n
+}
+
+async function niyetTakibiniKuyrugaAl(sb: SupabaseClient, contact: PazarlamaKisi): Promise<void> {
+  if (!gonderilebilirMi(contact) || !contact.sequence_id) return
+  const now = simdi()
+  const { data: bekleyen } = await sb.from('pazarlama_send_queue')
+    .select('id')
+    .eq('contact_id', contact.id)
+    .eq('status', 'pending')
+    .limit(1)
+  if (bekleyen && bekleyen.length) {
+    await kuyrukHizlandir(sb, contact.id, now)
+    return
+  }
+  if (contact.sequence_step_index < 1) return
+  const harita = await adimHaritasi(sb)
+  const gun0 = await gun0SentHaritasi(sb, [contact.id], harita.siraByStep)
+  if (!gun0.has(contact.id)) return
+  const liste = await adimlar(sb, contact.sequence_id)
+  const adim = await siraAdimi(sb, liste, contact.sequence_step_index + 1, contact.id)
+  if (!adim) return
+  const ses = await sesOku(sb)
+  await kisiAdimKuyrugaAl(sb, contact, adim, ses, now)
+}
+
+async function pendingKuyruk(
+  sb: SupabaseClient,
+  simdiIso: string,
+  opts: { stepIds?: string[]; limit: number },
+): Promise<Array<KuyrukAday & Record<string, unknown>>> {
+  let q = sb.from('pazarlama_send_queue')
+    .select('*')
+    .eq('status', 'pending')
+    .lte('scheduled_at', simdiIso)
+  if (opts.stepIds?.length) q = q.in('sequence_step_id', opts.stepIds)
+  const { data } = await q.order('scheduled_at', { ascending: true }).limit(opts.limit)
+  return (data || []) as Array<KuyrukAday & Record<string, unknown>>
+}
+
 export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{ kuyruk: number; atlanan: number }> {
   const now = simdi()
+  const nowMs = Date.parse(now)
   const { data } = await sb.from('pazarlama_contacts')
     .select('*')
     .in('status', ['cold', 'trial'])
@@ -119,10 +310,13 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
     .not('sequence_id', 'is', null)
     .order('next_action', { ascending: true })
     .limit(limit)
+  const kisiler = (data || []) as PazarlamaKisi[]
+  const harita = await adimHaritasi(sb)
+  const gun0Map = await gun0SentHaritasi(sb, kisiler.map((k) => k.id), harita.siraByStep)
+  const niyet = await niyetKumesi(sb, kisiler.map((k) => k.id))
   const ses = await sesOku(sb)
   let kuyruk = 0, atlanan = 0
-  for (const ham of data || []) {
-    const k = ham as PazarlamaKisi
+  for (const k of kisiler) {
     if (!gonderilebilirMi(k)) { atlanan++; continue }
     const liste = await adimlar(sb, k.sequence_id!)
     const sira = k.sequence_step_index + 1
@@ -132,52 +326,26 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
       atlanan++
       continue
     }
-    const taslak0 = icerikUret({
-      adim,
-      adSoyad: k.ad_soyad,
-      unvan: k.unvan,
-      kurum: k.kurum,
-      il: k.il,
-      contactId: k.id,
-      videoUrlMap: ses.videoMap,
-      kampanya: adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${adim.sira}`,
-    })
-    const taslak = await icerikBelkiYenidenYaz(taslak0)
-    const unsub = aboneBaglantisi(k.id)
-    const uyum = uyumDenetle({
-      status: k.status,
-      unsubscribed_at: k.unsubscribed_at,
-      subject: taslak.subject,
-      bodyText: taslak.bodyText + '\n' + ses.footer,
-      bodyHtml: taslak.bodyHtml,
-      unsubUrl: unsub,
-      physicalAddress: ses.adres,
-    })
-    if (!uyum.ok) {
-      await ajanYaz(sb, 'compliance', `blok ${k.email_norm}`, { seviye: 'warn', contactId: k.id, meta: { nedenler: uyum.nedenler } })
-      await sb.from('pazarlama_contacts').update({ next_action: saatEkle(now, 24), updated_at: now }).eq('id', k.id)
-      atlanan++
-      continue
+    if (adim.sira > 1) {
+      const gun0Ms = gun0Map.get(k.id)
+      if (gun0Ms == null) {
+        await sb.from('pazarlama_contacts').update({ next_action: null, updated_at: now }).eq('id', k.id)
+        atlanan++
+        continue
+      }
+      const dueIso = sonrakiTakipIso(new Date(gun0Ms).toISOString(), adim.delay_hours)
+      if (!niyet.has(k.id) && nowMs < Date.parse(dueIso)) {
+        await sb.from('pazarlama_contacts').update({ next_action: dueIso, updated_at: now }).eq('id', k.id)
+        atlanan++
+        continue
+      }
     }
-    await sb.from('pazarlama_send_queue').insert({
-      contact_id: k.id,
-      sequence_step_id: adim.id,
-      scheduled_at: now,
-      status: 'pending',
-      subject: taslak.subject,
-      body_html: taslak.bodyHtml,
-      body_text: taslak.bodyText + '\n\n' + ses.footer,
-      video_id: taslak.videoId,
-      a_b_variant: taslak.variant,
-    })
-    const sonraki = liste.find((a) => a.sira > adim.sira)
-    const bekleSaat = sonraki ? Math.max(1, sonraki.delay_hours - adim.delay_hours) : null
-    await sb.from('pazarlama_contacts').update({
-      sequence_step_index: adim.sira,
-      next_action: bekleSaat == null ? null : saatEkle(now, bekleSaat),
-      updated_at: now,
-    }).eq('id', k.id)
-    kuyruk++
+    const sonuc = await kisiAdimKuyrugaAl(sb, k, adim, ses, now)
+    if (sonuc === 'ok') { kuyruk++; continue }
+    if (sonuc === 'uyum') {
+      await sb.from('pazarlama_contacts').update({ next_action: saatEkle(now, 24), updated_at: now }).eq('id', k.id)
+    }
+    atlanan++
   }
   await ajanYaz(sb, 'nurture', `nurture kuyruk=${kuyruk} atlanan=${atlanan}`)
   return { kuyruk, atlanan }
@@ -224,6 +392,7 @@ export async function sendCalistir(
   sb: SupabaseClient,
   opts: { fetchFn?: typeof fetch; simdiMs?: number; rastgele?: () => number } = {},
 ): Promise<{ gonderilen: number; blok: number; neden?: string }> {
+  await takipSaatiOnar(sb)
   const acik = await ayarOku(sb, 'gonderim_acik', false)
   const simdiMs = opts.simdiMs ?? Date.now()
   const { bas, gunBas } = saatPencerisi(simdiMs)
@@ -251,16 +420,35 @@ export async function sendCalistir(
     return { gonderilen: 0, blok: 0, neden: gaz.neden }
   }
   const anahtar = process.env.RESEND_API_KEY || ''
-  // One pending row per tick. TIK_TAVANI is 1; Math.min keeps a later bump from bursting.
-  const { data: kuyruk } = await sb.from('pazarlama_send_queue')
-    .select('*')
-    .eq('status', 'pending')
-    .lte('scheduled_at', new Date(simdiMs).toISOString())
-    .order('scheduled_at', { ascending: true })
-    .limit(Math.min(1, TIK_TAVANI))
+  // One live Resend call per tick. FU / clicker rows are picked ahead of remaining Day 0 FIFO.
+  const simdiIso = new Date(simdiMs).toISOString()
+  const harita = await adimHaritasi(sb)
+  const fuIds = [...harita.siraByStep.entries()].filter(([, sira]) => sira >= 2).map(([sid]) => sid)
+  const gun0Ids = [...harita.siraByStep.entries()].filter(([, sira]) => sira === 1).map(([sid]) => sid)
+  const fu = fuIds.length ? await pendingKuyruk(sb, simdiIso, { stepIds: fuIds, limit: 40 }) : []
+  const gun0 = gun0Ids.length
+    ? await pendingKuyruk(sb, simdiIso, { stepIds: gun0Ids, limit: 10 })
+    : (fu.length ? [] : await pendingKuyruk(sb, simdiIso, { limit: 10 }))
+  const goruldu = new Set<string>()
+  const adaylar: Array<KuyrukAday & Record<string, unknown>> = []
+  for (const s of [...fu, ...gun0]) {
+    if (goruldu.has(s.id)) continue
+    goruldu.add(s.id)
+    adaylar.push(s)
+  }
+  const niyet = await niyetKumesi(sb, adaylar.map((a) => a.contact_id))
+  const gun0Sent = await gun0SentHaritasi(sb, adaylar.map((a) => a.contact_id), harita.siraByStep)
+  const secilen = kuyrukAdayiSec(adaylar, {
+    siraByStep: harita.siraByStep,
+    delayByStep: harita.delayByStep,
+    gun0SentMs: gun0Sent,
+    niyet,
+    simdiMs,
+  })
+  const kuyruk = secilen ? adaylar.filter((a) => a.id === secilen.id).slice(0, Math.min(1, TIK_TAVANI)) : []
   let gonderilen = 0, blok = 0
   const ses = await sesOku(sb)
-  for (const satir of kuyruk || []) {
+  for (const satir of kuyruk) {
     const q = satir as {
       id: string; contact_id: string; sequence_step_id: string | null
       subject: string; body_html: string; body_text: string; video_id: string | null; a_b_variant: string | null
@@ -324,7 +512,15 @@ export async function sendCalistir(
       a_b_variant: taze.variant ?? q.a_b_variant,
       resend_id: sonuc.id,
     })
-    await sb.from('pazarlama_contacts').update({ last_touch: ts, updated_at: ts }).eq('id', k.id)
+    const gonderilenSira = q.sequence_step_id ? (harita.siraByStep.get(q.sequence_step_id) ?? 1) : 1
+    const gun0Ms = gonderilenSira === 1 ? simdiMs : (gun0Sent.get(k.id) ?? simdiMs)
+    let nextIso: string | null = null
+    if (k.sequence_id) {
+      const liste = await adimlar(sb, k.sequence_id)
+      const sonraki = liste.find((a) => a.sira > gonderilenSira)
+      if (sonraki) nextIso = sonrakiTakipIso(new Date(gun0Ms).toISOString(), sonraki.delay_hours)
+    }
+    await sb.from('pazarlama_contacts').update({ last_touch: ts, next_action: nextIso, updated_at: ts }).eq('id', k.id)
     if (q.sequence_step_id) {
       const { data: ab } = await sb.from('pazarlama_ab_tests').select('id, gonderilen').eq('step_id', q.sequence_step_id).eq('varyant', q.a_b_variant || 'A').maybeSingle()
       if (ab) await sb.from('pazarlama_ab_tests').update({ gonderilen: Number((ab as { gonderilen: number }).gonderilen) + 1 }).eq('id', (ab as { id: string }).id)
@@ -365,6 +561,8 @@ export async function intentUygulaOlay(
   if (r.hizlandir && r.sonrakiMs != null) await kuyrukHizlandir(sb, opts.contact.id, new Date(r.sonrakiMs).toISOString())
   if (r.bastir) {
     await sb.from('pazarlama_send_queue').update({ status: 'cancelled', skip_reason: r.bastir }).eq('contact_id', opts.contact.id).eq('status', 'pending')
+  } else if (r.hizlandir || r.intent_score >= NIYET_YUKSELT) {
+    await niyetTakibiniKuyrugaAl(sb, { ...opts.contact, intent_score: r.intent_score, next_action: r.sonrakiMs != null ? new Date(r.sonrakiMs).toISOString() : opts.contact.next_action })
   }
   if (r.yukselt) await escalationCalistir(sb, opts.contact, r.bastir ? 'sikayet' : 'niyet', opts.yanitMetni)
   return { intent: r.intent_score, bastirildi: !!r.bastir, yukselt: r.yukselt }
