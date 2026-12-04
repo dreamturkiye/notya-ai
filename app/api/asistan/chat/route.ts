@@ -4,6 +4,11 @@ import { createClient } from "@supabase/supabase-js"
 import { ayseCevapla } from "@/lib/asistan/ayseCevapla"
 import { istekSaatDilimi } from "@/lib/doktor/saatDilimi"
 import { saatDilimiSec } from "@/lib/randevu/tarihCozumle"
+// NOTYA-YARDIM-01 (Kaan GO 2026-12-04): aynı sohbette uygulama rehberi. Yardım niyeti → yardimCevapla
+// (kendini kuran KB, temellendirilmiş adımlar); klinik/meslektaş niyeti → ayseCevapla DEĞİŞMEDEN. Ses/klinik
+// omurgası (ayseCevapla, SES-KILIT) hiç değiştirilmez; yönlendirme bu kilitsiz rotada, çağrıdan ÖNCE yapılır.
+import { yardimNiyeti } from "@/lib/asistan/yardim/niyet"
+import { yardimCevapla } from "@/lib/asistan/yardim/yardimCevapla"
 
 // NOTYA-TEK-BEYIN: yazılı Ayşe — bütün boru hattı (hasta çözümü, dosya paketi, kimlik cevabı, branş kilitleri, doz /
 // kaynak kilidi, eylem kartları, hafıza) lib/asistan/ayseCevapla.ts'te; sesli Ayşe (/api/asistan/ses-llm) aynı
@@ -38,6 +43,21 @@ export async function POST(req: NextRequest) {
       personaId: requestedPersona,
       saatDilimi,
     } = body
+
+    // NOTYA-YARDIM-01: uygulama/nasıl-yapılır niyeti (yüksek kesinlik; açık hasta ya da klinik sinyal varsa
+    // asla yardıma gitmez) → Ayşe aynı sohbette, kendini kuran KB'den adım adım cevap verir.
+    if (typeof message === "string" && yardimNiyeti({ mesaj: message, acikHasta: !!patientId }) === "yardim") {
+      const yardim = await yardimCevapla({
+        supabase,
+        doktorId: user.id,
+        mesaj: message,
+        meslek: "doktor",
+        specialty,
+        personaId: requestedPersona,
+        asistanSessionId,
+      })
+      return NextResponse.json({ success: true, data: yardim.veri })
+    }
 
     const sonuc = await ayseCevapla({
       supabase,
