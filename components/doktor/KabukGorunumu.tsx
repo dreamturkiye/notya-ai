@@ -295,7 +295,6 @@ export default function KabukGorunumu(p: KabukProps) {
   const sidebarInner = (
     <>
       <div onClick={() => p.onGit(p.anaSayfaId)} style={S({ display: 'flex', alignItems: 'flex-start', gap: 9, padding: '0 6px 22px', cursor: 'pointer' })}>
-        <div style={S({ color: '#6a7563', marginTop: 1 })}>{KABUK_YAPRAK}</div>
         <div>
           <div style={S({ display: 'flex', alignItems: 'center', gap: 8 })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/notya-mark.png" alt="" style={{ height: 22, width: 'auto' }} /><span style={S({ fontFamily: CHROME_FONT.serif, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1, color: CHROME_RENK.ink })}>{p.marka}</span></div>
           <span style={S({ display: 'block', marginTop: 3, fontSize: 9, letterSpacing: '0.28em', fontWeight: 700, color: '#7d7164' })}>
@@ -562,7 +561,6 @@ export default function KabukGorunumu(p: KabukProps) {
                   </button>
                 ) : (
                   <div onClick={() => p.onGit(p.anaSayfaId)} style={S({ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 44 })}>
-                    <div style={S({ color: '#6a7563' })}>{KABUK_YAPRAK}</div>
                     <div style={S({ display: 'flex', alignItems: 'center', gap: 8 })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/notya-mark.png" alt="" style={{ height: 24, width: 'auto' }} /><span style={S({ fontFamily: CHROME_FONT.serif, fontSize: 24, fontWeight: 500, letterSpacing: '-0.02em', color: CHROME_RENK.ink })}>{p.marka}</span></div>
                   </div>
                 )}

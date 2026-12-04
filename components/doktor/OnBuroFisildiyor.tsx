@@ -17,12 +17,6 @@ const FISILTI_KOYU2 = '#dde3e0'
 const FISILTI_BORDER = 'rgba(30,51,54,0.18)'
 const FISILTI_INK = '#1e3336'
 
-const LEAF = (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
-    <path d="M8 19c1.6-5.8 3.4-9.6 7.2-14.2.8 3.4.8 6.4-.2 9.2-1.5 2.4-4 4-7 5z" stroke="currentColor" strokeWidth="1.3" />
-  </svg>
-)
-
 const CTA: Record<OnBuroFisiltiItem['kaynak'], string> = {
   mesaj: 'Mesajı aç',
   talep: 'Talepleri aç',
@@ -109,7 +103,7 @@ export default function OnBuroFisildiyor() {
     return (
       <div style={kartStil} aria-label="Ön büro fısıltısı">
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', color: '#2f5155', fontSize: 15, display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 })}>
-          {LEAF} Notya fısıldıyor
+          Notya fısıldıyor
         </div>
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 17, lineHeight: 1.3, fontWeight: 500, color: FISILTI_INK })}>
           Ön büroda bekleyen bir iş yok — masanız güncel.
@@ -127,7 +121,7 @@ export default function OnBuroFisildiyor() {
         style={S({ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: 'inherit' })}
       >
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', color: '#2f5155', fontSize: 15, display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 })}>
-          {LEAF} Notya fısıldıyor
+          Notya fısıldıyor
         </div>
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 18, lineHeight: 1.3, fontWeight: 500, color: FISILTI_INK, whiteSpace: 'pre-wrap' })}>
           {item.ad} — {item.baslik}

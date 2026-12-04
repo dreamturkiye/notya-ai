@@ -42,12 +42,6 @@ const FISILTI_INK = '#1e3336'
 
 interface Gizlenen { gizleId: string; ad: string; baslik: string; detay: string; until: string | null }
 
-const LEAF = (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-    <path d="M8 19c1.6-5.8 3.4-9.6 7.2-14.2.8 3.4.8 6.4-.2 9.2-1.5 2.4-4 4-7 5z" stroke="currentColor" strokeWidth="1.3" />
-  </svg>
-)
-
 const kucukBtn: React.CSSProperties = {
   background: 'transparent', border: `1px solid ${FISILTI_BORDER}`, borderRadius: 999, color: FISILTI_INK,
   fontSize: 12, padding: '6px 12px', minHeight: 32, cursor: 'pointer', fontFamily: 'inherit',
@@ -171,7 +165,7 @@ export default function NotyaFisildiyor({ specialty }: { specialty: string }) {
     return (
       <div style={kartStil}>
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', color: '#2f5155', fontSize: 15, display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 })}>
-          {LEAF} Notya fısıldıyor
+          Notya fısıldıyor
         </div>
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 17, lineHeight: 1.3, fontWeight: 500, color: FISILTI_INK })}>
           Şu an bekleyen bir şey yok — her şey güncel.
@@ -189,7 +183,7 @@ export default function NotyaFisildiyor({ specialty }: { specialty: string }) {
         style={S({ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: 'inherit' })}
       >
         <div style={S({ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', color: '#2f5155', fontSize: 15, display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 })}>
-          {LEAF} Notya fısıldıyor
+          Notya fısıldıyor
         </div>
         {/* UYARI-RENKLERI: a home-data item says which family it is — clinical reading vs adherence lapse (word + icon). */}
         {item.kaynak === 'ev' && item.evTon ? <div style={S({ marginBottom: 8 })}><UyariIsareti ton={item.evTon} etiket={HEKIM_TON_ETIKETI[item.evTon]} kucuk /></div> : null}
