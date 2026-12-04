@@ -56,6 +56,8 @@ export default function BransSecimKapisi({ onCikis }: { onCikis: () => void }) {
         padding: 'clamp(28px, 6vw, 44px)', border: `1px solid ${R.border}`, boxShadow: '0 18px 50px rgba(58,44,34,0.08)',
       }}>
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/notya-mark.png" alt="Notya" style={{ height: 60, width: 'auto', display: 'block', margin: '0 auto 10px' }} />
           <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 34, fontWeight: 560, letterSpacing: -0.5, color: R.pine, lineHeight: 1.1 }}>Notya</div>
           <h1 style={{ fontFamily: CHROME_FONT.serif, fontWeight: 500, fontSize: 22, margin: '10px 0 0' }}>Branşınızı seçin</h1>
           <p style={{ fontSize: 14, color: R.muted, lineHeight: 1.5, margin: '8px 0 0' }}>
