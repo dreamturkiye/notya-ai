@@ -449,9 +449,17 @@ export async function sendCalistir(
   let gonderilen = 0, blok = 0
   const ses = await sesOku(sb)
   for (const satir of kuyruk) {
-    const q = satir as {
-      id: string; contact_id: string; sequence_step_id: string | null
-      subject: string; body_html: string; body_text: string; video_id: string | null; a_b_variant: string | null
+    const metin = (v: unknown) => typeof v === 'string' ? v : ''
+    const bos = (v: unknown) => (typeof v === 'string' && v ? v : null)
+    const q = {
+      id: satir.id,
+      contact_id: satir.contact_id,
+      sequence_step_id: satir.sequence_step_id,
+      subject: metin(satir['subject']),
+      body_html: metin(satir['body_html']),
+      body_text: metin(satir['body_text']),
+      video_id: bos(satir['video_id']),
+      a_b_variant: bos(satir['a_b_variant']),
     }
     const k = await kisiGetir(sb, q.contact_id)
     if (!k || !gonderilebilirMi(k)) {
