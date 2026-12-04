@@ -11,7 +11,7 @@ import { izlemeOlayiCoz } from './izleme'
 import { aboneBaglantisi, izlemeMetniniDamgala, unsubMetniniDamgala, videoBaglantisi, type TikHedef } from './jeton'
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
-import { kuyrukAdayiSec, sonrakiTakipIso, type KuyrukAday } from './kuyrukOncelik'
+import { kuyrukAdayiSec, sonrakiTakipIso, type KuyrukSatir } from './kuyrukOncelik'
 import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
@@ -290,14 +290,14 @@ async function pendingKuyruk(
   sb: SupabaseClient,
   simdiIso: string,
   opts: { stepIds?: string[]; limit: number },
-): Promise<Array<KuyrukAday & Record<string, unknown>>> {
+): Promise<KuyrukSatir[]> {
   let q = sb.from('pazarlama_send_queue')
     .select('*')
     .eq('status', 'pending')
     .lte('scheduled_at', simdiIso)
   if (opts.stepIds?.length) q = q.in('sequence_step_id', opts.stepIds)
   const { data } = await q.order('scheduled_at', { ascending: true }).limit(opts.limit)
-  return (data || []) as Array<KuyrukAday & Record<string, unknown>>
+  return (data || []) as KuyrukSatir[]
 }
 
 export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{ kuyruk: number; atlanan: number }> {
@@ -430,7 +430,7 @@ export async function sendCalistir(
     ? await pendingKuyruk(sb, simdiIso, { stepIds: gun0Ids, limit: 10 })
     : (fu.length ? [] : await pendingKuyruk(sb, simdiIso, { limit: 10 }))
   const goruldu = new Set<string>()
-  const adaylar: Array<KuyrukAday & Record<string, unknown>> = []
+  const adaylar: KuyrukSatir[] = []
   for (const s of [...fu, ...gun0]) {
     if (goruldu.has(s.id)) continue
     goruldu.add(s.id)
@@ -448,11 +448,7 @@ export async function sendCalistir(
   const kuyruk = secilen ? adaylar.filter((a) => a.id === secilen.id).slice(0, Math.min(1, TIK_TAVANI)) : []
   let gonderilen = 0, blok = 0
   const ses = await sesOku(sb)
-  for (const satir of kuyruk) {
-    const q = satir as {
-      id: string; contact_id: string; sequence_step_id: string | null
-      subject: string; body_html: string; body_text: string; video_id: string | null; a_b_variant: string | null
-    }
+  for (const q of kuyruk) {
     const k = await kisiGetir(sb, q.contact_id)
     if (!k || !gonderilebilirMi(k)) {
       await sb.from('pazarlama_send_queue').update({ status: 'cancelled', skip_reason: 'bastirildi' }).eq('id', q.id)
