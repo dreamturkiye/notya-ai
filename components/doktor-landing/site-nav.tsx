@@ -40,7 +40,9 @@ export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoG
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <a href={`${home}#top`} className="font-display text-2xl italic leading-none tracking-tight" aria-label="Notya ana sayfa">
+          <a href={`${home}#top`} className="flex items-center gap-2 font-display text-2xl italic leading-none tracking-tight" aria-label="Notya ana sayfa">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/notya-mark.png" alt="" className="h-8 w-auto" />
             notya
           </a>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Bölümler">

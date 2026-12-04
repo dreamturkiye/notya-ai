@@ -207,6 +207,8 @@ function KayitForm() {
       }}>
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/notya-mark.png" alt="Notya" style={{ height: 60, width: 'auto', display: 'block', margin: '0 auto 10px' }} />
           <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 34, fontWeight: 560, letterSpacing: -0.5, color: R.pine, lineHeight: 1.1 }}>Notya</div>
           <div style={{ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 16, color: R.muted, marginTop: 6 }}>15 gün ücretsiz deneyin</div>
         </div>
