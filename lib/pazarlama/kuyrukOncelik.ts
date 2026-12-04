@@ -22,6 +22,15 @@ export type KuyrukAday = {
   scheduled_at: string
 }
 
+/** Full pending send-queue row — picker uses KuyrukAday; sendCalistir needs the payload. */
+export type KuyrukSatir = KuyrukAday & {
+  subject: string
+  body_html: string
+  body_text: string
+  video_id: string | null
+  a_b_variant: string | null
+}
+
 export function niyetOlayiMi(olay: DokunusOlayi): boolean {
   return NIYET_OLAY.has(olay)
 }
