@@ -183,6 +183,43 @@ export async function nurtureCalistir(sb: SupabaseClient, limit = 40): Promise<{
   return { kuyruk, atlanan }
 }
 
+/** Re-render from the live step template so a pending row queued on old copy picks up new HTML at send. */
+async function kuyrukMetniniTazele(
+  sb: SupabaseClient,
+  q: { sequence_step_id: string | null; subject: string; body_html: string; body_text: string; video_id: string | null; a_b_variant: string | null },
+  k: PazarlamaKisi,
+  ses: { videoMap: Record<string, string>; footer: string },
+): Promise<{ subject: string; bodyHtml: string; bodyText: string; videoId: string | null; variant: string | null }> {
+  const yedek = {
+    subject: q.subject,
+    bodyHtml: q.body_html,
+    bodyText: q.body_text,
+    videoId: q.video_id,
+    variant: q.a_b_variant,
+  }
+  if (!q.sequence_step_id) return yedek
+  const { data } = await sb.from('pazarlama_sequence_steps').select('*').eq('id', q.sequence_step_id).maybeSingle()
+  const adim = data as AdimSablonu | null
+  if (!adim?.body_template) return yedek
+  const taslak = icerikUret({
+    adim,
+    adSoyad: k.ad_soyad,
+    unvan: k.unvan,
+    kurum: k.kurum,
+    il: k.il,
+    contactId: k.id,
+    videoUrlMap: ses.videoMap,
+    kampanya: adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${adim.sira}`,
+  })
+  return {
+    subject: taslak.subject,
+    bodyHtml: taslak.bodyHtml,
+    bodyText: taslak.bodyText + (ses.footer ? `\n\n${ses.footer}` : ''),
+    videoId: taslak.videoId,
+    variant: taslak.variant,
+  }
+}
+
 export async function sendCalistir(
   sb: SupabaseClient,
   opts: { fetchFn?: typeof fetch; simdiMs?: number; rastgele?: () => number } = {},
@@ -234,13 +271,14 @@ export async function sendCalistir(
       blok++
       continue
     }
+    const taze = await kuyrukMetniniTazele(sb, q, k, ses)
     const unsub = aboneBaglantisi(k.id)
-    const bodyHtml = izlemeMetniniDamgala(unsubMetniniDamgala(q.body_html, unsub || ''), { contactId: k.id, html: true })
-    const bodyText = izlemeMetniniDamgala(unsubMetniniDamgala(q.body_text, unsub || ''), { contactId: k.id, html: false })
+    const bodyHtml = izlemeMetniniDamgala(unsubMetniniDamgala(taze.bodyHtml, unsub || ''), { contactId: k.id, html: true })
+    const bodyText = izlemeMetniniDamgala(unsubMetniniDamgala(taze.bodyText, unsub || ''), { contactId: k.id, html: false })
     const uyum = uyumDenetle({
       status: k.status,
       unsubscribed_at: k.unsubscribed_at,
-      subject: q.subject,
+      subject: taze.subject,
       bodyText,
       bodyHtml,
       unsubUrl: unsub,
@@ -259,7 +297,7 @@ export async function sendCalistir(
     await sb.from('pazarlama_send_queue').update({ status: 'sending' }).eq('id', q.id).eq('status', 'pending')
     const sonuc = await pazarlamaEpostasiGonder({
       to: k.email,
-      subject: q.subject,
+      subject: taze.subject,
       html: bodyHtml,
       text: bodyText,
       unsubUrl: unsub,
@@ -273,16 +311,17 @@ export async function sendCalistir(
     const ts = new Date(simdiMs).toISOString()
     // Persist the send-time /ac pixel and /tik wraps so CRM shows what Resend actually got.
     await sb.from('pazarlama_send_queue').update({
-      status: 'sent', sent_at: ts, resend_id: sonuc.id, body_html: bodyHtml, body_text: bodyText,
+      status: 'sent', sent_at: ts, resend_id: sonuc.id,
+      subject: taze.subject, body_html: bodyHtml, body_text: bodyText, video_id: taze.videoId,
     }).eq('id', q.id)
     await sb.from('pazarlama_touch_history').insert({
       contact_id: k.id,
       sequence_step_id: q.sequence_step_id,
       event: 'sent',
       channel: 'email',
-      subject: q.subject,
-      video_id: q.video_id,
-      a_b_variant: q.a_b_variant,
+      subject: taze.subject,
+      video_id: taze.videoId,
+      a_b_variant: taze.variant ?? q.a_b_variant,
       resend_id: sonuc.id,
     })
     await sb.from('pazarlama_contacts').update({ last_touch: ts, updated_at: ts }).eq('id', k.id)

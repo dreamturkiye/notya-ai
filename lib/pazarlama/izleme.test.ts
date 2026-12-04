@@ -11,7 +11,7 @@ import {
   acJetonu, acJetonuCoz, izlemeMetniniDamgala, tikJetonu, tikJetonuCoz, tikHedefMi,
 } from './jeton'
 import { izlemeOlayiCoz } from './izleme'
-import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU } from './tohum'
+import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_VIDEO_ID } from './tohum'
 import type { AdimSablonu } from './tipler'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'pazarlama-unsub-secret-32ch'
@@ -53,7 +53,7 @@ describe('izlemeMetniniDamgala', () => {
   it('wraps Day 0 demo/kayıt CTAs and appends a pixel; text has no img', () => {
     const t = icerikUret({
       adim: {
-        id: 's1', sequence_id: 'q1', sira: 1, delay_hours: 0, video_id: null,
+        id: 's1', sequence_id: 'q1', sira: 1, delay_hours: 0, video_id: TOHUM_GUN0_VIDEO_ID,
         a_b_variant: 'A', kanal: 'email',
         subject_template: TOHUM_GUN0_A_KONU, body_template: TOHUM_GUN0_A_GOVDE,
       } as AdimSablonu,

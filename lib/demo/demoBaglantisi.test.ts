@@ -199,18 +199,24 @@ describe('NOTYA-DEMO-DIL-01 — /demo is entirely Turkish', () => {
 })
 
 describe('TPK group demo — /demo/grup', () => {
-  it('defaults to han-mamur-sugmbo/demo-tr-grup, not the 1:1 demo-tr slot', () => {
+  it('defaults to live 1:1 demo-tr so a click can book while demo-tr-grup is 404', () => {
     delete process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
     const g = grupDemoBaglantisi()
-    assert.equal(g?.calLink, `han-mamur-sugmbo/${DEMO_TR_GRUP_ETKINLIK}`)
-    assert.notEqual(g?.calLink, 'han-mamur-sugmbo/demo-tr')
+    assert.equal(g?.calLink, 'han-mamur-sugmbo/demo-tr')
+    assert.notEqual(g?.calLink, `han-mamur-sugmbo/${DEMO_TR_GRUP_ETKINLIK}`)
   })
 
-  it('embeds the group event and says 3–10 meslektaş; no English, no 1:1 lede', () => {
+  it('NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL overrides to the seats slug when it exists', () => {
+    process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL = `https://cal.com/han-mamur-sugmbo/${DEMO_TR_GRUP_ETKINLIK}`
+    const g = grupDemoBaglantisi()
+    assert.equal(g?.calLink, `han-mamur-sugmbo/${DEMO_TR_GRUP_ETKINLIK}`)
+  })
+
+  it('embeds a live calendar; no English, no public /demo 1:1 lede', () => {
     delete process.env.NEXT_PUBLIC_DEMO_GRUP_BOOKING_URL
     const s = renderToStaticMarkup(createElement(GrupDemoSayfasi))
     assert.match(s, /<h1[^>]*>Grup demo<\/h1>/)
-    assert.match(s, /3–10 meslektaş/)
+    assert.match(s, /30 dakikalık canlı bakış/)
     assert.match(s, /aria-label="Grup demo randevu takvimi"/)
     assert.doesNotMatch(s, /Dr\. Gökhan Mamur ile 30 dakikalık bir görüntülü görüşme/)
     const INGILIZCE =

@@ -1,9 +1,12 @@
 /**
  * PAZARLAMA-AJAN-01 — draft sequence copy (Kaan approves). Migration 218 seeded the first draft;
  * migration 219 replaces Day 0 with the 2026-11-29 A/B pair (50/50 on both sequences);
- * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5.
+ * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5;
+ * migration 224 shortens Day 0 (one CTA, 130–170 words, {{video}}).
  * Never AI / yapay zeka / artificial intelligence / SOAP.
  */
+import { TANITIM_VIDEOSU } from './videolar'
+
 export const TOHUM_YASAK = ['yapay zeka', 'yapay zekâ', 'artificial intelligence', 'soap', 'chatbot', 'chatgpt'] as const
 export const TOHUM_TERCIH = ['Akıllı Meslektaşınız', 'Ayşe Kaya', 'Muayene Notu'] as const
 
@@ -20,18 +23,18 @@ export type TohumAdim = {
   a_b_variant: 'A' | 'B'
 }
 
-const GUN0_MADDELER = `- Muayeneyi dinler ya da kâğıt notunuzun fotoğrafını okur; Muayene Notu pediatri alanlarıyla hazır gelir. Akşamları not yazmaya kalmazsınız.
-- Sağlık Bakanlığı'nın güncel takvimine göre eksik aşıyı ve telafi planını çıkarır. Neyzi ve WHO eğrisinde z-skor ve hedef boy kendiliğinden gelir.
-- Sorularınızı, Sağlık Bakanlığı'nın en güncel protokollerine ve Türk hekimlerin kullandığı kılavuzlara dayanarak, kaynağını göstererek cevaplar.
-- Her düzeltmenizden öğrenir; birlikte çalıştıkça size daha çok benzer.
+/** Public intro (V4). nyk3j5VW8lA is the private V3; t4uD4pyMx2Y is the Sağlığım how-to. */
+export const TOHUM_GUN0_VIDEO_ID = TANITIM_VIDEOSU.id
 
-Veli de çocuğunun aşı karnesini ve büyüme eğrisini, uygulama indirmeden, sizin adınızla Sağlığım sayfasında görür. Siz zaman kazanırsınız, hastanız farkı hisseder.
+export function tohumKelimeSayisi(metin: string): number {
+  return String(metin || '').trim().split(/\s+/).filter(Boolean).length
+}
 
-30 dakikada canlı göstereyim: önünüzde örnek bir pediatri muayenesini kaydediyorum, not siz izlerken hazırlanıyor. Aklınızdaki zor bir vakayı da sorun. Demoları kendim yaptığım için haftalık sayım sınırlı: {{demo}}
+const GUN0_KAPANIS = `Kısa bakış: {{video}}
+
+30 dakikada canlı göstereyim — yerler sınırlı: {{demo}}
 
 Dr. Gökhan Mamur
-
-Not: Kendiniz denemek isterseniz 15 gün ücretsiz, kart gerekmez: {{kayit}}
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
@@ -40,19 +43,19 @@ export const TOHUM_GUN0_B_KONU = 'Muayene biter, not hazırdır'
 
 export const TOHUM_GUN0_A_GOVDE = `Sayın Dr. {{soyad}},
 
-Veliler bir pediatristi arkadaşına genellikle üç sebeple tavsiye eder: her şeyi hatırlıyor, aşıları hiç kaçırmıyor, sorduğumda cevabı hazır.
+Veliler bir pediatristi arkadaşına genellikle üç sebeple tavsiye eder: her şeyi hatırlıyor, aşıları hiç kaçırmıyor, sorduğumda cevabı hazır. Yoğun bir günde bu üçünü her hastada tutmak zor; not ve tarama günde iki saate kadar gidiyor.
 
-Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Yoğun bir günde bu üçünü her hastada sağlamanın ne kadar zor olduğunu biliyorum. Notya, yanınızda çalışan Akıllı Meslektaşınız:
+Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Notya, Türk pediatrisine özel Akıllı Meslektaşınız Ayşe Kaya. Muayeneyi dinler ya da kâğıt notunuzun fotoğrafını okur; ikisini aynı bakışta da kullanabilirsiniz. Muayene Notu pediatri alanlarıyla hazır gelir. Hasta dosyasındaki yaklaşık altı aylık kaydı on saniyede sorarsınız. Fısıltı, gelen aşıyı ve kontrol tarihini unutturmaz. Kaynağı Sağlık Bakanlığı takvimi ve Türk hekimlerin kullandığı kılavuzlardır. Veli, uygulama indirmeden, Sağlığım sayfasında aşı karnesini ve büyüme eğrisini sizin adınızla görür. Siz zaman kazanırsınız; bakım kalitesi yükselir.
 
-${GUN0_MADDELER}`
+${GUN0_KAPANIS}`
 
 export const TOHUM_GUN0_B_GOVDE = `Sayın Dr. {{soyad}},
 
-Gün içinde muayene, akşam not, aşı karnesi, persentil; arada da velilerden "aşısı ne zaman?" mesajları. Bu döngüyü hepimiz biliyoruz.
+Gün içinde muayene, akşam not, aşı karnesi, persentil; arada da velilerden "aşısı ne zaman?" mesajları. Bu döngü günde iki saate kadar gidiyor; her şeyi hatırlamak zorlaşıyor.
 
-Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Notya bu döngüyü kırıyor; yanınızda çalışan Akıllı Meslektaşınız:
+Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Notya bu döngüyü kırıyor. Türk pediatrisine özel Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu sesinizden veya kâğıt not fotoğrafından yazar; ikisini aynı bakışta da kullanabilirsiniz. Hasta dosyasındaki yaklaşık altı aylık kaydı on saniyede sorarsınız. Fısıltı, gelen aşıyı ve kontrol tarihini unutturmaz. Kaynağı Sağlık Bakanlığı takvimi ve Türk hekimlerin kullandığı kılavuzlardır. Veli, uygulama indirmeden, Sağlığım sayfasında aşı karnesini ve büyüme eğrisini sizin adınızla görür. Siz zaman kazanırsınız; bakım kalitesi yükselir.
 
-${GUN0_MADDELER}`
+${GUN0_KAPANIS}`
 
 /** Cumulative hours from Day 0. 7-day: D2 + D5 last window. 15-day: D5 + D12 last window. */
 export const TOHUM_TAKIP_GECIKME = {
@@ -100,7 +103,7 @@ function gun0(dizi: TohumAdim['dizi'], varyant: 'A' | 'B'): TohumAdim {
     dizi,
     sira: 1,
     delay_hours: 0,
-    video_id: null,
+    video_id: TOHUM_GUN0_VIDEO_ID,
     a_b_variant: varyant,
     subject: varyant === 'A' ? TOHUM_GUN0_A_KONU : TOHUM_GUN0_B_KONU,
     body: varyant === 'A' ? TOHUM_GUN0_A_GOVDE : TOHUM_GUN0_B_GOVDE,

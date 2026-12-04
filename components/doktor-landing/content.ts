@@ -32,10 +32,10 @@ export const DEMO = {
   },
 } as const;
 
-/** TPK group class at /demo/grup — same 30 min, 3–10 meslektaş on one slot. Not indexed. */
+/** TPK /demo/grup — 30 min with Dr. Gökhan Mamur. Seats event is still missing; page books the live 1:1. Not indexed. */
 export const DEMO_GRUP = {
   title: "Grup demo",
-  lede: "Dr. Gökhan Mamur ile 30 dakikalık canlı bir bakış. Aynı saatte 3–10 meslektaş birlikte katılır. Saatler kendi saat diliminizde gösterilir.",
+  lede: "Dr. Gökhan Mamur ile 30 dakikalık canlı bakış. Saatler kendi saat diliminizde gösterilir.",
   soonTitle: "Grup demo yerleri çok yakında açılıyor.",
   soonBody: "Takvim hazır olduğunda bu sayfadan yer ayırabileceksiniz.",
   provider: "Randevu işlemleri Cal.com üzerinden yürütülür.",

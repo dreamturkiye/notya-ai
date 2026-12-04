@@ -10,10 +10,11 @@ import { dilTemizMi, metinleriTara, yasakliEslesmeler } from './dil'
 import { icerikUret } from './icerik'
 import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU } from './sabitler'
 import {
-  TOHUM_ADIMLAR, TOHUM_GUN0_A_GOVDE, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK,
+  TOHUM_ADIMLAR, TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_VIDEO_ID, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK,
   TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_2_KONU, TOHUM_TAKIP_3_GOVDE, TOHUM_TAKIP_3_KONU,
-  TOHUM_TAKIP_GECIKME, TOHUM_WHATSAPP_TASLAK,
+  TOHUM_TAKIP_GECIKME, TOHUM_WHATSAPP_TASLAK, tohumKelimeSayisi,
 } from './tohum'
+import { TANITIM_VIDEOSU } from './videolar'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'x'.repeat(32)
 
@@ -64,6 +65,9 @@ describe('tohum kopyası', () => {
     assert.match(t.bodyText, /Sayın Dr\. Yılmaz/)
     assert.match(t.bodyText, /Akıllı Meslektaşınız/)
     assert.match(t.bodyText, /Muayene Notu/)
+    assert.match(t.bodyText, /Ayşe Kaya/)
+    assert.match(t.bodyText, /\/api\/pazarlama\/video\?/)
+    assert.doesNotMatch(t.bodyText, /notya\.io\/kayit/)
     assert.doesNotMatch(t.bodyText, /\bSOAP\b/i)
   })
   it('Day 0 A ve B her iki dizide de tohumda durur', () => {
@@ -73,6 +77,15 @@ describe('tohum kopyası', () => {
       gun0.map((a) => `${a.dizi}:${a.a_b_variant}`).sort(),
       ['standart-15gun:A', 'standart-15gun:B', 'yuksek-7gun:A', 'yuksek-7gun:B'],
     )
+    assert.equal(TOHUM_GUN0_VIDEO_ID, TANITIM_VIDEOSU.id)
+    for (const a of gun0) {
+      assert.equal(a.video_id, TOHUM_GUN0_VIDEO_ID)
+      assert.match(a.body, /\{\{video\}\}/)
+      assert.match(a.body, /\{\{demo\}\}/)
+      assert.doesNotMatch(a.body, /\{\{kayit\}\}/)
+      const n = tohumKelimeSayisi(a.body)
+      assert.ok(n >= 130 && n <= 170, `${a.dizi}:${a.a_b_variant} ${n} words`)
+    }
   })
   it('{{demo}} is the group class page and {{kayit}} is the trial; inline https links become anchors', () => {
     const t = icerikUret({
@@ -163,6 +176,24 @@ describe('takip e-posta 2 ve 3', () => {
     }
     assert.ok(TOHUM_GUN0_A_GOVDE.includes('Veliler bir pediatristi'))
     assert.notEqual(TOHUM_TAKIP_2_GOVDE, TOHUM_GUN0_A_GOVDE)
+  })
+})
+
+describe('migration 225 Day 0 conversion copy', () => {
+  const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../db/migrations/225_pazarlama_gun0_donusum.sql'), 'utf8')
+  it('one CTA, video id, dil kilidi; gönderim ve 10/h dokunulmaz', () => {
+    assert.match(sql, /Veliler hangi pediatristi tavsiye ediyor\?/)
+    assert.match(sql, /Muayene biter, not hazırdır/)
+    assert.match(sql, /7q7HCNkEot0/)
+    assert.match(sql, /\{\{video\}\}/)
+    assert.match(sql, /\{\{demo\}\}/)
+    assert.match(sql, /\{\{unsub\}\}/)
+    assert.doesNotMatch(sql, /\{\{kayit\}\}/)
+    assert.doesNotMatch(sql, /update[\s\S]{0,80}saatlik_tavan/)
+    assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
+    assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)
+    const t = metinleriTara([sql])
+    assert.deepEqual(t.kirli, [])
   })
 })
 

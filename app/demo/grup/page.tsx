@@ -6,13 +6,13 @@ import { grupDemoBaglantisi } from "@/lib/demo/grupDemo";
 import { sayfaMetadata } from "@/lib/pazarlama/site";
 
 /**
- * TPK group demo — 3–10 pediatricians share one 30-minute slot with Dr. Gökhan Mamur.
- * Cal.com event: han-mamur-sugmbo/demo-tr-grup (Offer seats = 10). The public /demo page stays 1:1.
+ * TPK group demo page. Cal.com `demo-tr-grup` (Offer seats = 10) is still 404; the embed falls back to
+ * live 1:1 `demo-tr` so a click can book. /demo stays the public 1:1 page.
  */
 export const metadata = sayfaMetadata({
-  baslik: "Grup Demo: 30 Dakikalık Ortak Bakış | Notya",
+  baslik: "Grup Demo: 30 Dakikalık Bakış | Notya",
   aciklama:
-    "Dr. Gökhan Mamur ile 30 dakikalık grup demo. Aynı saatte 3–10 meslektaş birlikte bakar. Saatler kendi saat diliminizde gösterilir.",
+    "Dr. Gökhan Mamur ile 30 dakikalık demo bakışı. Saatler kendi saat diliminizde gösterilir.",
   yol: "/demo/grup",
   dizine: false,
 });
