@@ -46,6 +46,10 @@ interface Tanima {
   stop: () => void
 }
 
+// NOTYA-SES-OTOGONDER (Kaan, 2026-12-04): doktor konuşmayı bıraktıktan bu kadar sonra (sessizlik) soru kendiliğinden
+// gönderilir — "Sor"a basmak gerekmez. Client-side submit tetikleyici; Ayşe'nin cevap/konuşma yolu (FOUNDER LOCK) dışında.
+const SESSIZLIK_MS = 1300
+
 const HAZIR_SORULAR = [
   CEK_LISTE_SORU,
   'Bu hastanın bize bu kaçıncı ziyareti?',
@@ -99,6 +103,13 @@ export default function HastaKonsult({
   const personaAdi = bransAsistanPersonasiBul(bransOnbel).kisaAd
   const altRef = useRef<HTMLDivElement>(null)
   const tanimaRef = useRef<Tanima | null>(null)
+  // NOTYA-SES-OTOGONDER: silence debounce + refs so the timer callback always sees the latest girdi/bekliyor/gonder.
+  const sessizlikRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const girdiRef = useRef('')
+  const bekliyorRef = useRef(false)
+  const gonderRef = useRef<(m: string) => void>(() => {})
+  useEffect(() => { girdiRef.current = girdi }, [girdi])
+  useEffect(() => { bekliyorRef.current = bekliyor }, [bekliyor])
 
   useEffect(() => {
     if (baslangicAcik) setAcik(true)
@@ -126,10 +137,29 @@ export default function HastaKonsult({
   }, [patientId])
 
   useEffect(() => () => {
+    if (sessizlikRef.current) clearTimeout(sessizlikRef.current)
     try { tanimaRef.current?.stop() } catch { /* sessiz */ }
   }, [])
 
+  // gonder aşağıda tanımlı (fonksiyon bildirimi, hoist edilir); ref her render'da en güncel kapanışa işaret eder.
+  useEffect(() => { gonderRef.current = (m: string) => { void gonder(m) } })
+
+  function sessizlikSifirla() {
+    if (sessizlikRef.current) clearTimeout(sessizlikRef.current)
+    sessizlikRef.current = setTimeout(() => {
+      sessizlikRef.current = null
+      const metin = girdiRef.current.trim()
+      // Boş gönderme ve çift gönderme koruması; gonder() ilk iş mikrofonu durdurur.
+      if (metin && !bekliyorRef.current) gonderRef.current(metin)
+    }, SESSIZLIK_MS)
+  }
+
+  function sessizlikDurdur() {
+    if (sessizlikRef.current) { clearTimeout(sessizlikRef.current); sessizlikRef.current = null }
+  }
+
   function mikrofonDurdur() {
+    sessizlikDurdur()
     try { tanimaRef.current?.stop() } catch { /* sessiz */ }
     setDinliyor(false)
   }
@@ -160,12 +190,15 @@ export default function HastaKonsult({
         if (e.results[i].isFinal) son += e.results[i][0].transcript
       }
       if (son) setGirdi((g) => (g ? `${g} ` : '') + son.trim())
+      // NOTYA-SES-OTOGONDER: her sonuçta (ara ya da final) sessizlik sayacını sıfırla; doktor susunca soru gönderilir.
+      sessizlikSifirla()
     }
-    t.onend = () => setDinliyor(false)
+    t.onend = () => { sessizlikDurdur(); setDinliyor(false) }
     // NOTYA-SES-DANIS-HATA-01: eskiden yalnız `dinliyor`u kapatıyordu — mikrofon izni reddedildiğinde,
     // mikrofon bulunamadığında veya ağ hatasında hekime HİÇBİR mesaj görünmüyordu (buton sessizce
     // "Konuş"a dönüyordu). Artık hata kodu okunabilir bir cümleye çevrilir ve gösterilir.
     t.onerror = (e) => {
+      sessizlikDurdur()
       setDinliyor(false)
       const mesaj = sesliGirisHataMetni(e?.error)
       if (mesaj) setHata(mesaj)

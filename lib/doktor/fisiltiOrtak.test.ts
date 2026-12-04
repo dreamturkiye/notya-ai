@@ -12,3 +12,14 @@ describe('NOTYA-FISILTI-GIZLE-01 — Fısıltı başlığı', () => {
     assert.equal(normalizeKohortSatiri({ patientId: 'p1', ad: 'X', bayraklar: ['tbse_gecikti'] }, 'dermatoloji')?.baslik, 'tbse gecikti')
   })
 })
+
+describe('NOTYA-FISILTI-ODAK-01 — geciken taramaya derin bağlantı', () => {
+  it('odak varsa hedefYol sekmeye ek olarak &odak taşır', () => {
+    const it0 = normalizeKohortSatiri({ patientId: 'p1', ad: 'Sentetik Çocuk', bayraklar: ['tarama_gecikti'], detay: ['Tarama: görme'], sekme: 'gelisim', odak: 'gorme' }, 'pediatri')
+    assert.equal(it0?.hedefYol, '/dashboard/doktor/hastalar/p1?tab=gelisim&odak=gorme')
+  })
+  it('odak yoksa hedefYol yalnız sekme taşır (geriye dönük uyum)', () => {
+    const it0 = normalizeKohortSatiri({ patientId: 'p1', ad: 'X', bayraklar: ['izlem_kacti'], sekme: 'ozet' }, 'pediatri')
+    assert.equal(it0?.hedefYol, '/dashboard/doktor/hastalar/p1?tab=ozet')
+  })
+})

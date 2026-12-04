@@ -6,7 +6,7 @@
  * "Bugünkü Muayene Formuna Ekle" aynı yol (gununNotunaEkle). Diğer taramalar /api/doktor/pediatri/tarama ile aynı yoldan
  * nota eklenir; hiçbir şey hekim basmadan nota yazılmaz.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAccessTokenAsync } from '@/lib/doktor/toolsUi';
 import HastaMchat from '@/components/doktor/HastaMchat';
 import HastaGelisimTaramasi from '@/components/doktor/HastaGelisimTaramasi';
@@ -45,9 +45,15 @@ const SONUC_SECENEK: Record<TaramaTur, Array<[TaramaSonuc, string]>> = {
 
 interface SunucuVeri { taramalar: TaramaKaydi[]; mchat: MchatKaydi[]; gidr: GidrKaydi[]; seanslar: string[]; taramaTablosu: boolean; dogumBilgisi: { gebelikHaftasi: number | null; kiloGram: number | null } | null }
 
-export default function GelisimPaneli() {
-  const [hastaId, setHastaId] = useState('');
+/**
+ * NOTYA-FISILTI-ODAK-01: can be embedded in the patient file (hasta dosyası › Gelişim sekmesi) — `hastaId` fixes the
+ * patient (no ?hasta= in that URL), `gomulu` hides the patient picker, and `odak` (a TaramaTur) scrolls to and highlights
+ * the exact overdue screening card so the doctor acts in one click.
+ */
+export default function GelisimPaneli({ hastaId: disHastaId, odak, gomulu }: { hastaId?: string; odak?: string; gomulu?: boolean } = {}) {
+  const [hastaId, setHastaId] = useState(disHastaId || '');
   useUrlHasta(setHastaId);
+  useEffect(() => { if (disHastaId) setHastaId(disHastaId); }, [disHastaId]);
   const { ozet, hata: hastaHata } = usePediHasta(hastaId);
   const [dogumHam, setDogumHam] = useState('');
   const [gebelikHam, setGebelikHam] = useState('');
@@ -94,8 +100,12 @@ export default function GelisimPaneli() {
   return (
     <>
       <div style={kutu}>
-        <div style={etiket}>Hasta (isteğe bağlı — kayıtlar okunur, tarama işaretlenir ve nota eklenebilir)</div>
-        <PediHastaSecici secili={hastaId} sec={(id) => setHastaId(id)} />
+        {!gomulu && (
+          <>
+            <div style={etiket}>Hasta (isteğe bağlı — kayıtlar okunur, tarama işaretlenir ve nota eklenebilir)</div>
+            <PediHastaSecici secili={hastaId} sec={(id) => setHastaId(id)} />
+          </>
+        )}
         {(hastaHata || veriHata) && <div style={{ ...pediStil.hata, marginTop: 6 }}>{hastaHata || veriHata}</div>}
         {veri && !veri.taramaTablosu && <div style={{ ...uyari, marginTop: 8 }}>Tarama kayıt tablosu henüz hazır değil — liste çalışır, işaretleme kaydedilemeyebilir.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
@@ -144,7 +154,7 @@ export default function GelisimPaneli() {
         <>
           <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
             {plan.kalemler.map((k) => (
-              <KalemKarti key={k.kod + k.ad} k={k} hastaId={hastaId} bugun={bugun} dogumIso={dogumIso!}
+              <KalemKarti key={k.kod + k.ad} k={k} hastaId={hastaId} bugun={bugun} dogumIso={dogumIso!} odak={odak}
                 acikArac={acikArac} setAcikArac={setAcikArac}
                 yerelIsaretle={(x) => setYerel((y) => [...y, x])}
                 kaydedildi={() => yukle(hastaId)}
@@ -177,12 +187,22 @@ export default function GelisimPaneli() {
   );
 }
 
-function KalemKarti({ k, hastaId, bugun, dogumIso, acikArac, setAcikArac, yerelIsaretle, kaydedildi, gidrMaddeleri }: {
-  k: TaramaKalemi; hastaId: string; bugun: string; dogumIso: string;
+function KalemKarti({ k, hastaId, bugun, dogumIso, odak, acikArac, setAcikArac, yerelIsaretle, kaydedildi, gidrMaddeleri }: {
+  k: TaramaKalemi; hastaId: string; bugun: string; dogumIso: string; odak?: string;
   acikArac: 'mchat' | 'gidr' | null; setAcikArac: (x: 'mchat' | 'gidr' | null) => void;
   yerelIsaretle: (x: TaramaKaydi) => void; kaydedildi: () => void;
   gidrMaddeleri: import('@/lib/clinical/gelisimTaramasi').GelisimYasBasamagi | null;
 }) {
+  // NOTYA-FISILTI-ODAK-01: fısıltıdan gelen odak bu kalemle eşleşirse kart görünüme kaydırılır ve birkaç saniye vurgulanır.
+  const kartRef = useRef<HTMLDivElement>(null);
+  const [odakVurgu, setOdakVurgu] = useState(false);
+  useEffect(() => {
+    if (!odak || odak !== k.kod) return;
+    kartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setOdakVurgu(true);
+    const t = setTimeout(() => setOdakVurgu(false), 4000);
+    return () => clearTimeout(t);
+  }, [odak, k.kod]);
   const [secim, setSecim] = useState<TaramaSonuc | null>(null);
   const [tarihHam, setTarihHam] = useState('');
   const [notHam, setNotHam] = useState('');
@@ -213,7 +233,7 @@ function KalemKarti({ k, hastaId, bugun, dogumIso, acikArac, setAcikArac, yerelI
 
   const vurgu = k.durum === 'gecikti' || k.durum === 'dikkat';
   return (
-    <div style={{ ...kutu, marginBottom: 0, borderColor: vurgu ? 'rgba(248,113,113,0.35)' : k.durum === 'simdi' ? 'rgba(96,165,250,0.3)' : 'rgba(58,44,34,0.12)' }}>
+    <div ref={kartRef} style={{ ...kutu, marginBottom: 0, borderColor: odakVurgu ? 'rgba(45,212,191,0.6)' : vurgu ? 'rgba(248,113,113,0.35)' : k.durum === 'simdi' ? 'rgba(96,165,250,0.3)' : 'rgba(58,44,34,0.12)', boxShadow: odakVurgu ? '0 0 0 3px rgba(45,212,191,0.45)' : undefined, transition: 'box-shadow 0.4s ease, border-color 0.4s ease', scrollMarginTop: 80 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0, flex: '1 1 220px' }}>
           <div style={{ fontSize: 16, fontWeight: 700, color: CHROME_RENK.ink }}>{k.ad}</div>

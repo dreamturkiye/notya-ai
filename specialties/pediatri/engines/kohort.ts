@@ -57,6 +57,9 @@ export interface PediKohortSatir {
   portalVar: boolean
   /** Dosyayı aç → en ilgili sekme. */
   sekme: PediSekme
+  /** NOTYA-FISILTI-ODAK-01: sekme==='gelisim' iken geciken taramanın TaramaTur kodu — dosya o kalemi vurgular / o kalemin
+   *  yanına kaydırır (fısıltı → tam tarama). otizm M-CHAT sekmesinde olduğundan odak otizm-dışı ilk geciken taramadır. */
+  odak?: string
 }
 
 const DVIT_RE = /d\s*-?\s*vit|vitamin\s*d|\bd3\b|kolekalsiferol|cholecalciferol|devit/i
@@ -109,12 +112,16 @@ export function pediKohortSatiri(g: PediKohortGirdi, bugun: string): PediKohortS
     else { detay.push(`İzlem: ${gorevIzlem[0].title}`); tarihler.push(gorevIzlem[0].dueEnd || gorevIzlem[0].due) }
   }
   const tarama: string[] = []
+  const taramaKodlari: Array<'isitme' | 'gorme' | 'otizm'> = []
   for (const k of vp.kalemler) {
     if (k.durum !== 'gecikti') continue
     if (k.kod === 'isitme' && yasGun > 180) continue
-    if (k.kod === 'isitme' || k.kod === 'gorme' || k.kod === 'otizm') tarama.push(k.kod === 'isitme' ? 'işitme' : k.kod === 'gorme' ? 'görme' : 'otizm / M-CHAT')
+    if (k.kod === 'isitme' || k.kod === 'gorme' || k.kod === 'otizm') { tarama.push(k.kod === 'isitme' ? 'işitme' : k.kod === 'gorme' ? 'görme' : 'otizm / M-CHAT'); taramaKodlari.push(k.kod) }
   }
   if (tarama.length) { bayraklar.push('tarama_gecikti'); detay.push(`Tarama: ${tarama.join(', ')}`) }
+  // NOTYA-FISILTI-ODAK-01: gelişim sekmesi geciken taramaların listesini barındırır; fısıltı tam o taramaya iner
+  // (odak = TaramaTur). otizm / M-CHAT ayrı sekmede olduğundan odak, otizm-dışı ilk geciken taramadır.
+  const odakTarama = taramaKodlari.find((k) => k !== 'otizm') ?? null
 
   // ─── Persentil kayması (Neyzi) ───────────────────────────────────────────────────────────────
   if (g.cinsiyet && g.olcumler.length >= 2) {
@@ -141,9 +148,11 @@ export function pediKohortSatiri(g: PediKohortGirdi, bugun: string): PediKohortS
   if (yasGun > demirSon + 30 && yasGun < 3 * 365 && aktifIlac(DEMIR_RE)) prof.push('Demir profilaksi süresi doldu — devam kararı')
   if (prof.length) { bayraklar.push('profilaksi'); detay.push(prof.join(' · ')) }
 
-  const sekme: PediSekme = bayraklar.includes('asi_gecikti') || bayraklar.includes('asi_kayit_tutarsiz') ? 'asilar' : bayraklar.includes('persentil_kaymasi') ? 'buyume'
+  const sekme: PediSekme = bayraklar.includes('asi_gecikti') || bayraklar.includes('asi_kayit_tutarsiz') ? 'asilar'
+    : bayraklar.includes('persentil_kaymasi') ? 'buyume'
+    : odakTarama ? 'gelisim'
     : tarama.includes('otizm / M-CHAT') ? 'mchat' : 'ozet'
-  return { patientId: g.patientId, ad: g.ad, yas: yasMetni(g.dogumIso, bugun), bayraklar, detay, enErkenTarih: tarihler.sort()[0] ?? null, sonVizit, portalVar: g.portalVar, sekme }
+  return { patientId: g.patientId, ad: g.ad, yas: yasMetni(g.dogumIso, bugun), bayraklar, detay, enErkenTarih: tarihler.sort()[0] ?? null, sonVizit, portalVar: g.portalVar, sekme, ...(odakTarama ? { odak: odakTarama } : {}) }
 }
 
 /** Yalnız bayraklı çocuklar; en eski gecikme üstte. */

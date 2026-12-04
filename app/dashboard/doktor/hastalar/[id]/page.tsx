@@ -29,6 +29,8 @@ const HastaBuyumeEgrileri = dinamikYukle(() => import('@/components/doktor/Hasta
 const HastaMchat = dinamikYukle(() => import('@/components/doktor/HastaMchat'), { loading: SekmeYukleniyor });
 const PrematurPlanPaneli = dinamikYukle(() => import('@/specialties/pediatri/ui/araclar/PrematurPlanPaneli'), { loading: SekmeYukleniyor });
 const HastaGelisimTaramasi = dinamikYukle(() => import('@/components/doktor/HastaGelisimTaramasi'), { loading: SekmeYukleniyor });
+// NOTYA-FISILTI-ODAK-01: Gelişim sekmesinde GİDR'in üstünde tarama kalem listesi — fısıltı (?odak=) geciken taramaya iner.
+const GelisimPaneli = dinamikYukle(() => import('@/specialties/pediatri/ui/araclar/GelisimPaneli'), { ssr: false, loading: SekmeYukleniyor });
 const HastaGebelik = dinamikYukle(() => import('@/components/doktor/HastaGebelik'), { loading: SekmeYukleniyor });
 const HastaDermatoloji = dinamikYukle(() => import('@/components/doktor/HastaDermatoloji'), { loading: SekmeYukleniyor });
 const DahiliyeHome = dinamikYukle(() => import('@/specialties/dahiliye/ui/DahiliyeHome'), { loading: SekmeYukleniyor });
@@ -863,7 +865,14 @@ export default function HastaProfilPage() {
           />
         )}
         {!loading && !error && pediatriUygun && activeTab === 'mchat' && <HastaMchat patientId={patientId} />}
-        {!loading && !error && pediatriUygun && activeTab === 'gelisim' && <HastaGelisimTaramasi patientId={patientId} />}
+        {!loading && !error && pediatriUygun && activeTab === 'gelisim' && (
+          <>
+            {/* NOTYA-FISILTI-ODAK-01: tarama kalem listesi (işitme/görme/ROP/dvit/demir — işaretle/sevk eylemiyle), fısıltı
+                ?odak= ile tam geciken taramaya kaydırılıp vurgulanır. GİDR paneli (HastaGelisimTaramasi) altta kalır. */}
+            <GelisimPaneli hastaId={patientId} odak={searchParams?.get('odak') || undefined} gomulu />
+            <HastaGelisimTaramasi patientId={patientId} />
+          </>
+        )}
         {!loading && !error && pediatriUygun && prematurKapsamda && activeTab === 'prematur' && <PrematurPlanPaneli patientId={patientId} />}
         {/* Ayşe şeritte — ayrı sekme içeriği yok */}
         {/* BRANS-ALAN-SIZMASI: ?tab=dahiliye / ?tab=deri derin bağlantısı bölüm içeriğini branş kapısı olmadan açıyordu */}

@@ -32,6 +32,8 @@ import { kanitBlogu } from '@/lib/asistan/dosyaSorgu/kanit'
 import { dosyaSorguKuralBlogu } from '@/lib/asistan/dosyaSorgu/kurallar'
 import { pediatrikBaglamMi } from '@/lib/specialties/kapsam'
 import { randevuV2Acik } from '@/lib/randevu/v2/ozellik'
+import { evVerisiKarti } from '@/lib/saglikEvi/hekimSunucu'
+import { evVerisiAyseMetni } from '@/lib/saglikEvi/ayseEvMetni'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -62,7 +64,10 @@ Kurallar:
    hangi muayenenin tarihi ve kaynağı (vizitin "Ölçümler" satırı, cihaz ölçümü ya da not metni). Bir
    muayenenin ölçümü sorulduysa o muayenenin kaydına bak; başka muayenenin ölçümünü onun yerine verme.
    Kayıt yoksa "bu muayenede kayıtlı ölçüm yok Hocam" de. İlaç dozundan (mg/kg) ya da komşu
-   ölçümlerden değer türetme; tahmin verirsen açıkça "tahmin" diye etiketle, kayıtlı ölçüm gibi sunma.`
+   ölçümlerden değer türetme; tahmin verirsen açıkça "tahmin" diye etiketle, kayıtlı ölçüm gibi sunma.
+10. EV VERİSİ (Sağlığım portalı): "=== EV VERİSİ (SAĞLIĞIM PORTALI) ===" bölümü varsa, hastanın evde kendi girdiği
+    ölçümleri, ilaç uyumunu, uyarıları ve portaldan sorduğu soruları buradan yanıtlayabilirsin; bunlar hasta beyanıdır,
+    muayenede doğrula. Bölüm yoksa ya da boşsa ev verisi için de "dosyada bu bilgi yok Hocam" de.`
 
 // NOTYA-EYLEM: the capability paragraph is the SAME text on every surface (core/eylemler/istem.ts).
 // Appended to the cached constant block, so it costs nothing per turn.
@@ -78,8 +83,16 @@ export async function POST(req: NextRequest) {
   if (!patientId) return NextResponse.json({ error: 'patientId zorunludur.' }, { status: 400 })
   if (!Array.isArray(mesajlar) || mesajlar.length === 0) return NextResponse.json({ error: 'mesajlar zorunludur.' }, { status: 400 })
 
-  const dosya = await hastaDosyasiniDerle(supabase, doktorId, patientId)
+  // HASTA-PORTALI-GUNLUK: the dossier and the Sağlığım "Ev verisi" card are fetched in parallel (no extra serial
+  // round-trip). evVerisiKarti is scoped by doctor_id AND patient_id, so a foreign patient yields an empty card (no
+  // leak) — and it is discarded anyway when the dossier is null (404 below). Both are per-patient, re-derived each turn.
+  const [dosya, evKart] = await Promise.all([
+    hastaDosyasiniDerle(supabase, doktorId, patientId),
+    evVerisiKarti(supabase, doktorId, patientId).catch((e) => { console.error('[konsult] ev verisi', e instanceof Error ? e.message.slice(0, 200) : 'hata'); return null }),
+  ])
   if (!dosya) return NextResponse.json({ error: 'Hasta bulunamadı.' }, { status: 404 })
+  // CORE (all 40 branş + Klinik): one shared route, not branş-gated. Null when there is no consent / no home data.
+  const evVerisiEk = evKart ? (() => { const m = evVerisiAyseMetni(evKart); return m ? `\n\n=== EV VERİSİ (SAĞLIĞIM PORTALI) ===\n${m}` : '' })() : ''
 
   // NOTYA-EYLEM: hasta kimliği ve branş SUNUCUDA çözülür — model çıktısından ASLA alınmaz (docs §2).
   // hastaOzetiGetir doctor_id ile kapsar, yani yabancı bir id burada null döner ve araç hiç sunulmaz.
@@ -177,7 +190,7 @@ export async function POST(req: NextRequest) {
     let veri: Awaited<ReturnType<typeof aiCagir>>
     try {
       // prompt caching: aynı hastanın konsültasyonunda SISTEM + dosya her turda aynı → tek kırılma noktası dosyanın sonunda
-      veri = await aiCagir({ gorev: 'klinik-analiz', maxTokens: 1500, doctorId: doktorId, system: [{ metin: araclar.length ? SISTEM_EYLEMLI : SISTEM }, { metin: `\n\n=== HASTA DOSYASI ===\n${dosya}`, onbellek: true }, { metin: boslukEk + ilk10Ek + olcumEk }], messages: gecmis, araclar, toolChoice, guvenlikBaglami: dosya })
+      veri = await aiCagir({ gorev: 'klinik-analiz', maxTokens: 1500, doctorId: doktorId, system: [{ metin: araclar.length ? SISTEM_EYLEMLI : SISTEM }, { metin: `\n\n=== HASTA DOSYASI ===\n${dosya}`, onbellek: true }, { metin: boslukEk + ilk10Ek + olcumEk + evVerisiEk }], messages: gecmis, araclar, toolChoice, guvenlikBaglami: dosya })
     } catch (e) {
       if (!(e instanceof AiCagriHatasi)) throw e
       console.error('[konsult] ai', e.govde.slice(0, 300))

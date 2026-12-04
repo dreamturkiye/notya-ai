@@ -102,7 +102,10 @@ export function normalizeKohortSatiri(satir: Record<string, unknown>, brans: str
   // patient file's Özet tab -- correct, just not as precise; branş-by-branş `sekme` support is
   // exactly the kind of small follow-up this normalizer is built to absorb without a rewrite.
   const sekme = typeof satir.sekme === 'string' ? satir.sekme : 'ozet'
-  const hedefYol = `/dashboard/doktor/hastalar/${patientId}?tab=${sekme}`
+  // NOTYA-FISILTI-ODAK-01 (CORE / generic): a branş kohort row may carry `odak` — the exact item within the tab to focus
+  // on arrival (e.g. the overdue screening's code). Any branş can set it later; here it is just carried into the link.
+  const odak = typeof satir.odak === 'string' ? satir.odak : null
+  const hedefYol = `/dashboard/doktor/hastalar/${patientId}?tab=${sekme}${odak ? `&odak=${encodeURIComponent(odak)}` : ''}`
 
   return {
     id: `${brans}:${patientId}`,
