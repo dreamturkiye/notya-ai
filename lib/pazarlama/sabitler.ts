@@ -14,7 +14,8 @@ export const ISINMA_GUN = 10
 export const ISINMA_ILK_GUN = 20
 export const GUNLUK_TAVAN = SAATLIK_TAVAN * 16
 export const MAMUR_DEMO_VARSAYILAN = 12
-export const NIYET_HIZ_MS = 24 * 60 * 60 * 1000
+/** Click / kayıt / video / reply: next_action is now so the next send cron slot can fire. Not +24h. */
+export const NIYET_HIZ_MS = 0
 export const NIYET_YUKSELT = 70
 export const YUKSEK_ESIK = 70
 export const STANDART_ESIK = 40

@@ -1,6 +1,6 @@
 /**
  * PAZARLAMA-AJAN-01 — intent score + next-touch acceleration.
- * Video watch or click → next touch within 24 h. Complaint / bounce / unsub suppress.
+ * Click / video / reply → next_action now (next send cron slot). Complaint / bounce / unsub suppress.
  */
 import { NIYET_HIZ_MS, NIYET_YUKSELT } from './sabitler'
 import type { DokunusOlayi, NiyetSonucu } from './tipler'

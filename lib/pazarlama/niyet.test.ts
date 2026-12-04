@@ -10,7 +10,7 @@ const simdi = 1_800_000_000_000
 const besGun = simdi + 5 * 86400000
 
 describe('niyetUygula', () => {
-  it('tıklama ve video izleme 24 saat içine çeker', () => {
+  it('tıklama ve video izleme bir sonraki cron yuvasına çeker', () => {
     const tik = niyetUygula({ mevcut: 10, olay: 'clicked', simdiMs: simdi, sonrakiMs: besGun })
     assert.equal(tik.hizlandir, true)
     assert.equal(tik.sonrakiMs, simdi + NIYET_HIZ_MS)
