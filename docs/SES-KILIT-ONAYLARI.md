@@ -42,3 +42,9 @@
 - Onay satırı: `Kaan-onay: 2026-11-24 22:13 EST — GO A: soruNiyeti.ts TIBBI_BILGI gains textbook forms (kimlere uygulanmamalı, verilir mi, endike mi, başlanmalı mı …) so general questions never fall into the records search`
 - Taban commit: `1238b28e`
 - Değişen kilitli dosyalar: `lib/asistan/soruNiyeti.ts`
+
+## 2026-12-04 — — GO: Asistana Sor sayfasından ayrılınca sesli oturumun otomatik kapanışı (SES-OTOKAPAT-01). Yalnız oturum yaşam döngüsü/teardown; yanıt üretimi, model yönlendirme, TTS ve konuşma davranışı DEĞİŞMEDİ.
+
+- Onay satırı: `Kaan-onay: 2026-12-04 — GO: Asistana Sor sayfasından ayrılınca sesli oturumun otomatik kapanışı (SES-OTOKAPAT-01). Yalnız oturum yaşam döngüsü/teardown; yanıt üretimi, model yönlendirme, TTS ve konuşma davranışı DEĞİŞMEDİ.`
+- Taban commit: `b54d0129`
+- Değişen kilitli dosyalar: `components/asistan/AsistanOturumContext.tsx`

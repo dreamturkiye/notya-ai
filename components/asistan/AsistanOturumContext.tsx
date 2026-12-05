@@ -33,7 +33,7 @@ import { tarayiciSaatDilimi } from "@/lib/doktor/selam"
 import { address } from '@/lib/address'
 import { asistanYanitiCoz } from '@/lib/asistan/yanitCoz'
 import type { EylemHasta, EylemOneriGorunumu } from '@/components/core/EylemKarti'
-import { sayfaHastaId, type SesDurumu } from '@/lib/asistan/yuzenPanel'
+import { asistanSayfasiMi, sayfaHastaId, type SesDurumu } from '@/lib/asistan/yuzenPanel'
 import { SES_CALAR } from '@/lib/asistan/sesCalar'
 import { fishBirlestir, fishCalarOlustur, fishYeniCumleler, type FishCalar } from '@/lib/asistan/fishCalar'
 import { fishAkisAc, fishAkisKapat, fishAsrDosyaAdi, fishBirTurKaydet, fishDinleBaglamAc, fishVadGunlukSifirla, wavBirlestir, type FishKlip } from '@/lib/asistan/fishMikrofon'
@@ -189,6 +189,12 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
    * başlatma denemeleri kendilerini bayat görür ve ref'e dokunmadan kapanır.
    */
   const elevenNesilRef = useRef(0)
+  /**
+   * SES-OTOKAPAT-01 (Dr. Gökhan spec, Kaan GO 2026-12-04): true from the moment a live voice session is committed
+   * (startConversation) until it is torn down (endConversation). The page-change teardown effect reads it so that a
+   * start still in the "connecting" race (conversationRef not yet set, Fish not yet open) is also closed on leave.
+   */
+  const sesAktifRef = useRef(false)
   const fishTurAbortRef = useRef<AbortController | null>(null)
   /** NOTYA-SES-TUR-01: the live listen loop's turn sequencer — the player reports "answer audio started" here. */
   const fishSiraRef = useRef<{ sesBasladi: () => void } | null>(null)
@@ -295,7 +301,8 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
    * `onceki` = the page patient last seen (undefined before the first render); `bekleyen` = a page switch that has not
    * reached a shared session yet (consumed when ortakOturumId appears, or dropped when a new session takes the page).
    */
-  const sayfaHasta = sayfaHastaId(usePathname())
+  const pathname = usePathname()
+  const sayfaHasta = sayfaHastaId(pathname)
   const sayfaHastaRef = useRef<string | null>(sayfaHasta)
   sayfaHastaRef.current = sayfaHasta
   // NOTYA-SES-ASR-KAZANC-01: skipped clips (language mismatch / empty) in the last seconds, and when the hint was last shown
@@ -407,6 +414,26 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
+
+  /**
+   * SES-OTOKAPAT-01 (Dr. Gökhan spec; Kaan GO 2026-12-04): leaving the "Asistana sor" page (/asistan ve altı) tears the
+   * LIVE VOICE session down — mic listening off, MediaStream tracks stopped, Ayşe's in-progress + queued speech cut,
+   * the realtime ElevenLabs/Fish connection closed, status → idle — so Ayşe can never keep listening or speaking on
+   * another page. This reverses ONLY the voice half of NOTYA-ASISTAN-YUZEN-01: endConversation() keeps ortakOturumId,
+   * the written chat and the last-50 history (localStorage), so the doctor still reviews past conversations and nothing
+   * is deleted. Nothing auto-restarts on return — /asistan opens no session (hazirla only); a new session needs a fresh
+   * mic press. endConversation() bumps elevenNesilRef / fishDinleNesilRef, so a late turn from the old session is
+   * dropped and never plays after navigation. The provider is the single owner of every branş/persona's voice session,
+   * so this fires for all assistants (cross-specialty parity — not a pediatri-only patch). The mic (startConversation)
+   * lives only on /asistan, so no legitimate voice is ever started on a page this would close.
+   */
+  useEffect(() => {
+    if (asistanSayfasiMi(pathname)) return
+    // Nothing live (incl. a start still in the connecting race) → nothing to tear down.
+    if (!sesAktifRef.current && !conversationRef.current && !fishAcikRef.current) return
+    void endConversation()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   function yeniBalon(role: "user" | "ai", text: string, olay?: number): Message {
     return { id: `${Date.now()}-${Math.random()}`, role, text, sira: siradaki(), ...(olay != null ? { olay } : {}) }
@@ -599,6 +626,7 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
   }
 
   async function endConversation() {
+    sesAktifRef.current = false
     elevenKapiKapat()
     sesProfiliBirak()
     kesintiRef.current = kesintiBaslat()
@@ -1203,6 +1231,8 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
     // NOTYA-SES-PROFILI-01: in parallel with the connection; the gate picks it up when it attaches.
     void sesProfiliHazirla()
     if (yakala) fishYakalaRef.current = yakala
+    // SES-OTOKAPAT-01: a live voice session is now committed — the page-change teardown effect may close it on leave.
+    sesAktifRef.current = true
     setStatus("connecting")
     setErrorMsg("")
     // NOTYA-ASISTAN-GECMIS-01: mikrofona yeniden dokunmak geçmişi silmez — son 50 sıra kalır.
@@ -1266,6 +1296,7 @@ export function AsistanOturumProvider({ children }: { children: React.ReactNode 
         }
       )
     } catch (e: unknown) {
+      sesAktifRef.current = false
       const raw = e instanceof Error ? e.message : String(e)
       setErrorMsg(
         raw.includes("denied") || raw.includes("NotAllowed") || raw.includes("Permission")
