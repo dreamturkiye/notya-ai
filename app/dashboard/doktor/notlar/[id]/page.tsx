@@ -68,6 +68,7 @@ import { kullanimEylem } from '@/lib/telemetri/kullanim'
 import { oneriGeldiMi, oneriYoklamasiGerekli, oneriyiYokla } from '@/lib/doktor/oneriBekle';
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import KaynakCipleri from '@/components/kaynaklar/KaynakCipleri'
+import { tanilariCikar, icdKodsuzTanilar, icdKodlariBirlestir, icdTaniUyumsuzlugu } from '@/lib/doktor/icdTani'
 
 interface IcdOner { code?: string; description?: string; description_tr?: string; is_primary?: boolean }
 interface ReceteOner { etkenMadde?: string; ticariOrnek?: string; doz?: string; kullanim?: string; sure?: string; not?: string; sgkListesinde?: boolean }
@@ -157,6 +158,12 @@ export default function NotSayfasi() {
   const [asilar, setAsilar] = useState<NotAsisi[]>([]);
   const [tetkik, setTetkik] = useState('');
   const [icd, setIcd] = useState<IcdOner[]>([]);
+  // ICD-ILK-REVIZYON-01: ICD artık yalnız LLM yeniden-değerlendirmesinin yan ürünü değil — Tanı
+  // bölümünde yazılı her tanı için katalogdan (icd10) deterministik kod atanır; bu yüzden güncel
+  // ICD'yi senkron okuyacak bir ref ve "atanıyor" durumu var.
+  const icdRef = useRef<IcdOner[]>([]);
+  const icdDoldurRef = useRef(false);
+  const [icdAtaniyor, setIcdAtaniyor] = useState(false);
   const [recete, setRecete] = useState<ReceteOner[]>([]);
   const [aiDeg, setAiDeg] = useState('');
   const [durum, setDurum] = useState<'bos' | 'kaydediyor' | 'kaydedildi' | 'hata'>('bos');
@@ -168,6 +175,10 @@ export default function NotSayfasi() {
   const [onaylandiSimdi, setOnaylandiSimdi] = useState(false);
   const atlaOtomatikRef = useRef(true);
   const aiBekliyorRef = useRef(false);
+  // ICD-ILK-REVIZYON-01: bir yeniden-değerlendirme devam ederken gelen klinik düzenleme düşmesin —
+  // in-flight çağrı bitince bir tur daha planlanır (eski kod aiBekliyorRef'te return ile değişikliği
+  // sessizce atıyordu, bu yüzden ilk revizyonda tanı değişikliği hiç yeniden değerlendirilmiyordu).
+  const yenidenBekliyorRef = useRef(false);
   // NOTYA-RECETE-06: aiYenidenOku closure'da güncel İlaçlar metni (setState gecikmesiz).
   const ilacRef = useRef('');
   // NOTYA-RECETE-05: not açıldığındaki Plan — Onayla'da 'Plan düzenlendi mi' karşılaştırması için.
@@ -180,6 +191,7 @@ export default function NotSayfasi() {
   const [faturalamaAcik, setFaturalamaAcik] = useState(false);
 
   useEffect(() => { ilacRef.current = ilac }, [ilac])
+  useEffect(() => { icdRef.current = icd }, [icd])
 
   useEffect(() => {
     (async () => {
@@ -222,7 +234,7 @@ export default function NotSayfasi() {
             : metindenTetkikleriCikar(j.not.plan || '')
           setTetkik(tetkikMetnine(liste))
         }
-        setIcd(Array.isArray(j.not.icdKodlari) ? j.not.icdKodlari : []);
+        { const i0 = Array.isArray(j.not.icdKodlari) ? j.not.icdKodlari : []; icdRef.current = i0; setIcd(i0); }
         setRecete(Array.isArray(j.not.receteOnerisi) ? j.not.receteOnerisi : []);
         setAiDeg(String(j.not.aiDegerlendirme || ''));
         ilkAiDegRef.current = String(j.not.aiDegerlendirme || '');
@@ -292,6 +304,47 @@ export default function NotSayfasi() {
     return s ? cekBlokDegistir(aiDeg, cekListeDogrulamaMetni(s)) : aiDeg;
   };
 
+  // ICD-ILK-REVIZYON-01 (spec §1, guardrail): Tanı (değerlendirme) bölümünde AÇIKÇA yazılı olup kodsuz
+  // kalan her tanı için katalogdan (icd10 rotası) deterministik ICD atar. Yalnız değerlendirme metnini
+  // okur — fizik muayene bulgusundan çıkarılmış olası tanı (örn. krepitan raller) ASLA kodlanmaz, öneri
+  // kalır. LLM yeniden-değerlendirmesinden bağımsız çalışır (yarış koşulu ICD'yi engelleyemesin).
+  const icdBosluklariDoldur = async (degMetni: string) => {
+    if (icdDoldurRef.current || !veri) return;
+    const taniler = tanilariCikar(degMetni);
+    if (!taniler.length) return;
+    const kodsuz = icdKodsuzTanilar(taniler, icdRef.current);
+    if (!kodsuz.length) return;
+    icdDoldurRef.current = true;
+    setIcdAtaniyor(true);
+    try {
+      await ensureDoctorAccessToken();
+      const yeniler: IcdOner[] = [];
+      for (const tani of kodsuz.slice(0, 6)) {
+        try {
+          const r = await doktorFetch('/api/doktor/araclar/icd10', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: tani }),
+          });
+          if (!r.ok) continue;
+          const d = await r.json();
+          const top = Array.isArray(d.results) && d.results[0] ? d.results[0] : null;
+          if (top && top.code) yeniler.push({ code: String(top.code), description: String(top.turkish || top.english || ''), description_tr: String(top.turkish || top.english || ''), is_primary: false });
+        } catch { /* bu tanı atlanır — uyuşmazlık rozeti onu kodsuz gösterir */ }
+      }
+      if (yeniler.length) {
+        setIcd((mevcut) => {
+          const birlesik = icdKodlariBirlestir(mevcut, yeniler) as IcdOner[];
+          if (birlesik.length && !birlesik.some((k) => k.is_primary)) birlesik[0] = { ...birlesik[0], is_primary: true };
+          icdRef.current = birlesik;
+          return birlesik;
+        });
+        setDegisti(true);
+      }
+    } finally {
+      icdDoldurRef.current = false;
+      setIcdAtaniyor(false);
+    }
+  };
+
   const aiYenidenOku = async () => {
     if (aiBekliyorRef.current || !veri) return;
     aiBekliyorRef.current = true;
@@ -330,10 +383,12 @@ export default function NotSayfasi() {
       if (Array.isArray(dz.alarmBulgulari)) { setAlarm((dz.alarmBulgulari as unknown[]).map(String).join('\n')); setDegisti(true); }
       if (typeof dz.hastaOzeti === 'string') { setOzet(dz.hastaOzeti as string); setDegisti(true); }
       if (Array.isArray(dz.icdKodlari)) {
-        setIcd((dz.icdKodlari as unknown[]).map((it) => {
+        const yeniIcd = (dz.icdKodlari as unknown[]).map((it) => {
           const o = it as Record<string, unknown>
           return { code: String(o.code || ''), description: String(o.description_tr || o.description || ''), description_tr: String(o.description_tr || o.description || ''), is_primary: !!o.is_primary }
-        }).filter((k) => k.code));
+        }).filter((k) => k.code);
+        icdRef.current = yeniIcd;
+        setIcd(yeniIcd);
         setDegisti(true);
       }
       if (Array.isArray(dz.receteOnerisi)) {
@@ -364,6 +419,9 @@ export default function NotSayfasi() {
           setDegisti(true)
         }
       }
+      // ICD-ILK-REVIZYON-01 (acceptance B): "Yeniden Değerlendir" GÜNCEL veriye göre eksik kodları da
+      // doldurur — LLM yeni tanıyı ICD listesine koymasa bile katalogdan deterministik atanır.
+      await icdBosluklariDoldur(taslak.degerlendirme);
       setAiDurum('guncellendi');
       setTimeout(() => setAiDurum((s) => (s === 'guncellendi' ? 'bos' : s)), 2500);
     } catch {
@@ -372,6 +430,8 @@ export default function NotSayfasi() {
       setTimeout(() => setAiDurum((s) => (s === 'hata' ? 'bos' : s)), 3500);
     } finally {
       aiBekliyorRef.current = false;
+      // ICD-ILK-REVIZYON-01: devam eden çağrı sırasında gelen klinik değişiklik varsa bir tur daha.
+      if (yenidenBekliyorRef.current) { yenidenBekliyorRef.current = false; setTimeout(() => { void aiYenidenOku(); }, 50); }
     }
   };
 
@@ -405,11 +465,21 @@ export default function NotSayfasi() {
       atlaOtomatikRef.current = false;
       return;
     }
-    if (aiBekliyorRef.current) return;
+    if (aiBekliyorRef.current) { yenidenBekliyorRef.current = true; return; }
     const t = setTimeout(() => { void aiYenidenOku(); }, NOT_YENIDEN_DEGERLENDIR_DEBOUNCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [basvuru, vital, taslak.subjektif, taslak.objektif, taslak.degerlendirme, taslak.plan, veri?.not.id]);
+
+  // ICD-ILK-REVIZYON-01 (acceptance A): Tanı bölümü değişince, LLM yolundan BAĞIMSIZ olarak, kodsuz
+  // kalan tanılara katalogdan ICD atanır — ilk revizyonda eklenen tanı (örn. Pnömoni) onay öncesi
+  // aynı oturumda kodunu alır. Kodsuz tanı yoksa ağ çağrısı yapılmaz.
+  useEffect(() => {
+    if (!veri || veri.not.arsivde) return;
+    const t = setTimeout(() => { void icdBosluklariDoldur(taslak.degerlendirme); }, NOT_YENIDEN_DEGERLENDIR_DEBOUNCE_MS + 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taslak.degerlendirme, veri?.not.id]);
 
   // NOTYA-RECETE-05: Plan düzenlenince Ayşe İlaçlar listesini arka planda önceden okur (önbellekli),
   // böylece Onayla'da hekim çoğunlukla hiç beklemez.
@@ -519,6 +589,8 @@ export default function NotSayfasi() {
   const kapsam = istemciKapsami(not.bransKapsami);
   const cekCanli = cekSatirlari();
   const aiDegGorunen = aiDegGuncel();
+  // ICD-ILK-REVIZYON-01: Tanı bölümünde yazılı olup hâlâ kodsuz olan tanılar (uyuşmazlık rozeti).
+  const kodsuzTaniListesi = icdTaniUyumsuzlugu(taslak.degerlendirme, icd).kodsuzTanilar;
   const cekVar = !!cekCanli || aiDeg.includes(CEK_BLOK_BASLIK);
   // Girdiler gelmediyse (eski yanıt / hata) kayıtlı bloktan okunur.
   const eksikler = cekCanli
@@ -667,6 +739,16 @@ export default function NotSayfasi() {
           ) : (
             <div style={{ fontSize: 12, color: CHROME_RENK.muted }}>Henüz ICD önerisi yok — notu düzenleyince Ayşe günceller.</div>
           )}
+          {/* ICD-ILK-REVIZYON-01 (acceptance C): Tanı bölümünde yazılı olup kod atanmamış tanılar onay
+              öncesi hekime gösterilir — hangi tanının kodsuz kaldığı belli olur. */}
+          {icdAtaniyor ? (
+            <div style={{ fontSize: 11.5, color: '#B4832F', marginTop: 4 }}>ICD kodu atanıyor…</div>
+          ) : null}
+          {!onayli && kodsuzTaniListesi.length > 0 ? (
+            <div role="alert" style={{ marginTop: 6, fontSize: 12, color: '#A4453C', background: 'rgba(164,69,60,0.07)', border: '1px solid rgba(164,69,60,0.3)', borderRadius: 8, padding: '7px 10px' }}>
+              <b>Kod atanmamış tanı:</b> {kodsuzTaniListesi.join(' · ')} — “🔄 Notu AI ile yeniden değerlendir” ile kod atayabilir ya da ICD'yi elle ekleyebilirsiniz.
+            </div>
+          ) : null}
         </div>
         {oneriBekleniyor ? (
           <div role="status" style={{ fontSize: 12.5, color: '#B4832F', background: 'rgba(180,131,47,0.08)', border: '1px dashed rgba(180,131,47,0.35)', borderRadius: 8, padding: '8px 12px' }}>
