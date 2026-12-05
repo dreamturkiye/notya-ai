@@ -57,6 +57,7 @@ const IZINLI: Record<string, { adet: number; neden: string }> = {
   'app/api/doktor/belgeler/analiz/onayla/route.ts': { adet: 2, neden: 'writes into the note the doctor targeted by explicit id; auto-targeting above uses the helpers' },
   'lib/doktor/receteAktarim.ts': { adet: 1, neden: 'approval path: the note being approved, by id → hasta_ilaclar' },
   'lib/doktor/hastaSahipligi.ts': { adet: 1, neden: 'ownership check of a session id' },
+  'core/eylemler/notDuzeltme.ts': { adet: 3, neden: 'AYSE-KAYIT-DUZENLEME-01 icd_ekle: all three reads are doctor_id + patient (sessions!inner patient_id) scoped — the candidate-note listing filters archived_at inline (.is sess.archived_at null), and the mükerrer / commit reads target the ONE not_id already resolved by that archive-filtered listing' },
   'app/api/sessions/[id]/end/route.ts': { adet: 1, neden: 'NOTYA-PROTOKOL-NO-01: reads protokol_no of the ONE sessionId already proven owned (id AND doctor_id in the same query) to decide whether it still needs assigning — not a list, same pattern as araclar/cocuk-rapor above' },
   'lib/doktor/oneriArkaPlan.ts': { adet: 1, neden: 'NOTYA-NOT-HIZ-03: background advisory write reads ONE note by id + doctor id (the note this request just created) to merge ai_degerlendirme without overwriting a doctor edit; never lists visits' },
   'lib/vault/service.ts': { adet: 1, neden: 'ownership check of a visit id before filing a document' },

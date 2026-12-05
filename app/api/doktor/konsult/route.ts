@@ -107,7 +107,8 @@ export async function POST(req: NextRequest) {
   const sonMesajDoktorun = mesajlar[mesajlar.length - 1]?.rol !== 'asistan'
   // NOTYA-RANDEVU-V2: the appointment move/cancel tool only while the doctor's Hasta Portalı Randevu is ON.
   const randevuV2 = hasta ? await randevuV2Acik(supabase, doktorId) : false
-  const araclar = hasta && sonMesajDoktorun ? aracTanimlari({ brans, hasta, randevuV2 }) : []
+  // AYSE-KAYIT-DUZENLEME-01: yüzey = 'danis' → not düzeltme (icd_ekle) eylemi burada sunulur (metin/konsült).
+  const araclar = hasta && sonMesajDoktorun ? aracTanimlari({ brans, hasta, randevuV2, yuzey: 'danis' }) : []
 
   // NOTYA-EYLEM P2 — proaktif boşluk teklifi. LLM'siz: derlenmiş dosya metni belgelerde aşı/ilaç/
   // alerji/ölçüm geçtiğini söylüyor ama yapılandırılmış kayıt boşsa, Ayşe İLK turda BİR KEZ teklif
@@ -218,7 +219,7 @@ export async function POST(req: NextRequest) {
           veri,
           { supabase, doktorId, hasta, brans, oneriId: '', ...eylemZamani(istekSaatDilimi()) },
           'danis',
-          { brans, hasta, randevuV2 },
+          { brans, hasta, randevuV2, yuzey: 'danis' },
           // NOTYA-EYLEM-31: Danış düz metin döndürür, bu yüzden Ayşe'nin uyarı cümlesi karta
           // deterministik olarak metinden seçilir — üç yüzeyde de kartta aynı satır çıksın diye.
           ayseUyariCumlesi(kayitliCevap)

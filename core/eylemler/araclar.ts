@@ -19,7 +19,7 @@
  */
 import { eylemler } from './kayit'
 import { aracSemasi } from './sema'
-import type { EylemTanimi, HastaOzeti } from './types'
+import type { EylemTanimi, HastaOzeti, Yuzey } from './types'
 import type { SpecialtyKey } from '@/lib/asistan/turkishSpecialtyRefs'
 
 /**
@@ -43,6 +43,12 @@ export interface AracSuzgeci {
   hastasiz?: boolean
   /** NOTYA-RANDEVU-V2: the doctor's 'Hasta Portalı Randevu' is ON (lib/randevu/v2/sunucu.ts randevuV2Acik). */
   randevuV2?: boolean
+  /**
+   * AYSE-KAYIT-DUZENLEME-01 — which chat surface is asking. A surface-scoped action (`e.yuzeyler`) is
+   * offered only when this is set AND listed. The founder-locked voice path never sets it, so such an
+   * action is never auto-offered on voice.
+   */
+  yuzey?: Yuzey
 }
 
 /** Is this action available to this doctor, for this patient? Specialty gating is explicit — never default-on. */
@@ -51,6 +57,8 @@ export function eylemUygunMu(e: EylemTanimi, s: AracSuzgeci): boolean {
     if (!s.brans || !e.branslar.includes(s.brans)) return false
   }
   if (e.ozellik === 'randevu_v2' && !s.randevuV2) return false
+  // AYSE-KAYIT-DUZENLEME-01: surface scope — fail closed when the caller passes no surface (voice path).
+  if (e.yuzeyler && !(s.yuzey && e.yuzeyler.includes(s.yuzey))) return false
   if (!s.hasta) return Boolean(s.hastasiz) && !e.hastaKosulu
   if (e.hastaKosulu && !e.hastaKosulu(s.hasta, s.brans)) return false
   return true
@@ -58,13 +66,19 @@ export function eylemUygunMu(e: EylemTanimi, s: AracSuzgeci): boolean {
 
 export function uygunEylemler(s: AracSuzgeci): EylemTanimi[] {
   if (eylemKapali()) return []
-  // Base actions first, then specialty actions: if the cap bites, the shared spine survives it.
   const liste = eylemler().filter((e) => eylemUygunMu(e, s))
-  const temel = liste.filter((e) => e.branslar === 'hepsi' && !e.ozellik)
-  const brans = liste.filter((e) => e.branslar !== 'hepsi' && !e.ozellik)
+  // AYSE-KAYIT-DUZENLEME-01: surface-scoped actions are kept OUT of the general cap and appended after it.
+  // The voice path filters them all out above, so its capped list is byte-identical to before this change;
+  // a text surface always gets the note-edit tool regardless of how many branş/feature tools it has.
+  const genel = liste.filter((e) => !e.yuzeyler)
+  const yuzeyeOzel = liste.filter((e) => e.yuzeyler)
+  // Base actions first, then specialty actions: if the cap bites, the shared spine survives it.
+  const temel = genel.filter((e) => e.branslar === 'hepsi' && !e.ozellik)
+  const brans = genel.filter((e) => e.branslar !== 'hepsi' && !e.ozellik)
   // Feature-gated tools last: switching a feature on never displaces an existing tool.
-  const ozellik = liste.filter((e) => e.ozellik)
-  return [...temel, ...brans, ...ozellik].slice(0, ARAC_TAVANI)
+  const ozellik = genel.filter((e) => e.ozellik)
+  const capli = [...temel, ...brans, ...ozellik].slice(0, ARAC_TAVANI)
+  return [...capli, ...yuzeyeOzel.slice(0, 4)]
 }
 
 export interface AnthropicArac {

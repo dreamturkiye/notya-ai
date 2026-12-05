@@ -90,7 +90,8 @@ export async function POST(req: NextRequest) {
   const eylemBransi = bransAnahtari(seans?.specialty) ?? kapsam.brans
   // NOTYA-RANDEVU-V2: the appointment move/cancel tool only while the doctor's Hasta Portalı Randevu is ON.
   const randevuV2 = eylemHastasi ? await randevuV2Acik(supabase, doktorId) : false
-  const araclar = eylemHastasi ? aracTanimlari({ brans: eylemBransi, hasta: eylemHastasi, randevuV2 }) : []
+  // AYSE-KAYIT-DUZENLEME-01: yüzey = 'not' → not düzeltme (icd_ekle) eylemi not içi kutuda da sunulur.
+  const araclar = eylemHastasi ? aracTanimlari({ brans: eylemBransi, hasta: eylemHastasi, randevuV2, yuzey: 'not' }) : []
 
   const gecmis = mesajlar.slice(-16).map((m) => ({
     role: m.rol === 'asistan' ? ('assistant' as const) : ('user' as const),
@@ -140,7 +141,7 @@ export async function POST(req: NextRequest) {
           (yanit ?? {}) as { content?: unknown },
           { supabase, doktorId, hasta: eylemHastasi, brans: eylemBransi, oneriId: '', ...eylemZamani(istekSaatDilimi()) },
           'not',
-          { brans: eylemBransi, hasta: eylemHastasi, randevuV2 },
+          { brans: eylemBransi, hasta: eylemHastasi, randevuV2, yuzey: 'not' },
           // NOTYA-EYLEM-31: not içi kutu da düz metin döndürür; Ayşe'nin uyarı cümlesi karta aynı
           // deterministik seçimle taşınır, böylece üç yüzey de aynı kartı gösterir.
           ayseUyariCumlesi(String(sonuc.cevap || '')),

@@ -172,6 +172,13 @@ export interface EylemTanimi<V = Record<string, unknown>> {
    * other tool so it can never push an existing one out of the prompt cap.
    */
   ozellik?: 'randevu_v2'
+  /**
+   * AYSE-KAYIT-DUZENLEME-01 — surface scope. When set, the action is offered ONLY on these chat surfaces
+   * (`danis` / `not` / `sohbet`) and NEVER when the caller does not pass a surface (fail-closed). The voice
+   * path (lib/asistan/ayseCevapla.ts — ses omurgası, founder-locked) does not pass a surface, so a
+   * surface-scoped action is never auto-offered there. Absent = available on every surface (the default).
+   */
+  yuzeyler?: readonly Yuzey[]
   /** Derived from `alanlar`; re-validated server-side on every commit. */
   readonly sema: ZodType<V>
   /** THE write. Must call the same shared function the UI form calls — never a second write path. */
