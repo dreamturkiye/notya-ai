@@ -48,3 +48,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-04 — GO: Asistana Sor sayfasından ayrılınca sesli oturumun otomatik kapanışı (SES-OTOKAPAT-01). Yalnız oturum yaşam döngüsü/teardown; yanıt üretimi, model yönlendirme, TTS ve konuşma davranışı DEĞİŞMEDİ.`
 - Taban commit: `b54d0129`
 - Değişen kilitli dosyalar: `components/asistan/AsistanOturumContext.tsx`
+
+## 2026-12-05 — — GO: icd_ekle eyleminin sesli asistandan erişilebilir olması (AYSE-KAYIT-DUZENLEME-SES-01). Yazma yalnız sesli onaydan (sesliOnay) sonra; yanıt üretimi/model/TTS davranışı DEĞİŞMEDİ, yalnız araç sunumu + sesli onaylı yazma eklendi.
+
+- Onay satırı: `Kaan-onay: 2026-12-05 — GO: icd_ekle eyleminin sesli asistandan erişilebilir olması (AYSE-KAYIT-DUZENLEME-SES-01). Yazma yalnız sesli onaydan (sesliOnay) sonra; yanıt üretimi/model/TTS davranışı DEĞİŞMEDİ, yalnız araç sunumu + sesli onaylı yazma eklendi.`
+- Taban commit: `54d2785f`
+- Değişen kilitli dosyalar: `lib/asistan/ayseCevapla.ts`, `lib/asistan/komutNiyeti.ts`

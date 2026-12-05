@@ -185,6 +185,9 @@ export function komutNiyetiBul(mesaj: string | null | undefined, secenek: { saat
   // "not al", "dosyasına not düş / ekle"
   if (/ not(u|unu)? (al|alalim|alir|alsana|dus|duselim|duser|ekle\w*|yaz|yazalim|yazar|birak) /.test(n)) adaylar.push('dosya_notu_ekle')
   if (/ (dogum tarih\w*|telefon\w*) /.test(n) && var_(DUZELT)) adaylar.push('hasta_bilgisi_duzelt')
+  // AYSE-KAYIT-DUZENLEME-SES-01: "… ICD kodunu ekler misin / ekle / düzelt" — bir muayene notunun ICD-10 kodu.
+  // Yazma/düzeltme fiili şart (soru/bilgi cümlesi "ICD kodu nedir" yakalanmaz); eylem tüm yüzeylerde tek karttır.
+  if (/ icd\w* /.test(n) && (yaz || var_(DEGISTIR))) adaylar.push('icd_ekle')
 
   const benzersiz = [...new Set(adaylar)]
   if (benzersiz.length) return { arac: benzersiz.length === 1 ? benzersiz[0] : null, zorla: true }

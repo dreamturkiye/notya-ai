@@ -58,18 +58,25 @@ async function onerAc(girdi: Record<string, unknown>, sorular: string[] = []) {
   })
 }
 
-describe('yüzey kapsamı — icd_ekle yalnız metin/konsült yüzeylerinde', () => {
-  it('danis / not yüzeyinde sunulur', () => {
+describe('yüzey kapsamı — icd_ekle metin/konsült + sesli yüzeyde', () => {
+  it('danis / not / sohbet yüzeyinde sunulur', () => {
     assert.ok(uygunEylemler({ brans: 'pediatri', hasta, yuzey: 'danis' }).some((e) => e.anahtar === 'icd_ekle'))
     assert.ok(uygunEylemler({ brans: 'pediatri', hasta, yuzey: 'not' }).some((e) => e.anahtar === 'icd_ekle'))
+    assert.ok(uygunEylemler({ brans: 'pediatri', hasta, yuzey: 'sohbet' }).some((e) => e.anahtar === 'icd_ekle'))
   })
-  it('yüzey verilmeyince (kilitli ses yolu gibi) ASLA sunulmaz', () => {
+  it('AYSE-KAYIT-DUZENLEME-SES-01: ses yüzeyinde de sunulur (sesli onaydan sonra yazar)', () => {
+    assert.ok(uygunEylemler({ brans: 'pediatri', hasta, yuzey: 'ses' }).some((e) => e.anahtar === 'icd_ekle'))
+    assert.ok(aracTanimlari({ brans: 'pediatri', hasta, yuzey: 'ses' }).some((a) => a.name === 'icd_ekle'))
+  })
+  it('yüzey verilmeyince (yazı kanalı gibi) ASLA sunulmaz', () => {
     assert.ok(!uygunEylemler({ brans: 'pediatri', hasta }).some((e) => e.anahtar === 'icd_ekle'))
-    assert.ok(!uygunEylemler({ brans: 'pediatri', hasta, yuzey: 'ses' }).some((e) => e.anahtar === 'icd_ekle'))
+    assert.ok(!aracTanimlari({ brans: 'pediatri', hasta }).map((a) => a.name).includes('icd_ekle'))
   })
-  it('yüzey verilmeyince araç tanımları listesinde de yok (voice set değişmez)', () => {
-    const sessiz = aracTanimlari({ brans: 'pediatri', hasta }).map((a) => a.name)
-    assert.ok(!sessiz.includes('icd_ekle'))
+  it('yüzey eklenince prompt-cap davranışı korunur (yüzeye özel araç tavanın DIŞINDA eklenir)', () => {
+    const capsiz = aracTanimlari({ brans: 'pediatri', hasta }).map((a) => a.name)
+    const sesli = aracTanimlari({ brans: 'pediatri', hasta, yuzey: 'ses' }).map((a) => a.name)
+    // Capped general set is unchanged; icd_ekle is the only addition on the ses surface.
+    assert.deepEqual(sesli.filter((n) => n !== 'icd_ekle'), capsiz)
   })
 })
 

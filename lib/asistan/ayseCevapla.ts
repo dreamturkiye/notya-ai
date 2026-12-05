@@ -1042,10 +1042,16 @@ ${ilacBaglamMetni(drugs[0])}`
   // tool at all (23 schemas → the read tools only: shorter prompt, stable prefix, no card for a question); a command
   // keeps them exactly as before, still behind the card confirmation.
   const yazmaSunulur = !ses || Boolean(komut)
+  // AYSE-KAYIT-DUZENLEME-SES-01 (Kaan GO 2026-12-05): the voice surface now carries its surface tag so a
+  // surface-scoped action (icd_ekle) is offered on voice too. Surface-scoped actions are appended OUTSIDE the
+  // prompt cap (uygunEylemler), so the capped voice write-tool set stays byte-identical. Text channel unchanged
+  // (no surface tag passed → fail-closed exactly as before). The write still only prepares a taslak; the spoken
+  // "Evet" (lib/asistan/sesliOnay.ts) commits it.
+  const suzgecYuzey = ses ? ("ses" as const) : undefined
   const yazmaAraclari = !yazmaSunulur ? []
     : eylemHastasi
-    ? aracTanimlari({ brans: eylemBransi, hasta: eylemHastasi, randevuV2 }, { yalniz: zorlanan })
-    : hastasizArac ? aracTanimlari({ brans: eylemBransi, hasta: null, hastasiz: true }) : []
+    ? aracTanimlari({ brans: eylemBransi, hasta: eylemHastasi, randevuV2, yuzey: suzgecYuzey }, { yalniz: zorlanan })
+    : hastasizArac ? aracTanimlari({ brans: eylemBransi, hasta: null, hastasiz: true, yuzey: suzgecYuzey }) : []
   // NOTYA-AYSE-ARAC-PARITE (2026-10-02): the READ tools the voice model had until 2026-09-25 (hasta_bul,
   // randevu_takvim — lib/asistan/okumaAraclari.ts). The routers above are the fast path; when they did not answer,
   // the model can look the answer up itself instead of saying "bilemedim" — with a chart open or not. A command turn
@@ -1364,7 +1370,7 @@ ${ilacBaglamMetni(drugs[0])}`
   if (eylemHastasi) {
     // NOTYA-EYLEM-21: Ayşe'nin kendi uyarı cümlesi karta "Ayşe'nin notu" olarak taşınır — deterministik
     // kontrolün yerine değil, yanına; asla `ciddi` sayılmaz (core/eylemler/ilacUyari.ts).
-    eylemOnerileri = await toolUseOnerileri(yanitGovdesi, eylemCtx(eylemHastasi), yuzey, { brans: eylemBransi, hasta: eylemHastasi, randevuV2 }, aiData.proactiveWarning, { sorular: kartSorulari, sunucuDegerleri })
+    eylemOnerileri = await toolUseOnerileri(yanitGovdesi, eylemCtx(eylemHastasi), yuzey, { brans: eylemBransi, hasta: eylemHastasi, randevuV2, yuzey: suzgecYuzey }, aiData.proactiveWarning, { sorular: kartSorulari, sunucuDegerleri })
   } else if (hastasizArac) {
     // NOTYA-AYSE-GERI-03: a tool call with no patient resolved. The model passed a NAME (`hasta_adi`), never an id.
     // It is resolved here with the doctor-scoped resolver: one match → the card is prepared for that patient;
@@ -1386,7 +1392,7 @@ ${ilacBaglamMetni(drugs[0])}`
         if (ozet) {
           kartHastasi = ozet
           cozulenHasta = { id: ozet.id, ad: ozet.ad }
-          eylemOnerileri = await toolUseOnerileri(yanitGovdesi, eylemCtx(ozet), yuzey, { brans: eylemBransi, hasta: ozet }, aiData.proactiveWarning, { sorular: kartSorulari, sunucuDegerleri })
+          eylemOnerileri = await toolUseOnerileri(yanitGovdesi, eylemCtx(ozet), yuzey, { brans: eylemBransi, hasta: ozet, yuzey: suzgecYuzey }, aiData.proactiveWarning, { sorular: kartSorulari, sunucuDegerleri })
         } else if (adCozumu.tur === "coklu") {
           kartSorulari.push(cozumKonus(adCozumu) || "Bu isimle birden çok hasta var Hocam; hangisi?")
         } else {

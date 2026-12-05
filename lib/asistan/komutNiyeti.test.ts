@@ -38,6 +38,8 @@ describe('komut niyeti — doğal ifade → araç', () => {
       ['Hepatit B dün yapıldı, sonraki doz 3 ay sonra, kaydet', 'asi_kaydi_ekle'],
       ['KKK bugün yapıldı, dosyaya işle', 'asi_kaydi_ekle'],
       ['Doğum tarihini 12.03.2021 olarak düzelt', 'hasta_bilgisi_duzelt'],
+      ['Son muayene notuna ICD kodunu ekle', 'icd_ekle'],
+      ['Pnömoni ICD kodunu düzelt', 'icd_ekle'],
       ['Yarın saat 14:00 için kontrol randevusu oluştur', 'kontrol_randevusu_olustur'],
       ['Haftaya salı 10:30 kontrol randevusu ver', 'kontrol_randevusu_olustur'],
       ['Randevusunu perşembeye al', 'randevu_tasi'],
@@ -77,6 +79,7 @@ describe('komut niyeti — doğal ifade → araç', () => {
       'Annesine ilaç kullanımını anlatan WhatsApp mesajı yaz', 'Aşı karnesini tablo olarak göster', 'Deniz Aksoy dosyasını aç',
       'Sesi kes', 'Tamam kes', 'Kısa kes', 'Toplam kaç aşısı var', 'Merhaba Ayşe, nasılsın?',
       'Augmentin yaz', 'Antibiyotik yazalım mı?',
+      'Pnömoninin ICD kodu nedir', 'Bu notta ICD kodu var mı',
     ]) assert.equal(bul(cumle), null, cumle)
   })
 })

@@ -16,8 +16,11 @@
  * hiçbir şey yazılmaz. Kod geçerli ICD-10 katalogundan (icd10Ara) seçilir; model vermediyse sunucu bulur,
  * bulamazsa sorar (uydurma yok).
  *
- * Yüzey kapsamı (spec v1): yalnız METİN/konsült yüzeyleri (`danis`, `not`, `sohbet`). Kilitli ses yolu
- * (lib/asistan/ayseCevapla.ts) AracSuzgeci'ye yüzey geçirmediği için bu eylem orada ASLA sunulmaz.
+ * Yüzey kapsamı: METİN/konsült yüzeyleri (`danis`, `not`, `sohbet`) ve — AYSE-KAYIT-DUZENLEME-SES-01
+ * (Kaan GO 2026-12-05) — gerçek zamanlı SESLİ asistan (`ses`). Sesli yüzeyde de yazma yalnız bir taslak
+ * hazırlar; hekimin SESLİ onayı (lib/asistan/sesliOnay.ts) `eylemOnayla` ile aynı omurgadan commit eder.
+ * Yanıt üretimi / model / TTS davranışı değişmedi; yalnız araç bu yüzeyde de sunulur. Kilitli ses yolu
+ * (lib/asistan/ayseCevapla.ts) artık AracSuzgeci'ye `yuzey:'ses'` geçirir.
  */
 import { semaYap } from './sema'
 import type { AlanTanimi, EylemBaglami, EylemTanimi, HazirlikSonucu } from './types'
@@ -85,8 +88,8 @@ export const ICD_EKLE = eylem({
   zorunlu: ['tani'],
   kademe: 'T2',
   branslar: 'hepsi',
-  // AYSE-KAYIT-DUZENLEME-01: yalnız metin/konsült yüzeyleri — kilitli ses yolu bunu sunamaz.
-  yuzeyler: ['danis', 'not', 'sohbet'],
+  // AYSE-KAYIT-DUZENLEME-01 + -SES-01: metin/konsült yüzeyleri ve sesli asistan (sesli onaydan sonra yazar).
+  yuzeyler: ['danis', 'not', 'sohbet', 'ses'],
   basariSozu: 'Eklendi Hocam — ICD kodu muayene notuna işlendi.',
   makullukKontrol: (_ctx, v) => {
     const kod = String(v.icd_kodu || '').trim()
