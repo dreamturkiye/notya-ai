@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic"
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { voiceIdForMali } from "@/lib/asistan/elevenVoices"
-import { sesMotorunuSabitle } from "@/lib/asistan/sesMotoru"
+import { sesMotorunuSabitle, SES_TEMEL_ANAHTARLAR_TR } from "@/lib/asistan/sesMotoru"
 
 const getSupabase = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 const AGENT_ID = process.env.MALI_MUSAVIR_AGENT_ID || "agent_4301kvraprgwf5btftn0k836t55m"
@@ -18,7 +18,10 @@ export async function GET(req: NextRequest) {
     const elKey = process.env.ELEVENLABS_API_KEY
     if (!elKey) return NextResponse.json({ error: "ElevenLabs key missing" }, { status: 500 })
 
-    await sesMotorunuSabitle(AGENT_ID, elKey)
+    // SES-OMURGA-V2 (Kaan "go" 2026-12-06): pin the full v2 conversation config (turn_v3, scribe_realtime
+    // quality:high, skip_turn, Turkish soft-timeout filler, language tr), not only the TTS Flash lock — matching
+    // the doctor route (app/api/asistan/signed-url/route.ts).
+    await sesMotorunuSabitle(AGENT_ID, elKey, fetch, { dil: "tr", anahtarKelimeler: SES_TEMEL_ANAHTARLAR_TR, ozelLlm: true })
 
     // Fetch musteri context if provided
     const musteriId = req.nextUrl.searchParams.get("musteriId")
