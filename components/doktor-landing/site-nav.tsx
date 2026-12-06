@@ -9,11 +9,39 @@ import { ArrowUpRight, IconClose, IconMenu } from "./icons";
 
 /**
  * `home` prefixes the logo's anchor when the nav sits on a page other than the landing (/demo and the
- * SEO-2026-11 marketing pages pass "/doktor"). NAV items are absolute paths, the same on every page.
- * `demoGizle`: on /demo itself the bar does not link to the page it is on.
+ * SEO-2026-11 marketing pages pass "/doktor"). `demoGizle`: on /demo itself the bar does not link to the
+ * page it is on. `c` carries the nav items and auth links so the SAME bar serves every vertical (doktor
+ * default, mali injects its own) — görünüm paritesi, never a fork.
  */
-export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoGizle?: boolean } = {}) {
-  const demoAcik = !demoGizle && demoBaglantisi() !== null;
+export type NavItem = { href: string; label: string; index: string };
+export type NavIcerik = {
+  items: readonly NavItem[];
+  loginHref: string;
+  loginLabel: string;
+  signupHref: string;
+  signupLabel: string;
+  /** Longer label used in the mobile menu; falls back to signupLabel. */
+  signupLabelMobile?: string;
+  /** Show the "Demo planla" button (still gated by the Cal.com link). Doctor only; off for other verticals. */
+  demo?: boolean;
+};
+
+export const DOKTOR_NAV: NavIcerik = {
+  items: NAV,
+  loginHref: LINKS.login,
+  loginLabel: "Giriş",
+  signupHref: LINKS.signup,
+  signupLabel: "15 gün ücretsiz",
+  signupLabelMobile: "15 gün ücretsiz başlayın",
+  demo: true,
+};
+
+export function SiteNav({
+  home = "",
+  demoGizle = false,
+  c = DOKTOR_NAV,
+}: { home?: string; demoGizle?: boolean; c?: NavIcerik } = {}) {
+  const demoAcik = !demoGizle && c.demo !== false && demoBaglantisi() !== null;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -46,7 +74,7 @@ export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoG
             notya
           </a>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Bölümler">
-            {NAV.map((item) => (
+            {c.items.map((item) => (
               <a key={item.href} href={item.href} className="group flex items-baseline gap-2 text-sm font-outfit">
                 <span className="font-outfit text-xs uppercase tracking-widest text-ink-muted">
                   {item.index}
@@ -58,16 +86,16 @@ export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoG
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <a href={LINKS.login} className="hidden font-outfit text-sm text-ink-2 hover:text-ink lg:inline">
-              Giriş
+            <a href={c.loginHref} className="hidden font-outfit text-sm text-ink-2 hover:text-ink lg:inline">
+              {c.loginLabel}
             </a>
             {demoAcik ? (
               <Button href={LINKS.demo} variant="blue" size="sm">
                 {DEMO.cta}
               </Button>
             ) : null}
-            <Button href={LINKS.signup} variant="pine" size="sm" className="hidden sm:inline-flex">
-              15 gün ücretsiz
+            <Button href={c.signupHref} variant="pine" size="sm" className="hidden sm:inline-flex">
+              {c.signupLabel}
               <ArrowUpRight className="size-3.5" />
             </Button>
             <Button
@@ -88,7 +116,7 @@ export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoG
       {open ? (
         <div className="fixed inset-0 z-30 bg-paper pt-20 text-ink lg:hidden">
           <nav className="flex flex-col gap-1 px-6 py-8" aria-label="Mobil menü">
-            {NAV.map((item) => (
+            {c.items.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
@@ -100,16 +128,16 @@ export function SiteNav({ home = "", demoGizle = false }: { home?: string; demoG
               </a>
             ))}
             <div className="mt-8 flex flex-col gap-3">
-              <Button href={LINKS.signup} size="lg">
-                15 gün ücretsiz başlayın
+              <Button href={c.signupHref} size="lg">
+                {c.signupLabelMobile ?? c.signupLabel}
               </Button>
               {demoAcik ? (
                 <Button href={LINKS.demo} variant="blue" size="lg">
                   {DEMO.cta}
                 </Button>
               ) : null}
-              <Button href={LINKS.login} variant="outline" size="lg">
-                Giriş yapın
+              <Button href={c.loginHref} variant="outline" size="lg">
+                {c.loginLabel}
               </Button>
             </div>
           </nav>

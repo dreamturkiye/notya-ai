@@ -3,7 +3,12 @@ import { LINKS } from "./content";
 // SEO-2026-11: the footer is the one block every marketing page shares, so it carries the internal links to the hubs
 // and to Notya's first-market branşlar. No "yapay zekâ" (Kaan, 2026-11-20); brand line "Hekimlerin Akıllı Meslektaşı".
 // No /demo link here: the demo buttons follow NEXT_PUBLIC_DEMO_BOOKING_URL (NOTYA-DEMO-01) and /demo never links to itself.
-const SUTUNLAR: { baslik: string; baglantilar: { ad: string; href: string }[] }[] = [
+// Content-driven so the SAME footer serves every vertical (doktor default, mali injects its own columns) — görünüm
+// paritesi, never a fork.
+export type FooterSutun = { baslik: string; baglantilar: readonly { ad: string; href: string }[] };
+export type FooterIcerik = { tagline: string; sutunlar: readonly FooterSutun[] };
+
+const DOKTOR_SUTUNLAR: FooterSutun[] = [
   {
     baslik: "Notya",
     baglantilar: [
@@ -48,15 +53,20 @@ const SUTUNLAR: { baslik: string; baglantilar: { ad: string; href: string }[] }[
   },
 ];
 
-export function SiteFooter() {
+export const DOKTOR_FOOTER: FooterIcerik = {
+  tagline: "Hekimlerin Akıllı Meslektaşı.",
+  sutunlar: DOKTOR_SUTUNLAR,
+};
+
+export function SiteFooter({ c = DOKTOR_FOOTER }: { c?: FooterIcerik } = {}) {
   return (
     <footer className="border-t border-line bg-paper">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-5">
         <div>
           <p className="font-display text-3xl italic">notya</p>
-          <p className="mt-2 max-w-xs font-outfit text-sm leading-relaxed text-ink-muted">Hekimlerin Akıllı Meslektaşı.</p>
+          <p className="mt-2 max-w-xs font-outfit text-sm leading-relaxed text-ink-muted">{c.tagline}</p>
         </div>
-        {SUTUNLAR.map((s) => (
+        {c.sutunlar.map((s) => (
           <nav key={s.baslik} aria-label={s.baslik} className="font-outfit text-sm">
             <p className="text-xs uppercase tracking-[0.18em] text-ink-muted">{s.baslik}</p>
             <ul className="mt-3 flex flex-col gap-2">
