@@ -54,3 +54,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-05 — GO: icd_ekle eyleminin sesli asistandan erişilebilir olması (AYSE-KAYIT-DUZENLEME-SES-01). Yazma yalnız sesli onaydan (sesliOnay) sonra; yanıt üretimi/model/TTS davranışı DEĞİŞMEDİ, yalnız araç sunumu + sesli onaylı yazma eklendi.`
 - Taban commit: `54d2785f`
 - Değişen kilitli dosyalar: `lib/asistan/ayseCevapla.ts`, `lib/asistan/komutNiyeti.ts`
+
+## 2026-12-06 — GO: SES-OMURGA-V2 mali/avukat/klinik signed-url rotalarina uygulandi (konusma arg: turn_v3, asr quality:high, skip_turn, TR soft-timeout, dil tr); doktor rotasi degismedi
+
+- Onay satırı: `Kaan-onay: 2026-12-06 GO: SES-OMURGA-V2 mali/avukat/klinik signed-url rotalarina uygulandi (konusma arg: turn_v3, asr quality:high, skip_turn, TR soft-timeout, dil tr); doktor rotasi degismedi`
+- Taban commit: `595ce0ba`
+- Değişen kilitli dosyalar: `app/api/asistan/avukat-signed-url/route.ts`, `app/api/asistan/klinik-signed-url/route.ts`, `app/api/asistan/mali-signed-url/route.ts`

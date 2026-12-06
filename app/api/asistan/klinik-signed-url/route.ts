@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { doktorOturum } from "@/lib/doktor/serverAuth"
 import { KlinikUzmanPersonas } from "@/lib/ai/personas/klinik_uzmanlar"
-import { sesMotorunuSabitle } from "@/lib/asistan/sesMotoru"
+import { sesMotorunuSabitle, SES_TEMEL_ANAHTARLAR_TR } from "@/lib/asistan/sesMotoru"
 import { asistanOturumuAc } from "@/lib/asistan/ayseCevapla"
 import { sesJetonuImzala, tekBeyinAcikMi } from "@/lib/asistan/sesJetonu"
 import { TEK_BEYIN_AJANLARI } from "@/lib/asistan/tekBeyinAjanlari"
@@ -58,7 +58,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  await sesMotorunuSabitle(agentId, elKey)
+  // SES-OMURGA-V2 (Kaan "go" 2026-12-06): on the Custom-LLM (tek beyin) copy, pin the full v2 conversation config
+  // (turn_v3, scribe_realtime quality:high, skip_turn, Turkish soft-timeout filler, language tr) exactly like the
+  // doctor route; on the base (non–tek-beyin) agent, keep only the TTS Flash lock (same gating as the doctor route).
+  await sesMotorunuSabitle(agentId, elKey, fetch, tekBeyin ? { dil: "tr", anahtarKelimeler: SES_TEMEL_ANAHTARLAR_TR, ozelLlm: true } : undefined)
   const resp = await fetch(
     `https://api.elevenlabs.io/v1/convai/conversation/get_signed_url?agent_id=${agentId}`,
     { headers: { "xi-api-key": elKey }, cache: "no-store" }
