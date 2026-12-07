@@ -51,6 +51,16 @@ export const ISLETME_BEKLENEN: Record<string, BeklenenBelge[]> = {
   ],
 }
 
+/** Map a mükellef's faaliyet alanı free text to an işletme-tipi key for the expected-doc set. */
+export function isletmeTipiCoz(faaliyet: string | null | undefined): string {
+  const f = (faaliyet || '').toLocaleLowerCase('tr-TR')
+  if (/kafe|restoran|lokanta|yeme/.test(f)) return 'kafe'
+  if (/kuaf|berber|güzel|guzel|estetik/.test(f)) return 'kuafor'
+  if (/butik|giyim|tekstil|mağaza|magaza/.test(f)) return 'butik'
+  if (/market|bakkal|gıda|gida|şarküteri|sarkuteri/.test(f)) return 'market'
+  return 'hizmet'
+}
+
 export interface EksikRapor {
   eksikler: BeklenenBelge[]
   gelenTurler: BelgeTuru[]

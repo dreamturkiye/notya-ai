@@ -1,4 +1,4 @@
-import { bordroParametreleri } from './muhasebe/bordroParametreleri'
+import { bordroParametreleri, kidemTavani } from './muhasebe/bordroParametreleri'
 
 export interface BordroInput {
   brutMaas: number
@@ -63,7 +63,8 @@ export function hesaplaBordro(input: BordroInput): BordroResult {
   const isverenToplamMaliyet = brut + sgkIsveren + issizlikIsveren
 
   const kidemYili = input.kidemYili ?? 0
-  const yıllıkKidemHakki = kidemYili * Math.min(brut, p.kidemTazminatiTavan)
+  const kidemTavan = kidemTavani(input.tarih, p)
+  const yıllıkKidemHakki = kidemYili * Math.min(brut, kidemTavan)
 
   const aciklama: string[] = [
     `Brüt maaş: ${brut.toLocaleString('tr-TR')} TL`,
@@ -90,7 +91,7 @@ export function hesaplaBordro(input: BordroInput): BordroResult {
     damgaVergisi,
     netMaas,
     isverenToplamMaliyet,
-    kidemTazminatiTavan: p.kidemTazminatiTavan,
+    kidemTazminatiTavan: kidemTavan,
     yıllıkKidemHakki,
     aciklama,
   }

@@ -24,7 +24,7 @@ const STATIC_MEVZUAT = [
   { baslik: 'Gecici Vergi 2.Donem: 17 Agustos', kaynak: 'GVK Md.120', oncelik: 'orta' },
   { baslik: 'Gecici Vergi 3.Donem: 17 Kasim', kaynak: 'GVK Md.120', oncelik: 'orta' },
   { baslik: 'Yillik GV Beyannamesi: Mart sonu', kaynak: 'GVK Md.92', oncelik: 'yuksek' },
-  { baslik: '2026 Asgari Ucret: 22.104,67 TL', kaynak: 'AGK Karari', oncelik: 'bilgi' },
+  { baslik: '2026 Asgari Ucret: 33.030 TL brüt (net 28.075,50)', kaynak: 'AGK Karari 2026', oncelik: 'bilgi' },
   { baslik: '10380 CB Karari: Buyuksehir esnaf gercek usule gecti (1.1.2026)', kaynak: '10380 CB Karari', oncelik: 'kritik' },
   { baslik: 'MASAK Bildirimi: Supheli islemler 10 gun icinde', kaynak: 'MASAK Md.27', oncelik: 'yuksek' },
 ]

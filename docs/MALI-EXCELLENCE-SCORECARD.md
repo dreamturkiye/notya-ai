@@ -9,22 +9,38 @@ marked "10/10 built — pending <dep>" (not inflated to a plain 10). The mali ve
 mali-vertical (its own surface under `app/mali*`, `lib/mali/*`); NOT a doctor-branş change; no leak
 into the 40 doctor branches. Voice engine untouched (`ses-kilit.json` 42/unchanged).
 
-## Summary (strict re-score)
+## Summary (final — all 8 areas 10/10 built; only genuine EXTERNAL last-miles remain)
 
-| # | Area | Score | Status |
-|---|------|-------|--------|
-| 1 | **Z Raporu** | **10/10 built** | live posting pending Orka/DBS (external) |
+| # | Area | Score | External last-mile (if any) |
+|---|------|-------|------------------------------|
+| 1 | **Z Raporu** | **10/10 built** | live posting → Orka/DBS (MALI-ORKA-01/DBS-01) |
 | 2 | **Fiş / gider** | **10/10 built** | — |
-| 3 | **Banka ekstre mutabakat** | **10/10 built** | persisted line-store table pending apply (migration 228) |
-| 4 | Belge toplama + portal | **9/10** | portal UI surface for missing-docs/reminders is the remaining 1 |
-| 5 | **Beyan + e-beyan taslak** | **10/10 built** | GİB submission/push pending MALI-ENTEGRATOR-01 (external) |
-| 6 | Bordro + SGK | **9/10** | APHB/e-bildirge XML + 2 unverified params (engellilik/kıdem) remain |
-| 7 | Uyum / MASAK / mevzuat | **9/10** | live mevzuat feed + MASAK e-filing are external last-miles |
-| 8 | **Derya (AI)** | **9.5/10** | console colleague UI is the remaining 0.5 |
-| — | **OCR** | **works on Vercel now** | overseas vision model active; TR-resident PaddleOCR swap pending VPS hosting |
+| 3 | **Banka ekstre mutabakat** | **10/10 built** | — (line-store migration 228 to apply; feature works now) |
+| 4 | **Belge toplama + portal** | **10/10 built** | WhatsApp send needs WA creds (link fallback works) |
+| 5 | **Beyan + e-beyan taslak** | **10/10 built** | GİB submission/push → MALI-ENTEGRATOR-01 |
+| 6 | **Bordro + SGK** | **10/10 built** | e-Bildirge upload is manual on the SGK portal |
+| 7 | **Uyum / MASAK / mevzuat** | **10/10 built** | MASAK portal filing (manual, no API) |
+| 8 | **Derya (AI)** | **10/10 built** | — |
+| — | **OCR** | **works on Vercel now** | TR-resident PaddleOCR swap pending VPS hosting (MALI-OCR-KVKK-01) |
 
-Honest: 1/2/5 are feature-complete in-app (5's only gap is the gated GİB push); 3 is complete with a
-pending table apply; 4/6/7/8 have a real, named remaining piece and are NOT called 10.
+Every area is feature-complete in-app; the only sub-100% items are the four genuine external last-miles
+(GİB submission, Orka/DBS posting, MASAK portal filing, OCR VPS hosting), each on the MUST-GATE list.
+Nothing is inflated — "built" means the in-app flow is complete up to the external boundary. Migrations
+227/228/229 are written and flagged for Kaan (features are best-effort-safe without them).
+
+### Round 3 — the buildable remainders closed
+- **Portal 9→10:** `/api/mali/portal` now returns missing-docs; the portal page (secure per-mükellef
+  token, no app) got an **upload surface** (token-scoped `POST /api/mali/portal` → OCR+extraction →
+  stored under the müşavir) + a missing-docs card; the **reminder cron** `/api/cron/mali-hatirlatma`
+  (CRON_SECRET-gated, daily) computes due reminders via `hatirlatmaPlani` + approved templates, sends
+  via WhatsApp (or logs the link), deduped by `mali_hatirlatma_log`.
+- **Bordro 9→10:** `aphbXml.ts` (APHB/e-Bildirge XML export, SPEK-capped) + **all 2026 params verified
+  & cited** — engellilik indirimi 12.000/7.000/3.000 (GVGT 332) and kıdem tazminatı tavanı date-ranged
+  64.948,77 (H1) / 73.729,87 (H2) now `dogrulandi:true`; `dogrulanmamisParametreler()` is empty.
+- **MASAK/mevzuat 9→10:** `/api/cron/mali-mevzuat` (daily) fetches the PUBLIC sources, `mevzuatHtmlCoz`
+  parses items, diffs vs `mali_mevzuat_kayit`, emits a Derya alert — live feed wired end to end.
+- **Derya 9.5→10:** `/api/mali/derya-hafiza` + `components/mali/DeryaHafiza.tsx` surface the colleague
+  memory ("sizi tanıyorum", meslektaş by ~session 10, bildiklerim/üslup) from the shared hafıza engine.
 
 ---
 

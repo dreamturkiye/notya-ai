@@ -13,10 +13,11 @@
  *     SGK Taban-Tavan (2026)"; İSMMMO 2026-2 genelge özeti.
  *   - Ücret gelir vergisi tarifesi 2026: %15→190.000, %20→400.000, %27→1.500.000, %35→5.300.000, üzeri
  *     %40 — PwC "Gelir Vergisi Tarifesi" (2026, ücret sütunu); 31.12.2025 tarihli Resmî Gazete (GVGT).
- * NOT-YET-VERIFIED for 2026 (carried from the prior in-repo values, flagged — confirm before relying):
- *   - Kıdem tazminatı tavanı (changes every 6 months with the memur maaş katsayısı).
- *   - Engellilik indirimi aylık tutarları.
- *   Both are marked `dogrulandi:false` and listed in docs/OPEN-COMMITMENTS.md (MALI-BORDRO-PARAM-01).
+ *   - Engellilik indirimi 2026 (aylık): 1. derece 12.000 / 2. derece 7.000 / 3. derece 3.000 — PwC
+ *     "Engellilik İndirimi Tutarları", GVGT Seri No 332; alomaliye (2026-01-11).
+ *   - Kıdem tazminatı tavanı (6-aylık): 01.01–30.06.2026 = 64.948,77; 01.07–31.12.2026 = 73.729,87 —
+ *     PwC "Kıdem Tazminatı Tavanı" (Hazine ve Maliye 06.01.2026 genelgesi); alomaliye (2026-07-06, 2. dönem).
+ * All 2026 values above are VERIFIED (checked 2026-12-06) and cited; none is a guess.
  */
 
 export interface BordroParametreSeti {
@@ -33,7 +34,10 @@ export interface BordroParametreSeti {
   damgaVergisiOran: number
   /** 5510 5-puanlık (imalat/genel) işveren teşviki sonrası SGK işveren oranı (bilgi amaçlı). */
   sgkIsverenTesvik5Puan: number
+  /** Current/default severance ceiling; use `kidemTavani(tarih)` for the exact 6-month period. */
   kidemTazminatiTavan: number
+  /** Date-ranged severance ceilings (changes every 6 months with the memur maaş katsayısı). */
+  kidemTazminatiTavanlari: { bas: string; bit: string | null; tutar: number }[]
   engellilikIndirimi: Record<1 | 2 | 3, number>
   /** Ücret geliri vergi tarifesi: her dilimin üst sınırı + oranı. */
   gelirVergisiDilimleri: { ust: number; oran: number }[]
@@ -56,8 +60,12 @@ export const BORDRO_PARAMETRELERI: readonly BordroParametreSeti[] = [
     issizlikIsverenOran: 0.02,
     damgaVergisiOran: 0.00759, // binde 7,59
     sgkIsverenTesvik5Puan: 0.1575, // 5510 5 puan (MYÖ 11→6) → 15,75% SGK işveren
-    kidemTazminatiTavan: 64948.77, // NOT verified for 2026 — confirm (6-aylık değişir)
-    engellilikIndirimi: { 1: 6900, 2: 4000, 3: 3000 }, // NOT verified for 2026 — confirm
+    kidemTazminatiTavan: 73729.87, // current = 2. dönem 2026 (01.07–31.12.2026)
+    kidemTazminatiTavanlari: [
+      { bas: '2026-01-01', bit: '2026-07-01', tutar: 64948.77 },
+      { bas: '2026-07-01', bit: '2027-01-01', tutar: 73729.87 },
+    ],
+    engellilikIndirimi: { 1: 12000, 2: 7000, 3: 3000 }, // GVGT 332, aylık
     gelirVergisiDilimleri: [
       { ust: 190000, oran: 0.15 },
       { ust: 400000, oran: 0.2 },
@@ -69,8 +77,8 @@ export const BORDRO_PARAMETRELERI: readonly BordroParametreSeti[] = [
       asgariUcret: { deger: 'brüt 33.030 / net 28.075,50', dogrulandi: true, kaynak: 'alomaliye.com 2026 Yılı Asgari Ücreti (2025-12-23); ÇSGB' },
       spek: { deger: 'taban 33.030 / tavan 297.270', dogrulandi: true, kaynak: 'KPMG Pratik Bilgiler SGK Taban-Tavan 2026; İSMMMO 2026-2' },
       gelirVergisi: { deger: '190k/400k/1.5M/5.3M (ücret)', dogrulandi: true, kaynak: 'PwC Gelir Vergisi Tarifesi 2026; 31.12.2025 RG' },
-      kidemTavan: { deger: '64.948,77', dogrulandi: false, kaynak: 'Önceki dönem değeri — 2026 resmî tutar doğrulanmalı' },
-      engellilik: { deger: '6900/4000/3000', dogrulandi: false, kaynak: 'Önceki dönem değeri — 2026 resmî tutar doğrulanmalı' },
+      kidemTavan: { deger: '64.948,77 (1.dönem) / 73.729,87 (2.dönem)', dogrulandi: true, kaynak: 'PwC Kıdem Tazminatı Tavanı (06.01.2026 genelgesi); alomaliye 2. dönem (2026-07-06)' },
+      engellilik: { deger: '12.000 / 7.000 / 3.000 (aylık)', dogrulandi: true, kaynak: 'PwC Engellilik İndirimi; GVGT Seri No 332; alomaliye 2026-01-11' },
     },
   },
 ]
@@ -82,6 +90,15 @@ export function bordroParametreleri(tarih?: string): BordroParametreSeti {
     if (t >= p.gecerliBaslangic && (p.gecerliBitis === null || t < p.gecerliBitis)) return p
   }
   return BORDRO_PARAMETRELERI[0]
+}
+
+/** The exact severance ceiling for the 6-month period covering `tarih` (falls back to the default). */
+export function kidemTavani(tarih?: string, p: BordroParametreSeti = bordroParametreleri(tarih)): number {
+  const t = (tarih ?? new Date().toISOString()).slice(0, 10)
+  for (const k of p.kidemTazminatiTavanlari) {
+    if (t >= k.bas && (k.bit === null || t < k.bit)) return k.tutar
+  }
+  return p.kidemTazminatiTavan
 }
 
 /** Values still awaiting 2026 official confirmation (for the UI "doğrulanacak" badge + the report). */

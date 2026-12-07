@@ -60,6 +60,32 @@ export function degisiklikBul(kaynakKod: string, onceki: MevzuatKayit[], yeniSna
   return { kaynakKod, yeni: yeniSnapshot.filter((k) => !bilinen.has(k.id)) }
 }
 
+/**
+ * Pure: extract candidate regulation items from a fetched public page's HTML. Generic over anchor
+ * links with a plausible title (15–200 chars); the id is the href (stable across fetches), so the
+ * diff is reliable. Kept pure so it is unit-tested without the network.
+ */
+export function mevzuatHtmlCoz(html: string, taban = ''): MevzuatKayit[] {
+  const out: MevzuatKayit[] = []
+  const gorulen = new Set<string>()
+  const re = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi
+  let m: RegExpExecArray | null
+  while ((m = re.exec(html))) {
+    const href = m[1]
+    const baslik = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    if (baslik.length < 15 || baslik.length > 200) continue
+    if (/^(ana ?sayfa|iletişim|giriş|login|menü|tümü|devamı)$/i.test(baslik)) continue
+    const url = href.startsWith('http') ? href : taban ? taban.replace(/\/$/, '') + '/' + href.replace(/^\//, '') : href
+    const id = url
+    if (gorulen.has(id)) continue
+    gorulen.add(id)
+    const tar = baslik.match(/(\d{1,2}[./]\d{1,2}[./]\d{4})/)
+    out.push({ id, baslik, tarih: tar ? tar[1] : new Date().toISOString().slice(0, 10), url })
+    if (out.length >= 30) break
+  }
+  return out
+}
+
 /** Müşavir-facing alert text for new items (Derya writes it). */
 export function mevzuatUyariMetni(degisiklikler: MevzuatDegisiklik[]): string | null {
   const yeni = degisiklikler.flatMap((d) => d.yeni)

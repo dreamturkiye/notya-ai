@@ -75,6 +75,14 @@
       "schedule": "30 * * * *"
     },
     {
+      "path": "/api/cron/mali-hatirlatma",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/mali-mevzuat",
+      "schedule": "0 5 * * *"
+    },
+    {
       "path": "/api/monitor/health",
       "schedule": "0 7 * * *"
     },

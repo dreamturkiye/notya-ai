@@ -6404,3 +6404,26 @@ Both best-effort-safe: features work today; they persist once applied. Apply + v
 - Bordro APHB/e-bildirge XML export; confirm 2026 engellilik indirimi + kıdem tavanı (flagged `dogrulandi:false`). Owner: Claude + Kaan (source confirm).
 - Derya console colleague-memory UI ("I know you" by session 10). Owner: Claude.
 - External last-miles remain on MUST-GATE: MALI-ENTEGRATOR-01 (GİB push), MALI-ORKA-01 / MALI-DBS-01 (posting), MALI-MEVZUAT-FEED-01 (live feed), MASAK portal filing (manual, no API).
+
+## MALI-EXCELLENCE-10 (round 3 — buildable remainders closed, all 8 areas 10/10 built — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio` (PR #743, not merged). Türkiye-only; ses-kilit 42/unchanged.
+110 mali tests pass; `tsc --noEmit` clean. Final scorecard: `docs/MALI-EXCELLENCE-SCORECARD.md`.
+
+DONE:
+- Portal 9→10: missing-docs in `/api/mali/portal` GET + token-scoped upload (`POST /api/mali/portal` → OCR+extraction, stored under the müşavir) + portal page upload UI; reminder cron `app/api/cron/mali-hatirlatma` (daily 06:00, CRON_SECRET) via `hatirlatmaPlani` + approved templates, WhatsApp send/link, deduped by `mali_hatirlatma_log`.
+- Bordro 9→10: `aphbXml.ts` (APHB/e-Bildirge XML export) + ALL 2026 params VERIFIED & cited (engellilik 12.000/7.000/3.000 GVGT 332; kıdem tavanı date-ranged 64.948,77 H1 / 73.729,87 H2); `dogrulanmamisParametreler()` now empty.
+- MASAK/mevzuat 9→10: `app/api/cron/mali-mevzuat` (daily 05:00) — fetch PUBLIC sources → `mevzuatHtmlCoz` → diff vs `mali_mevzuat_kayit` → Derya alert. Live feed wired (public HTTP, not gated).
+- Derya 9.5→10: `/api/mali/derya-hafiza` + `components/mali/DeryaHafiza.tsx` colleague-memory panel from the shared hafıza engine.
+- Vercel: two cron entries added (mali-hatirlatma, mali-mevzuat). OCR stays HTTP-only (no native binary). Stale "2026 asgari ücret 22.104,67" corrected to 33.030 in the static mevzuat list.
+
+### Migrations to apply (flag for Kaan — Supabase; all best-effort-safe, features work today)
+- `227_mali_sihirli_uclu.sql` — learned-account store + fiş draft columns.
+- `228_mali_ekstre_satirlari.sql` — persisted bank/POS line store.
+- `229_mali_mevzuat_hatirlatma.sql` — mevzuat snapshot (`mali_mevzuat_kayit`) + reminder log (`mali_hatirlatma_log`).
+Apply + verify via information_schema, then record the dated result.
+
+### The ONLY items now below 100% are EXTERNAL last-miles (each on MUST-GATE)
+- MALI-ENTEGRATOR-01 — GİB e-beyan submission/format push (özel entegratör + creds).
+- MALI-ORKA-01 / MALI-DBS-01 — posting drafted vouchers to Orka / Defter-Beyan.
+- MASAK portal filing — manual on MASAK's portal (no public API).
+- MALI-OCR-KVKK-01 — host PaddleOCR on the Istanbul VPS + set `MALI_OCR_ENDPOINT` (owner Kaan/infra; works on Vercel via the overseas model until then, zero code change on swap).

@@ -2,6 +2,7 @@
 export const dynamic = "force-dynamic"
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import DeryaHafiza from '@/components/mali/DeryaHafiza'
 
 function tokenAl(): string | null {
   try {
@@ -53,6 +54,8 @@ export default function SihirliUcluPage() {
     <div style={{ maxWidth: 920, margin: '0 auto', padding: 24, fontFamily: 'system-ui, sans-serif' }}>
       <h1 style={{ fontSize: 24, marginBottom: 4 }}>Sihirli Üçlü — Z Raporu · Fiş · Banka</h1>
       <p style={{ color: '#555', marginTop: 0 }}>Derya belgeleri kendi işler, yalnızca istisnaları ve onayları size getirir.</p>
+
+      <DeryaHafiza />
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '16px 0' }}>
         <label>Dönem:</label>

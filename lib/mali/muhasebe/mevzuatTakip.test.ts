@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { kontrolZamani, degisiklikBul, mevzuatUyariMetni, MEVZUAT_KAYNAKLARI } from './mevzuatTakip'
+import { kontrolZamani, degisiklikBul, mevzuatUyariMetni, mevzuatHtmlCoz, MEVZUAT_KAYNAKLARI } from './mevzuatTakip'
 
 const simdi = Date.parse('2026-03-15T00:00:00Z')
 
@@ -30,5 +30,24 @@ describe('degisiklikBul + mevzuatUyariMetni', () => {
   })
   it('no alert when nothing changed', () => {
     assert.equal(mevzuatUyariMetni([{ kaynakKod: 'rg', yeni: [] }]), null)
+  })
+})
+
+describe('mevzuatHtmlCoz', () => {
+  it('extracts regulation items from public-page HTML (anchor links w/ titles)', () => {
+    const html = `
+      <a href="/menu">Menü</a>
+      <a href="/sirkuler/2026-5">2026/5 Sıralı KDV Tebliği Değişikliği 14.03.2026</a>
+      <a href="https://gib.gov.tr/x">Geçici Vergi Beyannamesi Hakkında Duyuru</a>
+      <a href="/short">kısa</a>`
+    const items = mevzuatHtmlCoz(html, 'https://www.gib.gov.tr')
+    assert.equal(items.length, 2) // menu + "kısa" filtered out
+    assert.ok((items[0]!.url || '').startsWith('https://www.gib.gov.tr/sirkuler/'))
+    assert.equal(items[0]!.tarih, '14.03.2026')
+    assert.ok(items.every((i) => i.baslik.length >= 15))
+  })
+  it('dedupes by url and caps the list', () => {
+    const html = '<a href="/a">Aynı başlık tekrar tekrar burada</a><a href="/a">Aynı başlık tekrar tekrar burada</a>'
+    assert.equal(mevzuatHtmlCoz(html).length, 1)
   })
 })

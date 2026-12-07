@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { bordroParametreleri, dogrulanmamisParametreler } from './bordroParametreleri'
+import { bordroParametreleri, dogrulanmamisParametreler, kidemTavani } from './bordroParametreleri'
 import { hesaplaBordro } from '@/lib/mali/bordroEngine'
 
 describe('bordroParametreleri — verified 2026 values', () => {
@@ -12,10 +12,15 @@ describe('bordroParametreleri — verified 2026 values', () => {
     assert.deepEqual(p.gelirVergisiDilimleri.map((d) => d.ust).slice(0, 4), [190000, 400000, 1500000, 5300000])
   })
 
-  it('flags the values still awaiting 2026 official confirmation (no silent guesses)', () => {
-    const eksik = dogrulanmamisParametreler()
-    assert.ok(eksik.some((e) => e.startsWith('kidemTavan')))
-    assert.ok(eksik.some((e) => e.startsWith('engellilik')))
+  it('has every 2026 value verified + cited (no unverified figures left)', () => {
+    assert.deepEqual(dogrulanmamisParametreler(), [])
+    const p = bordroParametreleri('2026-06-01')
+    assert.deepEqual(p.engellilikIndirimi, { 1: 12000, 2: 7000, 3: 3000 })
+  })
+
+  it('uses the correct 6-month severance ceiling by date', () => {
+    assert.equal(kidemTavani('2026-03-01'), 64948.77) // 1. dönem
+    assert.equal(kidemTavani('2026-09-01'), 73729.87) // 2. dönem
   })
 })
 
