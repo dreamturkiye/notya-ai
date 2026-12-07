@@ -3,7 +3,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { yardimNiyeti } from './niyet'
+import { yardimNiyeti, maliYardimNiyeti } from './niyet'
 
 describe('NOTYA-YARDIM-01 niyet', () => {
   it('net "nasıl/nerede + uygulama sözü" → yardim', () => {
@@ -39,5 +39,32 @@ describe('NOTYA-YARDIM-01 niyet', () => {
 
   it('uygulama sözü olmayan çıplak "nasıl" → belirsiz (hafif LLM adayı, yardıma zorlamaz)', () => {
     assert.equal(yardimNiyeti({ mesaj: 'bunu nasıl yaparım' }), 'belirsiz')
+  })
+})
+
+describe('NOTYA-MALI-REHBER-01 mali niyet', () => {
+  it('net "nasıl/nerede + mali uygulama sözü" → yardim', () => {
+    for (const m of [
+      'Yeni müşteri nasıl eklerim?',
+      'Belgeyi nereden yüklerim?',
+      'Müşteri portalını mükellefe nasıl veririm?',
+      'Ayarlar nerede?',
+      'Beyan takvimini nerede görürüm?',
+      'Mutabakatı nasıl yaparım?',
+    ]) assert.equal(maliYardimNiyeti({ mesaj: m }), 'yardim', m)
+  })
+
+  it('mevzuat/hesaplama sorusu → asla yardim (Derya uzman cevabına gider)', () => {
+    for (const m of [
+      'KDV oranı ne kadar?',
+      'Bordro nasıl hesaplanır?',
+      'Gecikme faizi kaç TL olur',
+      'Kurumlar vergisi matrahı nasıl bulunur',
+    ]) assert.notEqual(maliYardimNiyeti({ mesaj: m }), 'yardim', m)
+  })
+
+  it('selam / boş → klinik (varsayılan güvenli)', () => {
+    assert.equal(maliYardimNiyeti({ mesaj: 'merhaba Derya' }), 'klinik')
+    assert.equal(maliYardimNiyeti({ mesaj: '' }), 'klinik')
   })
 })

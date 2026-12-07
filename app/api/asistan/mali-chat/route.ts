@@ -10,6 +10,11 @@ import { maliAracTanimlari } from "@/lib/mali/eylem/araclar"
 import { maliEylemIstemBlogu } from "@/lib/mali/eylem/istem"
 import { maliOneriHazirla } from "@/lib/mali/eylem/oneri"
 import { maliBugun, type MukellefOzeti } from "@/lib/mali/eylem/tipler"
+// NOTYA-MALI-REHBER-01: "nasıl yapılır / nerede" niyeti → aynı sohbette, kendini kuran KB'den grounded,
+// adım adım cevap + tappable "götür" (eylemYonlendirme). Kilitli ses yolu (/asistan/mali) hiç dokunulmaz;
+// bu yalnız yazılı mali-chat'te, LLM çağrısından ÖNCE çalışır. Reuse: doktor tarafındaki yardimCevapla.
+import { maliYardimNiyeti, maliNavRehberBlogu } from "@/lib/mali/derya/rehber"
+import { yardimCevapla } from "@/lib/asistan/yardim/yardimCevapla"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -47,6 +52,21 @@ export async function POST(req: NextRequest) {
       session = newSession
     }
 
+    // NOTYA-MALI-REHBER-01: "nasıl yapılır / nerede" niyeti → grounded KB cevabı + tappable "götür"
+    // (eylemYonlendirme). LLM çağrılmaz (hızlı, jeton tasarruflu, uydurma yok). Ses-kilit yolu dokunulmaz.
+    if (typeof message === "string" && maliYardimNiyeti({ mesaj: message }) === "yardim") {
+      const yardim = await yardimCevapla({
+        supabase, doktorId: user.id, mesaj: message, meslek: "mali_musavirlik", specialty: null,
+        asistanSessionId: session?.id ?? null,
+      })
+      const speech = String((yardim.veri.speech as string) ?? "")
+      const eylemYonlendirme = (yardim.veri.eylemYonlendirme as { etiket: string; yol: string } | null) ?? null
+      try {
+        if (session) await supabase.from("mali_sessions").update({ messages: [...session.messages, { role: "user", content: message }, { role: "assistant", content: speech }] }).eq("id", session.id)
+      } catch { /* devamlılık en iyi çaba */ }
+      return NextResponse.json({ success: true, data: { speech, proactiveWarning: null, action: null, eylemOnerileri: [], eylemYonlendirme, maliSessionId: session?.id ?? null } })
+    }
+
     let musteri = null
     if (musteriId) {
       const { data: musteriData } = await supabase.from("mali_musteriler").select("*").eq("id", musteriId).maybeSingle()
@@ -78,7 +98,7 @@ export async function POST(req: NextRequest) {
       gorev: "sohbet-uzman",
       doctorId: user.id,
       // prompt caching: kimlik + kurallar bloğu önbellekli; öğrenilenler / aktif kayıt + eylem kataloğu arkasından
-      system: [{ metin: sistem.sabit, onbellek: true }, { metin: sistem.degisken + eylemBlogu }],
+      system: [{ metin: sistem.sabit, onbellek: true }, { metin: sistem.degisken + eylemBlogu + "\n\n" + maliNavRehberBlogu() }],
       messages: gecmisiKirp(session.messages as { role: 'user' | 'assistant', content: string }[]).concat([{ role: "user", content: message }])
     })
 
@@ -118,7 +138,7 @@ export async function POST(req: NextRequest) {
 
     await supabase.from("mali_sessions").update({ messages: [...session.messages, { role: "user", content: message }, { role: "assistant", content: speech }] }).eq("id", session.id)
 
-    return NextResponse.json({ success: true, data: { speech, proactiveWarning, action, eylemOnerileri, maliSessionId: session.id } })
+    return NextResponse.json({ success: true, data: { speech, proactiveWarning, action, eylemOnerileri, eylemYonlendirme: null, maliSessionId: session.id } })
   } catch (error) {
     return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }

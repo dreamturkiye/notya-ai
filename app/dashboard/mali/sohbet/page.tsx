@@ -13,7 +13,8 @@ import { useRouter } from 'next/navigation'
 import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 import { MaliEylemKarti, type MaliOneriKart } from '@/components/mali/MaliEylemKarti'
 
-type Msg = { id: string; role: 'user' | 'ai'; text: string; oneriler?: MaliOneriKart[] }
+type Yonlendirme = { etiket: string; yol: string }
+type Msg = { id: string; role: 'user' | 'ai'; text: string; oneriler?: MaliOneriKart[]; yonlendirme?: Yonlendirme | null }
 type Musteri = { id: string; sirket_adi: string }
 
 export default function DeryaSohbetPage() {
@@ -55,7 +56,7 @@ export default function DeryaSohbetPage() {
       if (!r.ok || !b.success) { setHata(b.error || 'Derya şu an yanıt veremiyor.'); setGonderiliyor(false); return }
       const d = b.data
       if (d.maliSessionId) setSessionId(d.maliSessionId)
-      setMessages((p) => [...p, { id: Date.now() + '-a', role: 'ai', text: d.speech || '', oneriler: (d.eylemOnerileri as MaliOneriKart[]) || [] }])
+      setMessages((p) => [...p, { id: Date.now() + '-a', role: 'ai', text: d.speech || '', oneriler: (d.eylemOnerileri as MaliOneriKart[]) || [], yonlendirme: (d.eylemYonlendirme as Yonlendirme | null) || null }])
     } catch { setHata('Bağlantı hatası.') }
     setGonderiliyor(false)
   }
@@ -91,6 +92,18 @@ export default function DeryaSohbetPage() {
             {!!m.oneriler?.length && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
                 {m.oneriler.map((o) => <MaliEylemKarti key={o.id} oneri={o} token={token!} />)}
+              </div>
+            )}
+            {/* NOTYA-MALI-REHBER-01: "götür" düğmesi — Derya nereye gidileceğini söyler VE oraya götürür.
+                Sessiz yönlendirme yok; kullanıcı dokununca router.push ile ilgili ekrana gider. */}
+            {m.role === 'ai' && m.yonlendirme?.yol && (
+              <div style={{ marginTop: 8 }}>
+                <button
+                  onClick={() => router.push(m.yonlendirme!.yol)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: R.pine, color: '#fff', border: 'none', borderRadius: 10, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
+                >
+                  {m.yonlendirme.etiket} →
+                </button>
               </div>
             )}
           </div>

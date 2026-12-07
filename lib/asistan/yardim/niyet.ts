@@ -79,3 +79,46 @@ export function yardimNiyeti({ mesaj, acikHasta }: NiyetGirdisi): YardimNiyeti {
 export function niyetBelirsizMi(n: YardimNiyeti): n is 'belirsiz' {
   return n === 'belirsiz'
 }
+
+// ---------------------------------------------------------------------------
+// MALİ — Derya'nın "nasıl yapılır / nerede" niyeti (aynı disiplin, mali uygulama sözleri).
+// ---------------------------------------------------------------------------
+
+/**
+ * Mali uygulama (UI) sözleri: yalnızca NAVİGASYON/ekran terimleri. Mevzuat/hesaplama terimleri (KDV
+ * oranı, tutar) KASITLI dışarıda tutulur — onlar Derya'nın uzman cevabına (LLM) gitmeli, go-button'a değil.
+ * Araç isimleri (bordro, masak, portal…) buradadır ama HESAP_SINYALI varsa yardım yoluna gitmez.
+ */
+const UYGULAMA_SOZLERI_MALI = [
+  'menu', 'ekran', 'sayfa', 'buton', 'dugme', 'sekme', 'panel', 'ayar', 'ayarlar', 'araclar', 'arac',
+  'musteri', 'mukellef', 'musteriler', 'portal', 'belge', 'arsiv', 'gorev', 'hatirlatma', 'rapor',
+  'mutabakat', 'takvim', 'ekip', 'kullanici', 'baglanti', 'kimlik kasasi', 'gorusme', 'sohbet',
+  'yazis', 'derya ile', 'uygulama', 'program', 'dosya', 'ingestion', 'inceleme', 'beyan takvimi',
+  'bordro', 'masak', 'enflasyon', 'e-beyan', 'ebeyan', 'e-devlet', 'edevlet', 'kkeg', 'z raporu',
+]
+
+/**
+ * Hesaplama/mevzuat sinyali: bu varsa yardım yoluna GİTME (Derya'nın uzman cevabı çalınmasın). Örn.
+ * "bordro nasıl hesaplanır", "kdv oranı ne kadar" → LLM; "bordro nerede / nasıl açarım" → yardım.
+ */
+const HESAP_SINYALI = [
+  'hesapla', 'hesaplanir', 'hesaplaniyor', 'oran', 'orani', 'tutar', 'tutari', 'ne kadar', 'kac tl',
+  'kac para', 'yuzde', 'matrah', 'kac lira', 'faiz', 'ceza ne', 'vergi ne',
+]
+
+/**
+ * Mali yardım niyeti. YÜKSEK kesinlik: açık "nasıl/nerede" kalıbı + bir mali uygulama sözü + hesap/mevzuat
+ * sinyali YOK → 'yardim' (grounded KB cevabı + götür butonu). Aksi halde 'klinik' (= LLM/uzman/eylem yolu).
+ * Doktor tarafındaki `acikHasta` kapısının mali karşılığı yok — mükellef seçili olması bir "nasıl yapılır"
+ * sorusunu engellemez.
+ */
+export function maliYardimNiyeti({ mesaj }: { mesaj: string }): YardimNiyeti {
+  const m = trKatla(mesaj)
+  if (!m) return 'klinik'
+  const hesapVar = kelimeGecer(m, HESAP_SINYALI)
+  const yardimIsareti = kelimeGecer(m, YARDIM_ISARETLERI)
+  const uygulamaSozu = kelimeGecer(m, UYGULAMA_SOZLERI_MALI)
+  if (yardimIsareti && uygulamaSozu && !hesapVar) return 'yardim'
+  if (yardimIsareti && !uygulamaSozu && !hesapVar) return 'belirsiz'
+  return 'klinik'
+}
