@@ -58,7 +58,9 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
   const [boyut, setBoyut] = useState<{ w: number; h: number }>({ w: 640, h: 480 })
   const saklamaAnahtar = useMemo(() => `estetik-plan:${patientId || 'demo'}:${fotoEtiket}`, [patientId, fotoEtiket])
 
-  // Fotoğraf yüklendiğinde boyutu oranla (uzun kenar 640 px) + varsa kayıtlı katmanı oku.
+  // Fotoğraf yüklendiğinde yalnız görüntüyü ve en/boy oranını ayarla — katmana dokunma.
+  // (Katman sıfırlama/geri yükleme bilinçli: foto seçimi BOS yapar, kayıt düğmeleri açıkça yükler.
+  //  Böylece "örnek planı yükle" gibi bilinçli bir setKatman'ı bu efekt ezemez.)
   useEffect(() => {
     if (!fotoKaynak) return
     const img = new Image()
@@ -68,18 +70,30 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
       const w = 640
       const h = Math.round(w / (oran || 0.8))
       setBoyut({ w, h })
-      setKatman((k) => ({ ...k, enBoyOrani: oran }))
+      setKatman((k) => (k.enBoyOrani === oran ? k : { ...k, enBoyOrani: oran }))
     }
     img.src = fotoKaynak
+  }, [fotoKaynak])
+
+  // Yeni bir fotoğrafa geçiş: görüntüyü ayarla ve çizim katmanını temizle.
+  function fotoSec(kaynak: string, etiket: string) {
+    setFotoKaynak(kaynak)
+    setFotoEtiket(etiket)
+    setKatman({ ...BOS_KATMAN })
+    setPlanNotu('')
+    setDurum('')
+  }
+
+  // Bu fotoğraf için tarayıcıda kayıtlı planı aç.
+  function kayitliPlanAc() {
     try {
-      const kayit = typeof window !== 'undefined' ? window.localStorage.getItem(saklamaAnahtar) : null
-      const okunan = katmandanOku(kayit)
-      if (okunan) setKatman(okunan)
-      else setKatman({ ...BOS_KATMAN })
+      const okunan = katmandanOku(window.localStorage.getItem(saklamaAnahtar))
+      if (okunan) { setKatman(okunan); setDurum('Kayıtlı plan açıldı.') }
+      else setDurum('Bu fotoğraf için kayıtlı plan yok.')
     } catch {
-      setKatman({ ...BOS_KATMAN })
+      setDurum('Kayıtlı plan okunamadı.')
     }
-  }, [fotoKaynak, saklamaAnahtar])
+  }
 
   const relNokta = useCallback((e: React.PointerEvent<HTMLCanvasElement>): Nokta => {
     const c = canvasRef.current
@@ -179,11 +193,7 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
     const f = e.target.files?.[0]
     if (!f) return
     const okuyucu = new FileReader()
-    okuyucu.onload = () => {
-      setFotoKaynak(String(okuyucu.result || ''))
-      setFotoEtiket(f.name.slice(0, 40))
-      setKatman({ ...BOS_KATMAN })
-    }
+    okuyucu.onload = () => fotoSec(String(okuyucu.result || ''), f.name.slice(0, 40))
     okuyucu.readAsDataURL(f)
     e.target.value = ''
   }
@@ -210,7 +220,7 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
       {/* Fotoğraf seçimi */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {onceFotolar.map((f) => (
-          <button key={f.id} type="button" onClick={() => { setFotoKaynak(f.kaynak); setFotoEtiket(`${f.islem} (ÖRNEK)`) }}
+          <button key={f.id} type="button" onClick={() => fotoSec(f.kaynak, `${f.islem} (ÖRNEK)`)}
             style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, border: `1px solid ${fotoKaynak === f.kaynak ? '#be185d' : 'rgba(0,0,0,0.12)'}`, background: fotoKaynak === f.kaynak ? '#fdf2f8' : '#fff', cursor: 'pointer' }}>
             Örnek: {f.islem} · {f.aci}
           </button>
@@ -258,6 +268,7 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
         <button type="button" onClick={temizle} style={dugme}>Temizle</button>
         <button type="button" onClick={() => setKalibreMod(true)} style={{ ...dugme, borderColor: kalibreMod ? '#f59e0b' : undefined }}>Ölçek kalibre et (mm)</button>
         <button type="button" onClick={ornekPlanYukle} style={dugme}>Örnek planı yükle</button>
+        <button type="button" onClick={kayitliPlanAc} style={dugme}>Kayıtlı planı aç</button>
         <button type="button" onClick={kaydet} style={{ ...dugme, background: '#2f4334', color: '#fff', border: 'none' }}>Plana kaydet</button>
         <button type="button" onClick={pngDisaAktar} style={dugme}>PNG dışa aktar</button>
       </div>
