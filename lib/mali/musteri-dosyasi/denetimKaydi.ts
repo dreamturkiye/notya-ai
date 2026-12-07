@@ -22,6 +22,12 @@ export type DenetimEylem =
   | 'duzelt'
   | 'baglanti_test'
   | 'mudahale_gerekli'
+  // MALI-EKIP-01 — office staff management events (mali_personel).
+  | 'personel_davet'
+  | 'personel_rol'
+  | 'personel_aktif'
+  | 'personel_kapsam'
+  | 'personel_kaldir'
 
 export interface DenetimKaydi {
   musavir_id: string

@@ -1,5 +1,38 @@
 # OPEN COMMITMENTS — Notya AI
 
+## MALI-EKIP-01 — büro kullanıcıları (office staff) for the mali vertical (logged 2026-12-07). Owner: Claude. Built on `feat/mali-ekip`; open items below.
+
+Kaan: build the mali "Büro kullanıcıları (ekip)" settings section into a full staff-management section
+(sekreter / ofis asistanı / muhasebe elemanı / stajyer) matching the doctor's Personel — same invite +
+permission model, scoped to `musavir_id`. Shipped on the branch: permission model
+`lib/mali/personel/yetki.ts` (roles, capability matrix, route table, labels — the single source of truth),
+session resolver `lib/mali/personel/oturum.ts` (owner vs staff, mükellef scope), audit `lib/mali/personel/
+gunluk.ts` (reuses `mali_islem_log` + the `denetimKaydi` sanitizer), owner-only management API
+`/api/mali/ekip` (+ `/[id]`), public invite verify/accept `/api/mali/ekip/davet/[token]` + `/api/mali/ekip/
+kabul`, accept page `/davet/mali/[token]`, the rebuilt ekip page, and the staff-aware/least-privilege
+enforcement centralised in `lib/mali/musteri-dosyasi/sunucu.ts` (`maliMusavir` + `maliEkipKullanici`).
+Türkiye-only (mali is not in the country builds), so NO country-parity carry. Open:
+- **MALI-EKIP-01-MIGRASYON** — 2026-12-07 — waits on **Claude**: apply `lib/db/migrations/236_mali_ekip.sql`
+  to the production Supabase project (via the Supabase MCP), then VERIFY via `information_schema` /
+  `pg_class` (both tables RLS enabled, no policy; the `mali_personel_rol_check` CHECK; the UNIQUE
+  constraints) and record the dated result here. Until applied, inviting staff returns a clear
+  "veritabanı güncellemesi henüz uygulanmadı" error and the session resolver treats everyone as the müşavir
+  (owner) — zero regression for existing müşavirs.
+- **MALI-EKIP-01-ROTA-YAYMA** — 2026-12-07 — **Claude**: the staff role + mükellef-scope is enforced
+  centrally for every route that uses `maliMusavir` (musteri-dosyasi kimlik/yetki/onay/is/geçmiş, ayarlar,
+  profil, fısıltı, eylem, derya-hafıza) and was wired into `/api/mali/musteriler` (list scope, per-role
+  write gate, owner-only silme). The many mali routes that still authenticate with an inline
+  `getUser → user.id` (bordro, beyan-taslak, fiş-taslak, banka-eşleşme, hesap-kodu, kdv-özet, mutabakat,
+  aylık-rapor, ingestion, whatsapp, portal, hatırlatma, takvim, mevzuat-takip, masak, ebeyan, edevlet …)
+  are NOT yet staff-aware: a logged-in staff member resolves to their own (empty) id there, so those
+  screens show no data for staff until each route is migrated to `maliEkipKullanici`. Do this as one
+  follow-up job so the full staff experience lights up across every screen; the permission matrix
+  (`yetki.ts`) already classifies these routes, so it is a mechanical swap + per-route scope check.
+- **MALI-EKIP-01-RLS-TEST** — 2026-12-07 — **Claude**: add a mali-personel isolation test (the mali analogue
+  of `lib/security/personel-rol-rotalar.test.ts`) covering `maliYolIzniVarMi` per role + the owner-only
+  closed set, and a `maliPersonelSecimi` unit test (multi-office selection). Not blocking; the model is pure
+  and typed.
+
 ## SEO-2026-11 — organic search for Turkish physicians (logged 2026-11-29). Built by Claude; owner items below.
 
 Kaan 2026-11-29: make notya.io rank far better organically, like a top SEO agency. Shipped on main (see
