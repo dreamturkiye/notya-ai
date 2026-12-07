@@ -181,7 +181,8 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
   return (
     <MaliKompaktContext.Provider value={setKompakt}>
       <KabukGorunumu
-        marka="Notya"
+        marka="Notya Mali"
+        markaMark="/mali/notya-mali-mark.png"
         kicker="MALİ MÜŞAVİR"
         asistan={{ ...oge(asistanItem), label: "Uzm. Derya'ya sor" }}
         calisma={{ baslik: 'Çalışma alanı', ogeler: calismaItems.map(oge) }}

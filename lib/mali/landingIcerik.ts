@@ -30,6 +30,10 @@ export const MALI_NAV: NavIcerik = {
   signupHref: GIRIS,
   signupLabel: "Ücretsiz deneyin",
   demo: false,
+  // NOTYA-MALI-LOGO-01: the Notya Mali mark + wordmark (not the doctor "notya" lockup).
+  markSrc: "/mali/notya-mali-mark.png",
+  wordmark: "notya mali",
+  logoAria: "Notya Mali ana sayfa",
 };
 
 export const MALI_HERO: HeroIcerik = {
@@ -393,6 +397,9 @@ export const MALI_CTA: CtaIcerik = {
 
 export const MALI_FOOTER: FooterIcerik = {
   tagline: "Mali Müşavirin Akıllı Meslektaşı.",
+  // NOTYA-MALI-LOGO-01: the full Notya Mali lockup in the footer (navy/teal on the cream footer).
+  logoSrc: "/mali/notya-mali-logo.png",
+  marka: "Notya Mali",
   sutunlar: [
     {
       baslik: "Notya",

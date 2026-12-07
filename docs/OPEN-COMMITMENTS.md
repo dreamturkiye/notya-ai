@@ -6236,6 +6236,38 @@ so none ports to the six country builds.
   `lib/accounting/stopaj.ts`) into date-ranged reference tables for the voucher engine (§15.1; M1
   historical 6xx tevkifat codes to confirm against GİB's current list).
 
+## ESTETIK-CERRAHI-EXCEPTIONAL (Özel Branş estetik-cerrahi — logged 2026-12-06, demo 2026-12-07 10:00 ET)
+
+Branş-specific work (estetik-cerrahi only; branş-gated, no shared-spine change). PR #740
+(branch feat/estetik-cerrahi-demo). Shipped the demo happy path: on-photo surgical planning /
+drawing (ui/CerrahiPlanlamaTuvali + engines/planlama), before/after gallery + compare
+(ui/OnceSonraGaleri + engines/galeri), per-procedure TPRECD/SB onam + op-plan note
+(ui/EstetikOnamStudyo + engines/onam), clinical sources (engines/kaynaklar), seeded "ÖRNEK"
+case (demo/ornek), three branş-gated tiles. tsc clean; 28 new tests pass.
+
+Open items (do NOT block the demo — demo runs client-side on sample + localStorage):
+- **ESTETIK-CERRAHI-FOTO-KALICILIK** — 2026-12-06 — owner **Claude (migration) + main session (apply)**.
+  Real patient persistence for photos + annotation layers. Migration written:
+  `lib/db/migrations/226_estetik_cerrahi_foto_cizim.sql` (tables `estetik_foto`, `estetik_cizim`;
+  RLS mirrors `ozel_brans_plan`/177 — `doctor_id = auth.uid()` + patient-ownership restrictive
+  policy). **NOT applied.** Main session: apply via Supabase MCP (prod + active country projects)
+  and verify via information_schema/pg_policies, per Kaan's standing migration rule; renumber if 226
+  is already taken. Then wire server routes: extend `/api/ozel-brans/foto` (currently hard-gated to
+  sac-ekimi — add an estetik-cerrahi branch using the vault, with full `hasta-izolasyon` inventory +
+  `lib/security/hasta-izolasyon.test.ts` VAKALAR cases) and a `/api/ozel-brans/cizim` route for the
+  annotation layer; then point the two UI components at them instead of localStorage. Photo bytes
+  reuse the existing Kasa/vault (KVKK masking) via `belge_id`.
+- **ESTETIK-CERRAHI-PROTOKOL** — 2026-12-06 — owner **Claude + Dr. Gökhan (verify editions)**.
+  Formally register estetik-cerrahi sources in `lib/kaynaklar/protokolKutuphanesi` with VERIFIED
+  edition years (TPRECD/EPCD docs; ASPS/ASAPS, ISAPS, WHO Safe Surgery). Until then sources live in
+  `specialties/estetik-cerrahi/engines/kaynaklar.ts` (Türkiye order; "latest edition", NO invented
+  years — the citation lock is respected). `KLINIK_TURKISH_REFS['estetik-cerrahi']` already carries the
+  5-slot TR stack.
+- **ESTETIK-CERRAHI-DERINLIK** — 2026-12-06 — owner **Claude**. Depth-to-pediatri-parity items not
+  needed for the first demo (see docs/PLASTIK-CERRAHI-AUDIT.md gap matrix): branş-özel intake form set,
+  richer Ayşe clinical-answer corpus (İlk 10 → audit), hasta portalı "Ameliyatım" chapter deepening
+  beyond the shared Takip bolt-on, procedure-specific postop timelines beyond the 1/7/14/42 base,
+  and a shareable audit HTML. Finish post-demo; none are Turkey-only regulatory.
 ### Mali console look (owner Claude)
 - **MALI-KONSOL-ICERIK-TEMA-01** — 2026-12-06 — owner **Claude** — **DONE 2026-12-06.** The mali console's
   INNER page content was migrated onto the doctor design tokens/components so it matches the doctor console
@@ -6250,3 +6282,47 @@ so none ports to the six country builds.
   tiles are also white; per-tile accent colours kept, as the doctor keeps per-tool accents). `/session/mali`
   step cards re-centred. Türkiye only. Shipped on branch `feat/mali-konsol-ortak-kabuk` (PR #739).
   tsc --noEmit: 0 errors; ses-kilit: 42/42 intact. Status: DONE.
+
+## CERRAHI-GORSEL / CERRAHI-DERINLIK (both surgical branches — logged 2026-12-06, PR #741 branch feat/cerrahi-derinlik)
+
+The surgical-visual tooling (on-photo drawing, before/after gallery, per-procedure onam+plan+postop) now
+serves BOTH estetik-cerrahi (Özel Branş) and plastik-cerrahi (TUS). Branş-specific to the two surgical
+branches, NOT core-to-40. Open items:
+- **CERRAHI-GORSEL-REFACTOR** — 2026-12-06 — owner **Claude**. The shared components/engines
+  (`CerrahiPlanlamaTuvali`, `OnceSonraGaleri`, `EstetikOnamStudyo`, `engines/{planlama,galeri,onam,postop,kaynaklar}`)
+  physically live under `specialties/estetik-cerrahi/` but are imported by the plastik-cerrahi
+  `/doktor-tools/plastik-*` pages. They are gated to both surgical branches (no cross-branch render). Optional
+  cleanliness refactor: relocate them to a neutral `specialties/cerrahi/` (or `components/cerrahi/`) module that
+  both branches import, so neither branş "owns" shared code. Not required functionally.
+- **CERRAHI-FOTO-KALICILIK-PLASTIK** — 2026-12-06 — extends ESTETIK-CERRAHI-FOTO-KALICILIK: migration 226
+  (`estetik_foto`, `estetik_cizim`) serves BOTH branches (rows are doctor-scoped; a plastik-cerrahi doctor's
+  rows are isolated the same way). When wiring server routes, gate photo/cizim write to BOTH surgical
+  specialties (not just estetik). Demo is client-side; apply migration post-demo.
+- **CERRAHI-DERINLIK** — 2026-12-06 — owner **Claude (+ Dr. Gökhan for clinical/sources)**. Remaining
+  pediatri-parity depth for both branches (none Turkey-only regulatory; none block the demo):
+  (1) Ayşe **İlk 10 → 100 clinical-answer corpus** for estetik-cerrahi + plastik-cerrahi — NOTE: the NL
+  data-query contract `ALTIN_SORULAR` (`lib/doktor/aramaAltinSorular.ts`) is a FIXED 5-pilot-branch union
+  ('pediatri'|'goz'|'kd'|'dahiliye'|'derm') and the AKKS gold-answer bank is founder-eval tooling; seeding the
+  surgical corpus means extending the AKKS bank (and, if branch data-queries are wanted, the AltinBrans union +
+  parser contract + aramaAltinSorular tests) — a dedicated job, cited to TPRECD/ASPS/ISAPS, latest edition, no
+  invented years. (2) **Branş intake form set** (pediatri `lib/intake/*` muadili) for the two surgical branches.
+  (3) Hasta portalı **"Ameliyatım"** chapter beyond the shared Takip bolt-on. (4) `plastik-cerrahi` chapter /
+  Yaram clinical deepening (yara/greft/foto engines). (5) Formal **protokolKutuphanesi** registration for both
+  branches with Dr. Gökhan-verified editions (until then sources live in `engines/kaynaklar.ts`, no years).
+  DONE in PR #741: procedure-specific **postop follow-up timelines** (`engines/postop.ts`), wired into the
+  onam/plan studio on both branches.
+
+## NOTYA-MALI-LOGO-01 (mali vertical branding — logged + DONE 2026-12-06)
+Owner Claude. The Notya Mali logo (distinct from the doctor "notya" lockup) applied without any fork,
+on a base that INCLUDES the #739 shared mali console shell:
+- **Landing**: `components/doktor-landing/site-nav.tsx` + `site-footer.tsx` gained optional logo props
+  (`markSrc`/`wordmark`/`logoAria`, `logoSrc`/`marka`) that DEFAULT to the doctor lockup (doctor landing
+  byte-identical); `lib/mali/landingIcerik.ts` injects the mali mark/wordmark + footer lockup; `app/mali/layout.tsx`
+  gets mali favicon/app-icon + OpenGraph/Twitter image. Assets under `public/mali/`.
+- **Console**: the shared `components/doktor/KabukGorunumu.tsx` gained an optional `markaMark` prop
+  (default `/notya-mark.png` → doctor unchanged, byte-identical; the doctor-chrome baseline is unaffected),
+  and `components/mali/MaliChrome.tsx` passes `markaMark="/mali/notya-mali-mark.png"` + `marka="Notya Mali"`.
+  So the logged-in mali console shows the Notya Mali logo via the SHARED shell — NOT the old forked
+  `components/mali/MaliNav.tsx` (deleted on main in #739; NOT reintroduced here).
+Türkiye only (mali vertical is not in the 6 country builds — exempt, nothing to carry). ses-kilit untouched.
+Status: DONE (branch feat/cerrahi-ve-mali-logo-temiz).

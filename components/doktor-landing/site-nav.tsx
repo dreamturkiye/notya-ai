@@ -24,6 +24,12 @@ export type NavIcerik = {
   signupLabelMobile?: string;
   /** Show the "Demo planla" button (still gated by the Cal.com link). Doctor only; off for other verticals. */
   demo?: boolean;
+  /** Logo mark image beside the wordmark (default "/notya-mark.png"); a vertical injects its own. */
+  markSrc?: string;
+  /** Wordmark text beside the mark (default "notya"); a vertical injects its own. */
+  wordmark?: string;
+  /** Accessible name of the logo link (default "Notya ana sayfa"). */
+  logoAria?: string;
 };
 
 export const DOKTOR_NAV: NavIcerik = {
@@ -68,10 +74,10 @@ export function SiteNav({
         )}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-          <a href={`${home}#top`} className="flex items-center gap-2 font-display text-2xl italic leading-none tracking-tight" aria-label="Notya ana sayfa">
+          <a href={`${home}#top`} className="flex items-center gap-2 font-display text-2xl italic leading-none tracking-tight" aria-label={c.logoAria ?? "Notya ana sayfa"}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/notya-mark.png" alt="" className="h-8 w-auto" />
-            notya
+            <img src={c.markSrc ?? "/notya-mark.png"} alt="" className="h-8 w-auto" />
+            {c.wordmark ?? "notya"}
           </a>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Bölümler">
             {c.items.map((item) => (
