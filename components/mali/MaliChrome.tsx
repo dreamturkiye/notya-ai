@@ -137,8 +137,12 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
         const { data: { session } } = await sb.auth.getSession();
         if (!session) return;
-        const { data: u } = await sb.from('users').select('first_name,full_name,avatar_url').eq('id', session.user.id).single();
-        const isim = String((u?.full_name || u?.first_name || '') as string).trim();
+        const { data: u } = await sb.from('users').select('first_name,last_name,full_name,avatar_url').eq('id', session.user.id).single();
+        const uu = (u ?? {}) as { full_name?: string; first_name?: string; last_name?: string };
+        const adSoyad = `${uu.first_name ?? ''} ${uu.last_name ?? ''}`.trim();
+        const meta = (session.user.user_metadata ?? {}) as { full_name?: string; name?: string };
+        const epostaAdi = (session.user.email ?? '').split('@')[0];
+        const isim = String(uu.full_name || adSoyad || meta.full_name || meta.name || epostaAdi || '').trim();
         if (isim) setAd(isim);
         if (u?.avatar_url) setAvatarUrl(String(u.avatar_url));
         // MALI-AYARLAR-PARITE-01: müşavirin kendi profil fotoğrafı (şifreli data URL) — doktor

@@ -17,6 +17,24 @@ import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 const AVATAR_OLAY = 'notya-mali-avatar-guncellendi'
 const AVATAR_ONBELLEK = 'notya_mali_avatar'
 
+async function kucultGorsel(dosya: File): Promise<Blob> {
+  if (!dosya.type.startsWith('image/')) return dosya
+  const url = URL.createObjectURL(dosya)
+  try {
+    const img = await new Promise<HTMLImageElement>((cz, rd) => {
+      const i = new Image(); i.onload = () => cz(i); i.onerror = () => rd(new Error('gorsel okunamadi')); i.src = url
+    })
+    const enBuyuk = 1024
+    const olcek = Math.min(1, enBuyuk / Math.max(img.width, img.height))
+    const w = Math.max(1, Math.round(img.width * olcek)), h = Math.max(1, Math.round(img.height * olcek))
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h
+    const ctx = canvas.getContext('2d'); if (!ctx) return dosya
+    ctx.drawImage(img, 0, 0, w, h)
+    const blob = await new Promise<Blob | null>((cz) => canvas.toBlob(cz, 'image/jpeg', 0.85))
+    return blob && blob.size > 0 ? blob : dosya
+  } finally { URL.revokeObjectURL(url) }
+}
+
 function sb() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 }
@@ -64,12 +82,17 @@ export default function MaliHesabimPage() {
   async function fotoSecildi(dosya: File | undefined) {
     if (!dosya || !token) return
     setAvatarHata('')
-    try { avatarDogrula(dosya.type || '', dosya.size) }
-    catch (e) { setAvatarHata(e instanceof AvatarGecersizError ? e.message : 'Fotoğraf kabul edilmedi'); return }
+    if (!(AVATAR_IZINLI_MIME as readonly string[]).includes(dosya.type || '')) {
+      setAvatarHata('JPEG, PNG veya WebP bir görsel seçin.'); return
+    }
     setAvatarDurum('kaydediyor')
+    let gonderilecek: Blob = dosya
+    try { gonderilecek = await kucultGorsel(dosya) } catch { gonderilecek = dosya }
+    try { avatarDogrula(gonderilecek.type || 'image/jpeg', gonderilecek.size) }
+    catch (e) { setAvatarDurum('bos'); setAvatarHata(e instanceof AvatarGecersizError ? e.message : 'Fotoğraf kabul edilmedi'); return }
     try {
       const form = new FormData()
-      form.append('file', dosya)
+      form.append('file', gonderilecek, 'avatar.jpg')
       const r = await fetch('/api/mali/profil/avatar', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(j.error || 'Fotoğraf yüklenemedi')
