@@ -1,5 +1,16 @@
 # OPEN COMMITMENTS — Notya AI
 
+## MALI-ORNEK-01 — Mali beta "Örnek Müşteri" seed (fully-populated sample mükellef), logged 2026-12-07. Owner: Claude. Branch `feat/mali-ornek-sirket` (off origin/main, #762 dahil). Türkiye-only (mali is not in the country builds → NO country-parity carry; ortak-omurga + ulke-paritesi exempt, Türkiye-only vertical).
+
+Built (classification: this is **beta tooling for the mali vertical**, not a core doctor-app change — stays in `lib/mali/*` + the mali Müşteriler page; doctor app untouched; ses-kilit untouched):
+- **Pure deterministic generator** `lib/mali/ornek/{sabitler,kimlik,veri}.ts` — a FICTIONAL mid-size Limited Şti. ("Örnek Lojistik ve Ticaret Ltd. Şti."), clearly-test VKN `0000000001`, invented people/address/`.example` email, ~50 çalışan, 12 ay. No randomness/I/O. Unit test `lib/mali/ornek/veri.test.ts` (11/11) wired into `test`.
+- **Seed API** `app/api/mali/ornek/route.ts` — POST (ekle, idempotent: one örnek/müşavir via UUIDv5 of musavir_id), DELETE (kaldır, clean child-row purge), GET (durum). Owner-only (müşavir), service-role, every row scoped by musavir_id + örnek müşteri id.
+- **UI** `app/dashboard/mali/musteriler/page.tsx` — "+ Örnek müşteri ekle" / "Örnek müşteriyi kaldır" in the header + empty state, and an "Örnek" badge on the card (`ornekMusteriMiGorunum`).
+- Seeds per örnek müşteri: mali_musteriler (+connection cols), mali_musteri_yetki, ~160 normalized_transactions (satış %1/%10/%20 + gider + kira + bordro + daily Z/banka recon + MASAK nakit ≥30k), ~70 mali_belgeler (e-Fatura/e-Arşiv/kağıt masraf/banka/kira/puantaj incl. fiş taslağı + a low-confidence inceleme-bekliyor), ~41 mali_beyan_takvimi (KDV/KDV2/Muhtasar/SGK/Geçici×4/Kurumlar, mixed Gönderildi/geciken/bekleyen/yaklaşan), 4 mali_gorevler, 2 mali_onay_kuyrugu, 1 mali_worker_isleri (mudahale_gerekli), 24 mali_ekstre_satirlari, 5 mali_hesap_kodu_ogrenme.
+- **No migration needed (238 NOT created):** the örnek müşteri is identified by a deterministic id + a `[ÖRNEK-VERİ]` sentinel in `notlar` + the "Örnek" name — a metadata convention, so no `ornek` column is required. If a hard DB flag is ever wanted, that would be migration `238_mali_ornek_flag.sql` (not written).
+- Verified: `tsc --noEmit` clean; örnek test 11/11; ses-kilit 32/32 green. ESLint not configured in this checkout.
+- Assumption (minor): `normalized_transactions.belge_id` is treated as nullable (only writer, the ingestion route, always sets it; örnek txns pass null). If it is NOT NULL in prod, those inserts surface in the POST response `uyarilar[]` (non-fatal — the müşteri + other tables still seed). `mali_musteriler` has no `adres`/`vergi_dairesi` column, so örnek address + vergi dairesi live in `notlar` + belge `analiz_json`.
+
 ## MALI-RAPOR-01 — Mali müşavir Raporlar bölümü (rebuild + modern 2026 tasarım), logged 2026-12-07. Owner: Claude. Branch `feat/mali-rapor` (off origin/main, #748–#756 dahil). Türkiye-only (mali is not in the country builds → NO country-parity carry; see ULKE-TASIMA-KUYRUGU.md note).
 
 Built (reuse, not fork):
