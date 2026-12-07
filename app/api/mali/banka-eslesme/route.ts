@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { ekstreOku, EkstreTanInmadi } from '@/lib/mali/muhasebe/ekstre'
 import { mutabakatRaporu, type EslesmeAday } from '@/lib/mali/muhasebe/bankaEslesme'
+import { bankaTani, posTakasPenceresi } from '@/lib/mali/muhasebe/bankaProfilleri'
 import { formatTRY, roundKurus } from '@/lib/accounting/ledger/money'
 
 const getSB = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
@@ -48,7 +49,23 @@ export async function POST(req: NextRequest) {
       return { id: String(t.id), tarih: String(t.tarih ?? ''), tutarKurus: roundKurus(Number(t.tutar) * 100), tur, yon }
     }).filter((a) => a.tarih && Number.isFinite(a.tutarKurus) && a.tutarKurus > 0)
 
-    const rapor = mutabakatRaporu(parse.satirlar, adaylar)
+    // Identify the source bank (from the file name + the first lines' narratives) and tune the
+    // POS settlement window accordingly.
+    const taniMetni = file.name + ' ' + parse.satirlar.slice(0, 8).map((s) => s.aciklama).join(' ')
+    const profil = bankaTani(taniMetni)
+    const gunTolerans = posTakasPenceresi(profil)
+
+    const rapor = mutabakatRaporu(parse.satirlar, adaylar, { gunTolerans })
+
+    // Persisted line store (best-effort; table from migration 228 — works once applied, idempotent on lineKey).
+    try {
+      const rows = parse.satirlar.map((s) => ({
+        musavir_id: user.id, musteri_id: musteriId, donem, banka: profil.kod,
+        line_key: s.lineKey, tarih: s.tarih, aciklama: s.aciklama, tutar_kurus: s.tutarKurus,
+        bakiye_kurus: s.bakiyeKurus, referans: s.referans, dosya_ozeti: parse.dosyaOzeti,
+      }))
+      if (rows.length) await sb.from('mali_ekstre_satirlari').upsert(rows, { onConflict: 'musavir_id,line_key', ignoreDuplicates: true })
+    } catch { /* table not yet applied → skip persistence, matching still returned */ }
 
     // Display strings for the console (red "fark" lines).
     const satirlar = rapor.satirlar.map((s) => ({
@@ -65,6 +82,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       dosya: file.name,
+      banka: profil.ad,
+      bankaKodu: profil.kod,
       dosyaOzeti: parse.dosyaOzeti,
       uyarilar: parse.uyarilar,
       atlananSatir: parse.atlananSatir,

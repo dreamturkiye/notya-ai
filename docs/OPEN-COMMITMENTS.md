@@ -6365,3 +6365,42 @@ Kaan's written "go". OPEN:
   (`subjektif/objektif/degerlendirme/plan/...`); map it onto mali note fields (fiş açıklaması, hesap
   kodu, KDV oranı, beyan kalemi) so Derya learns from müşavir corrections in mali terms. Owner: Claude.
 - Surface the colleague memory (bildiklerim / ivme / rutin) in the mali console UI. Owner: Claude.
+
+## MALI-EXCELLENCE-10 (8-alan derinleştirme + TR-resident OCR — 2026-12-06, round 2)
+Owner Claude. Branch `feat/mali-excellence-trio` (PR #743, not merged). Türkiye-only; ses-kilit 42/unchanged.
+Strict re-score + what was built: `docs/MALI-EXCELLENCE-SCORECARD.md`. All engines pure + unit-tested
+(104 mali tests total in `npm test`), `tsc --noEmit` clean.
+
+DONE this round (new pure engines + tests, reuse not fork):
+- Bordro params **verified + cited** (`lib/mali/muhasebe/bordroParametreleri.ts`): 2026 asgari ücret
+  33.030/28.075,50 (alomaliye/ÇSGB), SPEK taban/tavan 33.030/297.270 (KPMG/İSMMMO — fixes the stale
+  247.725), ücret GV dilimleri 190k/400k/1.5M/5.3M (PwC/RG). `bordroEngine` now reads the dated registry.
+- Beyanname drafts (`beyanTaslak.ts` + `/api/mali/beyan-taslak`): KDV1 from period transactions + Muhtasar skeleton.
+- Banka: 15-bank profile pack (`bankaProfilleri.ts`) + persisted line store (migration 228) wired into `/api/mali/banka-eslesme`.
+- e-SMM / tevkifat (`serbestMeslek.ts`): GVK 94 stopaj + KDV tevkifat ratios → balanced 360/320 voucher.
+- Z bulk (`zRaporuToplu.ts`): per-mükellef month processing + per-rate aggregate + exception-only.
+- MASAK bildirim taslağı (`masakBildirim.ts`); mevzuat watch scaffold (`mevzuatTakip.ts`, source registry + diff + alert).
+- Portal reminder scheduler (`hatirlatmaPlani.ts`): deadline-anchored, approved templates.
+- Derya revision learning (`derya/revizyon.ts`): learns from müşavir corrections (same mechanism as doctor SOAP-revision); hesap-kodu correction → learned-account store.
+
+### MALI-OCR-KVKK-01 — UPDATED (code DONE; only hosting remains)
+The TR-resident OCR integration is BUILT and works on Vercel today. `lib/mali/ocr/paddleOcr.ts`
+(PP-OCRv5 REST adapter + tolerant pure parser) + `maliOcr.ts` (runtime selector), wired through
+`lib/ingestion/pipeline.ts` (`detectAndExtract(..., ocrMetin)`) + `app/api/mali/ingestion`. No native OCR
+binary in the bundle — all OCR is an outbound HTTP call (serverless-safe). Selector: `MALI_OCR_ENDPOINT`
+set → TR-resident PaddleOCR (image stays in-country, only text is structured); unset (today) → the
+existing overseas vision model stays the ACTIVE working path, so fiş/Z/fatura OCR works end-to-end on
+Vercel for Dr. Gökhan's test. Zero code change on the swap. **OPEN (owner: Kaan/infra, LAST):** host
+PaddleOCR on the Istanbul VPS + set `MALI_OCR_ENDPOINT`. KVKK: overseas is the interim for testing with
+Örnek docs; TR-resident PaddleOCR is the production target.
+
+### Migrations to apply (flag for Kaan — Supabase)
+- `227_mali_sihirli_uclu.sql` — learned-account store + fiş draft columns.
+- `228_mali_ekstre_satirlari.sql` — persisted bank/POS line store (idempotent on line_key).
+Both best-effort-safe: features work today; they persist once applied. Apply + verify via information_schema, then record.
+
+### OPEN depth (dated, owned — not inflated to 10)
+- Portal missing-doc/reminder UI + a cron that sends on the planned dates (engine ready). Owner: Claude.
+- Bordro APHB/e-bildirge XML export; confirm 2026 engellilik indirimi + kıdem tavanı (flagged `dogrulandi:false`). Owner: Claude + Kaan (source confirm).
+- Derya console colleague-memory UI ("I know you" by session 10). Owner: Claude.
+- External last-miles remain on MUST-GATE: MALI-ENTEGRATOR-01 (GİB push), MALI-ORKA-01 / MALI-DBS-01 (posting), MALI-MEVZUAT-FEED-01 (live feed), MASAK portal filing (manual, no API).

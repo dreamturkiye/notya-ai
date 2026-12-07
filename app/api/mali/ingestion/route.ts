@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import { detectAndExtract } from "@/lib/ingestion/pipeline"
+import { belgeOcrMetni } from "@/lib/mali/ocr/maliOcr"
 
 const getSB = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 
@@ -62,11 +63,21 @@ export async function POST(req: NextRequest) {
       // Store file
       const { error: upErr } = await sb.storage.from("mali-belgeler").upload(fname, bytes, { contentType: mime })
 
+      // OCR-MALI-01: TR-resident PaddleOCR when MALI_OCR_ENDPOINT is set; otherwise the overseas
+      // vision model stays the active path (ocrMetin = undefined). Image/PDF only.
+      let ocrMetin: string | undefined = undefined
+      if (mime.startsWith("image/") || mime === "application/pdf") {
+        try {
+          const o = await belgeOcrMetni(b64, mime)
+          ocrMetin = o?.metin ?? undefined
+        } catch { ocrMetin = undefined } // PaddleOCR set but unreachable → fall through to vision path this run
+      }
+
       // Two-pass: detect type + extract data
       let detectedTuru = "diger_belge"
       let analiz: Record<string, unknown> = {}
       try {
-        const result = await detectAndExtract(b64, mime, file.name, belgeTuru, isletmeTipi, donem, notlar)
+        const result = await detectAndExtract(b64, mime, file.name, belgeTuru, isletmeTipi, donem, notlar, ocrMetin)
         detectedTuru = result.detectedTuru
         analiz       = result.data
       } catch (e) {

@@ -1,3 +1,5 @@
+import { bordroParametreleri } from './muhasebe/bordroParametreleri'
+
 export interface BordroInput {
   brutMaas: number
   calisanSayisi?: number
@@ -5,6 +7,8 @@ export interface BordroInput {
   cocukSayisi?: number
   evliMi?: boolean
   kidemYili?: number
+  /** Period (ISO) — selects the dated SGK/vergi parameter set; defaults to today. */
+  tarih?: string
 }
 
 export interface BordroResult {
@@ -22,34 +26,10 @@ export interface BordroResult {
   aciklama: string[]
 }
 
-const ASGARI_UCRET = 33030
-const SGK_ISCI_ORAN = 0.14
-const SGK_ISVEREN_ORAN = 0.175
-const ISSIZLIK_ISCI_ORAN = 0.01
-const ISSIZLIK_ISVEREN_ORAN = 0.02
-const SGK_TAVAN = 247725
-const SGK_TABAN = 33030
-const KIDEM_TAZMINATI_TAVAN = 64948.77
-const DAMGA_VERGISI_ORAN = 0.00759
-
-const GELIR_VERGISI_DILIMLERI = [
-  { ust: 70000, oran: 0.15 },
-  { ust: 150000, oran: 0.20 },
-  { ust: 370000, oran: 0.27 },
-  { ust: 1900000, oran: 0.35 },
-  { ust: Infinity, oran: 0.40 },
-]
-
-const ENGELLILIK_INDIRIMLERI: Record<1 | 2 | 3, number> = {
-  1: 6900,
-  2: 4000,
-  3: 3000,
-}
-
-function hesaplaGelirVergisi(matrah: number): number {
+function hesaplaGelirVergisi(matrah: number, dilimler: { ust: number; oran: number }[]): number {
   let vergi = 0
   let oncekiUst = 0
-  for (const dilim of GELIR_VERGISI_DILIMLERI) {
+  for (const dilim of dilimler) {
     const dilimMatrah = Math.min(matrah, dilim.ust) - oncekiUst
     if (dilimMatrah > 0) {
       vergi += dilimMatrah * dilim.oran
@@ -61,33 +41,34 @@ function hesaplaGelirVergisi(matrah: number): number {
 }
 
 export function hesaplaBordro(input: BordroInput): BordroResult {
-  const brut = Math.max(input.brutMaas, SGK_TABAN)
-  const sgkTabanBrut = Math.min(brut, SGK_TAVAN)
+  const p = bordroParametreleri(input.tarih)
+  const brut = Math.max(input.brutMaas, p.sgkTaban)
+  const sgkTabanBrut = Math.min(brut, p.sgkTavan)
 
-  const sgkIsci = sgkTabanBrut * SGK_ISCI_ORAN
-  const sgkIsveren = sgkTabanBrut * SGK_ISVEREN_ORAN
-  const issizlikIsci = sgkTabanBrut * ISSIZLIK_ISCI_ORAN
-  const issizlikIsveren = sgkTabanBrut * ISSIZLIK_ISVEREN_ORAN
+  const sgkIsci = sgkTabanBrut * p.sgkIsciOran
+  const sgkIsveren = sgkTabanBrut * p.sgkIsverenOran
+  const issizlikIsci = sgkTabanBrut * p.issizlikIsciOran
+  const issizlikIsveren = sgkTabanBrut * p.issizlikIsverenOran
 
   let engellilikIndirimi = 0
-  if (input.engellilikDerecesi && ENGELLILIK_INDIRIMLERI[input.engellilikDerecesi]) {
-    engellilikIndirimi = ENGELLILIK_INDIRIMLERI[input.engellilikDerecesi]
+  if (input.engellilikDerecesi && p.engellilikIndirimi[input.engellilikDerecesi]) {
+    engellilikIndirimi = p.engellilikIndirimi[input.engellilikDerecesi]
   }
 
   const gvMatrah = Math.max(0, brut - sgkIsci - issizlikIsci - engellilikIndirimi)
-  const gelirVergisi = hesaplaGelirVergisi(gvMatrah)
+  const gelirVergisi = hesaplaGelirVergisi(gvMatrah, p.gelirVergisiDilimleri)
 
-  const damgaVergisi = brut * DAMGA_VERGISI_ORAN
+  const damgaVergisi = brut * p.damgaVergisiOran
   const netMaas = brut - sgkIsci - issizlikIsci - gelirVergisi - damgaVergisi
   const isverenToplamMaliyet = brut + sgkIsveren + issizlikIsveren
 
   const kidemYili = input.kidemYili ?? 0
-  const yıllıkKidemHakki = kidemYili * Math.min(brut, KIDEM_TAZMINATI_TAVAN)
+  const yıllıkKidemHakki = kidemYili * Math.min(brut, p.kidemTazminatiTavan)
 
   const aciklama: string[] = [
     `Brüt maaş: ${brut.toLocaleString('tr-TR')} TL`,
-    `SGK işçi payı (%14): ${sgkIsci.toLocaleString('tr-TR')} TL`,
-    `SGK işveren payı (%17.5): ${sgkIsveren.toLocaleString('tr-TR')} TL`,
+    `SGK işçi payı (%${(p.sgkIsciOran * 100).toLocaleString('tr-TR')}): ${sgkIsci.toLocaleString('tr-TR')} TL`,
+    `SGK işveren payı (%${(p.sgkIsverenOran * 100).toLocaleString('tr-TR')}): ${sgkIsveren.toLocaleString('tr-TR')} TL`,
     `İşsizlik işçi payı (%1): ${issizlikIsci.toLocaleString('tr-TR')} TL`,
     `İşsizlik işveren payı (%2): ${issizlikIsveren.toLocaleString('tr-TR')} TL`,
     `Gelir vergisi: ${gelirVergisi.toLocaleString('tr-TR')} TL`,
@@ -109,7 +90,7 @@ export function hesaplaBordro(input: BordroInput): BordroResult {
     damgaVergisi,
     netMaas,
     isverenToplamMaliyet,
-    kidemTazminatiTavan: KIDEM_TAZMINATI_TAVAN,
+    kidemTazminatiTavan: p.kidemTazminatiTavan,
     yıllıkKidemHakki,
     aciklama,
   }
