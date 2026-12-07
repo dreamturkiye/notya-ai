@@ -22,8 +22,7 @@
  * (dr.gokhanmamur@gmail.com, son giriş 2026-07-27) da listede kalıyor, ikisi de aynı
  * kişi.
  */
-import type { SpecialtyKey } from '@/lib/asistan/turkishSpecialtyRefs'
-import { BRANS_ETIKETLERI } from '@/lib/intake/bransSorulari'
+import { KAYIT_BRANS_GRUPLARI, kayitBransiMi } from '@/lib/onboarding/kayitBransi'
 
 /** Doğrulanmış kullanıcı kimlikleri. E-posta metni değil — kimlik. */
 export const SUPERUSER_BRANS_IDS: readonly string[] = [
@@ -42,19 +41,53 @@ export function bransDegistirebilir(userId: string | null | undefined): boolean 
 }
 
 /**
- * Geçerli branş anahtarı mı? Kaynak, uygulamanın her yerinde kullanılan kanonik kayıt:
- * `BRANS_ETIKETLERI` (lib/intake/bransSorulari.ts) — 30 branş, `SpecialtyKey` ile birebir
- * aynı ve `lib/doktor/specialties.ts` içindeki SPECIALTIES anahtarlarıyla da birebir aynı.
- * Burada ikinci bir liste TUTULMUYOR.
+ * BETA-BRANS-SECIM-01 (Kaan, 2026-12-07) — beta boyunca TEK bayrak: her kayıtlı test hekimi,
+ * Kaan ile Dr. Gökhan'daki 40 branş seçiciye ve branş değiştirmeye (tıp ↔ Özel Branş) kavuşur.
+ * Beta bitince tek yerden kapanır: Vercel/`.env.local` → `NEXT_PUBLIC_BETA_BRANS_SECIM` kaldır (ya da 0 yap).
+ * Karar sunucuda verilir (superuser-brans rotası + klinikErisim); bu yalnız o kararın okuduğu bayrak.
  */
-export function gecerliBransMi(anahtar: unknown): anahtar is SpecialtyKey {
-  return typeof anahtar === 'string' && Object.prototype.hasOwnProperty.call(BRANS_ETIKETLERI, anahtar)
+export function betaBransSecimiAcikMi(): boolean {
+  const v = (process.env.NEXT_PUBLIC_BETA_BRANS_SECIM || '').trim().toLowerCase()
+  return v === '1' || v === 'true' || v === 'on' || v === 'acik' || v === 'açık'
 }
 
-/** Açılır listenin kaynağı — aynı kanonik kayıttan, Türkçe etiketiyle. */
-export function bransSecenekleri(): Array<{ anahtar: SpecialtyKey; etiket: string }> {
-  return (Object.keys(BRANS_ETIKETLERI) as SpecialtyKey[]).map((anahtar) => ({
-    anahtar,
-    etiket: BRANS_ETIKETLERI[anahtar],
+/**
+ * Branş seçiciyi görebilir / branşını değiştirebilir mi? Üç doğrulanmış superuser HER ZAMAN;
+ * beta bayrağı açıkken ek olarak kimliği doğrulanmış HERHANGİ bir hekim (çağıran rota zaten oturum
+ * doğrular, buraya yalnız o oturumun user.id'si gelir). profession_type DEĞİŞMEZ — her şey slug sürer.
+ */
+export function bransSecebilir(userId: string | null | undefined): boolean {
+  if (bransDegistirebilir(userId)) return true
+  return betaBransSecimiAcikMi() && typeof userId === 'string' && userId.trim().length > 0
+}
+
+/**
+ * Geçerli branş anahtarı mı? Kaynak, hekimin hesabı açarken seçtiği TEK kanonik kayıt:
+ * `KAYIT_BRANS_ANAHTARLARI` (lib/onboarding/kayitBransi.ts) — 30 tıp branşı + 10 Özel Branş = 40,
+ * `lib/doktor/specialties.ts` ve `lib/specialties/klinikDikey.ts` ile birebir aynı (kayitBransi.test.ts
+ * her koşuda ispatlıyor). Burada ikinci bir liste TUTULMUYOR; superuser seçici de aynı 40'tan beslenir,
+ * böylece Dr. Gökhan bir Özel Branşa (ör. sac-ekimi) tek hesapta anında geçebilir — yeniden onboarding yok.
+ */
+export function gecerliBransMi(anahtar: unknown): anahtar is string {
+  return kayitBransiMi(anahtar)
+}
+
+/** Üst menüdeki seçicinin iki grubu: "Tıp Branşları" ve altında "Özel Branşlar" — aynı kanonik kayıttan. */
+export type SuperuserBransGrubu = { baslik: string; secenekler: Array<{ anahtar: string; etiket: string }> }
+
+/** Türkçe sıralama (ç/ğ/ı/i/ö/ş/ü doğru yerde) — seçicideki her grup etikete göre alfabetik. */
+const TR_SIRALAMA = new Intl.Collator('tr', { usage: 'sort' })
+
+/**
+ * Açılır listenin kaynağı — aynı 40 branş, iki grup halinde, Türkçe etiketiyle. Grup sırası sabit
+ * ("Tıp Branşları" önce, "Özel Branşlar" altında); HER grup içindeki seçenekler Türkçe alfabetik
+ * sıralanır — sabitlenmiş/pediatri-önce öğe YOK (Kaan, 2026-12-07).
+ */
+export function bransSecenekleri(): SuperuserBransGrubu[] {
+  return KAYIT_BRANS_GRUPLARI.map((g) => ({
+    baslik: g.baslik,
+    secenekler: g.secenekler
+      .map((s) => ({ anahtar: s.anahtar, etiket: s.ad }))
+      .sort((a, b) => TR_SIRALAMA.compare(a.etiket, b.etiket)),
   }))
 }
