@@ -7415,11 +7415,11 @@
       "id": "mali_musavirlik:nav:mali-asistan",
       "meslek": "mali_musavirlik",
       "tur": "nav",
-      "baslik": "Uzm. Derya (Asistan)",
+      "baslik": "Uzman Derya (Asistan)",
       "rota": "/asistan/mali",
-      "menuYolu": "Menü → Uzm. Derya",
+      "menuYolu": "Menü → Uzman Derya",
       "nasil": [
-        "Menüden Uzm. Derya’ya dokunun.",
+        "Menüden Uzman Derya’ya dokunun.",
         "Beyan takvimi, mevzuat arama ve müşteri soruları için sesli veya yazılı konuşun."
       ],
       "ozet": "Mali müşavirlik asistanı ile sesli/yazılı çalışma.",

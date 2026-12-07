@@ -222,9 +222,9 @@ export const DOKTOR_AKIS: NavTohumu[] = [
 /** MALİ MÜŞAVİRLİK — sol menü (MaliNav ile aynı rotalar). */
 export const MALI_NAV: NavTohumu[] = [
   {
-    tur: 'nav', anahtar: 'mali-asistan', baslik: 'Uzm. Derya (Asistan)', rota: '/asistan/mali',
-    menuYolu: 'Menü → Uzm. Derya',
-    nasil: ['Menüden Uzm. Derya’ya dokunun.', 'Beyan takvimi, mevzuat arama ve müşteri soruları için sesli veya yazılı konuşun.'],
+    tur: 'nav', anahtar: 'mali-asistan', baslik: 'Uzman Derya (Asistan)', rota: '/asistan/mali',
+    menuYolu: 'Menü → Uzman Derya',
+    nasil: ['Menüden Uzman Derya’ya dokunun.', 'Beyan takvimi, mevzuat arama ve müşteri soruları için sesli veya yazılı konuşun.'],
     ozet: 'Mali müşavirlik asistanı ile sesli/yazılı çalışma.',
     anahtarlar: ['derya', 'asistan', 'danış', 'sesli', 'sohbet'],
   },

@@ -16,7 +16,7 @@ const TOOLS = [
   { letter: 'MA', title: 'MASAK Analiz', desc: '30.000 TL nakit sınırı ve şüpheli işlem uyumluluk kontrolü, anlık risk analizi', color: '#7C2D12', route: '/mali-tools/masak' },
   { letter: 'GİB', title: 'GİB e-Beyan', desc: 'KDV hesaplama, iade tespiti ve GİB e-beyan sistemi entegrasyon rehberi', color: '#065F46', route: '/mali-tools/ebeyan' },
   { letter: 'eD', title: 'e-Devlet Rehberi', desc: 'Vergi borcu, SGK prim, KOSGEB belgesi ve ticaret sicil sorgulama adım adım', color: '#1e40af', route: '/mali-tools/edevlet' },
-  { letter: 'MP', title: 'Müşteri Portalı', desc: 'Müşterilerinize özel Uzm. Derya Yılmaz — 7/24 soru-cevap, sizi aramadan', color: '#4C1D95', route: '/mali-tools/portal' },
+  { letter: 'MP', title: 'Müşteri Portalı', desc: 'Müşterilerinize özel Uzman Derya Yılmaz — 7/24 soru-cevap, sizi aramadan', color: '#4C1D95', route: '/mali-tools/portal' },
   { route: '/mali-tools/enflasyon', letter: 'EF', color: '#8B5CF6', title: 'Enflasyon Muhasebesi', desc: 'VUK 555 TÜFE bazlı enflasyon düzeltme hesabı. Büyükşehir esnafı için zorunlu.' },
   { route: '/mali-tools/vergi-cezasi', letter: 'VC', color: '#DC2626', title: 'Vergi Cezası Hesaplayıcı', desc: 'Gecikme faizi, vergi ziyaı cezası, usulsüzlük. 2026 oranları.' },
   { route: '/mali-tools/kkeg', letter: 'KG', color: '#065F46', title: 'Binek Araç KKEG', desc: 'Binek otomobil giderinde %70 indirim / %30 KKEG ayrımı; KKEG kısmına düşen KDV dahil. 7194 s.K.' },
@@ -47,7 +47,7 @@ export default function MaliToolsPage() {
         <div style={{ width: 36, height: 36, background: CHROME_RENK.pine, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 11, color: '#fff', fontWeight: 700 }}>MP</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ color: CHROME_RENK.ink, fontWeight: 700, fontSize: 14, marginBottom: 3 }}>Yeni: Müşteri Portalı</div>
-          <div style={{ color: CHROME_RENK.muted, fontSize: 13, lineHeight: 1.5 }}>Müşterileriniz sizi aramadan Uzm. Derya Yılmaz&rsquo;a sorabilir.</div>
+          <div style={{ color: CHROME_RENK.muted, fontSize: 13, lineHeight: 1.5 }}>Müşterileriniz sizi aramadan Uzman Derya Yılmaz&rsquo;a sorabilir.</div>
         </div>
         <KonsolButon onClick={() => router.push('/mali-tools/portal')}>İncele</KonsolButon>
       </KonsolKart>

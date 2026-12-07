@@ -32,11 +32,11 @@ const SEVIYE_GUN: Record<HatirlatmaSeviye, number> = { ilk: 10, tekrar: 5, acil:
 
 const SABLONLAR: Record<HatirlatmaSeviye, (ad: string, liste: string, sonGun: string | null) => string> = {
   ilk: (ad, liste, sonGun) =>
-    `Merhaba${ad ? ' ' + ad : ''}, beyan dönemi için şu belgeler eksik:\n${liste}\n${sonGun ? `Son gün ${sonGun}. ` : ''}Uygun olduğunuzda portaldan yükleyebilirsiniz. — Uzm. Derya Yılmaz`,
+    `Merhaba${ad ? ' ' + ad : ''}, beyan dönemi için şu belgeler eksik:\n${liste}\n${sonGun ? `Son gün ${sonGun}. ` : ''}Uygun olduğunuzda portaldan yükleyebilirsiniz. — Uzman Derya Yılmaz`,
   tekrar: (ad, liste, sonGun) =>
-    `${ad ? ad + ', ' : ''}hatırlatma: hâlâ bekleyen belgeler var:\n${liste}\n${sonGun ? `Son gün ${sonGun}, ` : ''}beyanı zamanında hazırlayabilmem için rica ederim. — Uzm. Derya Yılmaz`,
+    `${ad ? ad + ', ' : ''}hatırlatma: hâlâ bekleyen belgeler var:\n${liste}\n${sonGun ? `Son gün ${sonGun}, ` : ''}beyanı zamanında hazırlayabilmem için rica ederim. — Uzman Derya Yılmaz`,
   acil: (ad, liste, sonGun) =>
-    `${ad ? ad + ', ' : ''}ACİL: ${sonGun ? `son gün ${sonGun}` : 'beyan son günü yaklaştı'} ve şu belgeler hâlâ eksik:\n${liste}\nGecikme cezası doğmaması için bugün iletmeniz önemli. — Uzm. Derya Yılmaz`,
+    `${ad ? ad + ', ' : ''}ACİL: ${sonGun ? `son gün ${sonGun}` : 'beyan son günü yaklaştı'} ve şu belgeler hâlâ eksik:\n${liste}\nGecikme cezası doğmaması için bugün iletmeniz önemli. — Uzman Derya Yılmaz`,
 }
 
 /**
