@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { hesapKoduOner, type OgrenmeKaydi } from '@/lib/mali/muhasebe/hesapKoduOgrenme'
+// MALI-BETA-FEEDBACK-01: aynı mükellef için hesap kodu düzeltildiğinde ucuz pasif sinyal (dedup'lu).
+import { hesapKoduDuzeltmeYakala } from '@/lib/mali/feedback/pasifSinyal'
 
 const getSB = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 
@@ -29,6 +31,11 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   const { firmaAdi, hesapKodu, musteriId, belgeId } = await req.json()
   if (!hesapKodu) return NextResponse.json({ error: 'hesapKodu gerekli' }, { status: 400 })
+
+  // MALI-BETA-FEEDBACK-01: bu onay aynı mükellef için ÖNCEKİ (farklı) bir kodu düzeltiyorsa pasif sinyal
+  // yaz. Yeni satır eklenmeden ÖNCE çalışır (geçmişle karşılaştırır). Non-blocking/best-effort; mükellef
+  // adı asla düz saklanmaz (dedup için hash). Öğrenme kapalı olsa da düzeltme davranışı sinyaldir.
+  await hesapKoduDuzeltmeYakala(sb, { musavirId: user.id, musteriId: musteriId || null, firmaAdi: firmaAdi || null, yeniKod: String(hesapKodu), ekran: 'hesap-kodu' })
   // MALI-AYARLAR-PARITE-01: Derya öğrenmesi Ayarlar'dan kapatıldıysa yeni kural ÖĞRENİLMEZ (sessizce
   // kaydedilmiş gibi yapılmaz — honest). Varsayılan açık; yalnız açıkça false ise atlanır.
   const { data: ayar } = await sb.from('mali_musavir_ayarlari').select('asistan').eq('musavir_id', user.id).maybeSingle()

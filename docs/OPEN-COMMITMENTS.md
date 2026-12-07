@@ -6681,3 +6681,25 @@ table is absent.
   klinik pool is doctor-clinical-only (no müşavir analogue); the apply-candidate list will populate once a mali write
   path into the shared `doktor_hafiza` store lands (today mali's real learning persistence is firma→hesap kodu). The
   mali öğrenme page already shows/forgets/resets whatever the shared store holds for the müşavir. Owner: later.
+
+## MALI-BETA-FEEDBACK-01 — Derya ile Anlık Beta Feedback (Telegram) (2026-12-07, Türkiye-only)
+"Derya ile Anlık Beta Feedback" — beta müşavirlerinin geri bildirimi (hata/öneri/kafa karışıklığı) + ucuz pasif
+sinyaller (sık düzeltilen hesap kodu) `mali_beta_feedback`'e yazılır ve operatöre (Kaan) Telegram'a iletilir. Derya
+müşavire normal cevabını verir; yakalama yalnız non-blocking bir yan-etkidir ve EK LLM çağrısı yapmaz (ucuz heuristik
+sınıflandırıcı `lib/mali/feedback/siniflandir.ts`). Migration `238_mali_beta_feedback.sql` (RLS açık, politika yok,
+musavir_id izolasyonu — 094 deseni). Telegram gönderimi `lib/mali/feedback/telegram.ts`; kuyruk flush cron
+`/api/cron/mali-feedback-flush` (saatlik, CRON_SECRET); chat_id çözücü `/api/mali/feedback/telegram-setup` (CRON_SECRET
+bearer). KVKK: bağlam/Telegram metni yalnız id/enum/kod/sayı + müşavirin kendi sözü (ozet); mükellef adı/VKN/tutar
+SİSTEM tarafından asla eklenmez (firma adı dedup için yalnız hash'lenir).
+
+**DEFERRED / FLAG:**
+- **Migration 238 Supabase'e (proje `anjayzospuurymjmmtim`) uygulanacak** — write anında prod'a UYGULANMADI. Owner:
+  **Kaan** (kendisi uygulayacak ve information_schema/pg_class ile doğrulayacak). Uygulanana dek kod honest bekler
+  (satır yazılamazsa sohbet yine çalışır; feedbackYaz { ok:false } döner, sohbeti bloklamaz).
+- **`TELEGRAM_FEEDBACK_CHAT_ID` Vercel'de (notya-ai, getvelacom) AYARLANACAK** — write anında bilinmiyor. Owner:
+  **Kaan**. Önce bota Telegram'da Start'a bas, sonra `/api/mali/feedback/telegram-setup`'ı CRON_SECRET bearer ile
+  çağır, dönen chat_id'yi env'e yaz. Ayarlanana dek gönderim ATLANIR ama satır kuyrukta kalır; chat_id gelince
+  saatlik flush cron kuyruğu boşaltır. `TELEGRAM_BOT_TOKEN` zaten set (sensitive, prod+preview+dev).
+- **Pasif sinyal kapsamı** — şu an yalnız "sık düzeltilen hesap kodu" (en ucuz/net) bağlı. Tıkanan/reddedilen onay
+  kuyruğu taslağı ve tekrar eden düzeltmeler aynı `lib/mali/feedback/pasifSinyal.ts` + `feedbackYaz` yoluyla sonra
+  eklenebilir (dedup + tür `pasif_sinyal` hazır). Owner: later.

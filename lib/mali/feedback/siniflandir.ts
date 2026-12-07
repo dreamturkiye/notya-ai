@@ -1,0 +1,98 @@
+/**
+ * MALI-BETA-FEEDBACK-01 — niyet.ts tarzı ucuz, deterministik geri bildirim sınıflandırıcı.
+ *
+ * Ağır LLM YOK (jeton ekonomisi + mali-chat zaten tek LLM çağrısı yapıyor; bu onun yanında ÇALIŞMAZ,
+ * ona EK çağrı eklemez). Saniyenin altında anahtar kelime sezgisi. YÜKSEK KESİNLİK: normal bir mevzuat
+ * sorusu ya da bir eylem komutu ("KDV beyannamesi hazırla") geri bildirim SAYILMAMALI — yalnız müşavir
+ * uygulama HAKKINDA bir sorun/öneri/kafa karışıklığı dile getirdiğinde `feedback: true` döner.
+ *
+ * Türkçe çekim eklerine dayanıklı olmak için katlama + token ön-eki eşleşmesi (niyet.ts deseni).
+ */
+import type { FeedbackSinif, FeedbackTur } from './tipler'
+
+/** Küçük harf + Türkçe aksan sadeleştirme (niyet.ts'teki trKatla ile aynı ruh; burada self-contained). */
+export function katla(s: string): string {
+  return (s || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i').replace(/İ/g, 'i')
+    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function gecer(metin: string, kaliplar: string[]): boolean {
+  const tokenlar = metin.split(' ')
+  return kaliplar.some((k) => (k.includes(' ') ? metin.includes(k) : tokenlar.some((t) => t.startsWith(k))))
+}
+
+/** HATA sinyalleri — bir şey bozuk / çalışmıyor / yanlış. */
+const HATA_ISARETLERI = [
+  'hata', 'bug', 'calismiyor', 'calismadi', 'acilmiyor', 'acilmadi', 'yuklenmiyor', 'yuklenmedi',
+  'kayboldu', 'kayit gitti', 'veri gitti', 'silindi', 'bos ekran', 'bos geliyor', 'beyaz ekran',
+  'cokuyor', 'coktu', 'donuyor', 'dondu', 'takildi', 'takiliyor', 'patladi', 'kilitlendi',
+  'yanlis hesapladi', 'yanlis hesap', 'yanlis tutar', 'yanlis kdv', 'yanlis vergi', 'yanlis cikti',
+  'hatali hesap', 'eksik geldi', 'eksik cikti', 'gelmiyor', 'gorunmuyor', 'kaydetmiyor', 'kaydolmuyor',
+  'gondermiyor', 'guncellemiyor', 'duzgun degil', 'bozuk', 'sorun var', 'problem var', 'olmadi',
+]
+
+/** ÖNERİ sinyalleri — keşke / olsa / ekleyin. */
+const ONERI_ISARETLERI = [
+  'oneri', 'onerim', 'keske', 'olsa', 'olsaydi', 'ekleyin', 'ekleseniz', 'eklense', 'ekler misiniz',
+  'yapsaniz', 'yapsak', 'yapilabilir mi', 'olabilir mi', 'ozellik', 'istek', 'rica etsem',
+  'guzel olurdu', 'iyi olurdu', 'sart olsa', 'ihtiyacim var', 'eksikligi', 'imkani olsa', 'secenek olsa',
+]
+
+/** KAFA KARIŞIKLIĞI sinyalleri — anlamadım / karıştı / nerede. */
+const KAFA_ISARETLERI = [
+  'anlamadim', 'anlayamadim', 'karisik', 'karisti', 'kafam karisti', 'kafa karisikligi',
+  'cozemedim', 'bulamiyorum', 'bulamadim', 'anlasilmiyor', 'net degil', 'kafama takildi',
+  'nasil yani', 'ne demek', 'anlamadim ki',
+]
+
+/** Genel şikâyet/memnuniyetsizlik (tür ayrışmazsa 'diger' feedback). */
+const GENEL_SIKAYET = [
+  'kotu', 'berbat', 'zor', 'zorlaniyorum', 'begenmedim', 'memnun degilim', 'rahatsiz', 'sinir oldum',
+  'neden boyle', 'neden oyle', 'bu ne', 'yavas', 'cok yavas',
+]
+
+/** KRİTİKLİK — veri kaybı / yanlış hesap-tutar-KDV-vergi / çökme-boş ekran / kayıp veri. */
+const KRITIK_ISARETLERI = [
+  'veri gitti', 'veri kayboldu', 'kayit gitti', 'kayboldu', 'silindi', 'veri kaybi', 'kayip veri',
+  'eksik veri', 'yanlis hesap', 'yanlis hesapladi', 'yanlis tutar', 'yanlis kdv', 'yanlis vergi',
+  'hatali hesap', 'hatali tutar', 'cokuyor', 'coktu', 'bos ekran', 'beyaz ekran', 'patladi',
+  'tutmuyor', 'rakam yanlis', 'bakiye yanlis',
+]
+
+/**
+ * Mesajın geri bildirim olup olmadığını ve türü/kritikliğini belirler. feedback=false ise çağıran
+ * hiçbir şey kaydetmez. Eylem komutları ("... hazırla/oluştur/gönder") ve saf mevzuat soruları
+ * geri bildirim DEĞİLDİR; yalnız sorun/öneri/kafa işareti varsa feedback=true.
+ */
+export function feedbackSinifla(ham: string): FeedbackSinif {
+  const yok: FeedbackSinif = { feedback: false, tur: 'diger', kritik: false }
+  if (!ham || typeof ham !== 'string') return yok
+  const m = katla(ham)
+  if (m.length < 3) return yok
+
+  const hata = gecer(m, HATA_ISARETLERI)
+  const oneri = gecer(m, ONERI_ISARETLERI)
+  const kafa = gecer(m, KAFA_ISARETLERI)
+  const genel = gecer(m, GENEL_SIKAYET)
+
+  if (!hata && !oneri && !kafa && !genel) return yok
+
+  // Tür önceliği: hata > kafa karışıklığı > öneri > diğer (hata en kritik sinyal).
+  let tur: FeedbackTur = 'diger'
+  if (hata) tur = 'hata'
+  else if (kafa) tur = 'kafa_karisikligi'
+  else if (oneri) tur = 'oneri'
+
+  const kritik = gecer(m, KRITIK_ISARETLERI)
+  return { feedback: true, tur, kritik }
+}
+
+/** Pasif sinyaller her zaman 'pasif_sinyal' türündedir; kritiklik çağıran tarafından verilir. */
+export function pasifKritikMi(detay: { yanlisHesap?: boolean; veriKaybi?: boolean }): boolean {
+  return Boolean(detay.yanlisHesap || detay.veriKaybi)
+}
