@@ -6326,3 +6326,42 @@ on a base that INCLUDES the #739 shared mali console shell:
   `components/mali/MaliNav.tsx` (deleted on main in #739; NOT reintroduced here).
 Türkiye only (mali vertical is not in the 6 country builds — exempt, nothing to carry). ses-kilit untouched.
 Status: DONE (branch feat/cerrahi-ve-mali-logo-temiz).
+
+## MALI-SIHIRLI-UCLU-01 (mali "sihirli üçlü" + Derya brain — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio` (not merged/deployed). Türkiye-only mali vertical
+(VUK/KDV/GVK/KVK/SGK/Tek Düzen) — EXEMPT from six-country parity; nothing to carry. ses-kilit untouched
+(42/unchanged); mali-signed-url + the whole voice path NOT modified. Full picture: `docs/MALI-EXCELLENCE-SCORECARD.md`.
+
+DONE this PR (pure engines + tests + API + UI, reusing the #738 accounting core + ingestion pipeline, no fork):
+- **Z Raporu** `lib/mali/muhasebe/zRaporu.ts` — dip-toplam doğrulama + per-rate satış fiş taslağı (100/108 debit, 600/391 per rate).
+- **Fiş/gider** `lib/mali/muhasebe/giderFisi.ts` + `hesapKoduOgrenme.ts` — learned hesap-kodu + KKEG (registered plate) + confidence gate.
+- **Banka** `lib/mali/muhasebe/bankaEslesme.ts` — line classification + document matching + mutabakat raporu ("mükellefe sor", farklar red).
+- **Derya automation** `lib/mali/derya/otomasyon.ts` + `zamanKazanci.ts` — exception summary + müşavire kazandırılan zaman.
+- **Depth (other areas)** `beyanDogrula.ts` (GİB-format pre-submission gate), `bordroToplu.ts` (puantaj→APHB totals), `masakDesen.ts` (structuring/clustering), `eksikBelge.ts` (missing-doc + Derya reminder).
+- **API** `/api/mali/fis-taslak`, `/api/mali/banka-eslesme`, `/api/mali/hesap-kodu`, `/api/mali/sihirli-uclu`. **UI** `app/dashboard/mali/sihirli-uclu/page.tsx`. **Araçlar tiles** (mali-vertical base, no branş gating, no leak): "Z Raporu & Fiş", "Banka Mutabakatı" added to `app/mali-tools/page.tsx` (önce doğrula: neither existed before).
+- Tests: 64 new (`npm test` registers them). `tsc --noEmit` clean. ses-kilit 42/unchanged.
+
+OPEN (dated, owned — remaining depth to 10/10):
+- **227 migration apply** — `lib/db/migrations/227_mali_sihirli_uclu.sql` (`mali_hesap_kodu_ogrenme` + `mali_belgeler.fis_taslagi/fis_durumu`) NOT applied to prod. Fiş drafts persist in `analiz_json` today; the learned-account STORE needs the table. Apply via the Supabase path + verify, then mark applied. Owner: Claude (with Kaan's DB access).
+- **MALI-ORKA-01 / MALI-DBS-01 / MALI-ENTEGRATOR-01** — fiş posting, Defter-Beyan, GİB e-beyan submission + format push are built to the edge in a labelled "bağlantı bekliyor" state; waiting on external deps (Kaan). See MUST-GATE in the scorecard.
+- **MALI-OCR-KVKK-01** — OCR/vision via overseas model; TR-resident processing NOT built; stays labelled. Waits on Kaan's provider/KVKK decision.
+- **Portal depth** — surface `eksikBelge` in the mükellef portal + an auto-reminder scheduler (Derya-written). Owner: Claude.
+- **Beyanname drafts** — extend `beyanDogrula` to full KDV/Muhtasar/Geçici/Kurumlar drafts; GİB push stays gated. Owner: Claude.
+- **Bordro params** — verify the current-year SGK tavan/taban, asgari ücret, GV dilimleri, damga in `bordroEngine` against official sources (none fabricated; in-repo values reused). APHB/e-bildirge XML export. Owner: Claude + Kaan (source confirm).
+- **Mevzuat-proaktif** — proactive regulation-change alerts need an external regulatory feed (gated). Owner: Claude (scaffold) + Kaan (feed).
+
+## MALI-DERYA-BEYIN-01 (Derya'nın beyni = Ayşe'nin beyni, birebir — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio`. Derya now carries the doctor-side **Ayşe memory /
+meslektaş** system 1:1: `lib/mali/derya/beyin.ts` REUSES (does not fork) the shared domain-neutral
+engines `lib/doktor/hafiza.ts` (`asamaBul` — meslektaş at session 10, ortak at 30; `karsilamaSecimi`)
+and `lib/doktor/ogrenme/*` (`ivmeHesapla`, `rutinTuret`, `duzeltmeAnaliz`), re-exported unchanged, and
+injects the mali domain (müşavir↔mükellef, VUK/KDV/GVK/KVK/SGK/MASAK). Wired into
+`maliPersonaEngine.buildMaliSystemPromptParcalari` (optional `beyin` arg, backward-compatible) and the
+unlocked `/api/asistan/mali-chat` route (loads relationship + memory via shared `hafizaYukle`/`seansIsle`
+keyed by the müşavir id; best-effort — degrades gracefully). The LOCKED voice engine was NOT touched;
+if Derya's brain is ever to drive the VOICE reply (not text), that is a locked-file change → STOP + get
+Kaan's written "go". OPEN:
+- **MALI-DERYA-REVIZYON-01** — the shared revision-learning engine's field taxonomy is SOAP-named
+  (`subjektif/objektif/degerlendirme/plan/...`); map it onto mali note fields (fiş açıklaması, hesap
+  kodu, KDV oranı, beyan kalemi) so Derya learns from müşavir corrections in mali terms. Owner: Claude.
+- Surface the colleague memory (bildiklerim / ivme / rutin) in the mali console UI. Owner: Claude.

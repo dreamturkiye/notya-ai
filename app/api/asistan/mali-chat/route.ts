@@ -5,6 +5,7 @@ import { quickClassifyMali } from "@/lib/mali/maliIntentParser"
 import { toAddressableUser } from "@/lib/userProfile"
 import { aiCagir } from "@/lib/ai/cagir"
 import { gecmisiKirp } from "@/lib/ai/modeller"
+import { hafizaYukle, seansIsle, type HafizaOzeti } from "@/lib/doktor/hafiza"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -48,8 +49,16 @@ export async function POST(req: NextRequest) {
       musteri = musteriData
     }
 
+    // DERYA-BEYIN-01: Ayşe hafıza/meslektaş beyni (birebir paylaşılan altyapı), müşavir id ile.
+    // En iyi gayret: hafıza erişilemezse Derya hafızasız ama sorunsuz çalışır.
+    let beyin: HafizaOzeti | null = null
+    try {
+      beyin = await hafizaYukle(supabase, user.id)
+      await seansIsle(supabase, user.id, 'sohbet')
+    } catch { beyin = null }
+
     const persona = MALI_PERSONAS[getMaliPersona()]
-    const sistem = buildMaliSystemPromptParcalari(persona, prefs, musteri || null, (userRow ? { id: String((userRow as { id?: string }).id ?? ''), name: String((userRow as { full_name?: string }).full_name ?? '') } : null))
+    const sistem = buildMaliSystemPromptParcalari(persona, prefs, musteri || null, (userRow ? { id: String((userRow as { id?: string }).id ?? ''), name: String((userRow as { full_name?: string }).full_name ?? '') } : null), beyin)
 
     // NOTYA-MALIYET-01: mevzuat tavsiyesi (sohbet-uzman; LUNAPRO-01: birincil Luna-Pro)
     const aiResponse = await aiCagir({
