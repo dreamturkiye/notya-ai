@@ -93,6 +93,11 @@ export const MALI_ROTA_YETKILERI: readonly MaliKural[] = [
   K('/api/mali/musteri-dosyasi', 'belge.incele', 'belge.yukle'),
 
   // ── accounting: read reports; prepare drafts (approval stays with the müşavir)
+  // MALI-RAPOR-01: the Raporlar aggregation. Route-level read = musteri.liste so every staff role may
+  // open the operational reports (portföy/beyan/görev/onay/eksik belge); the FINANCIAL sections (KDV
+  // özeti, dönem karşılaştırma, bordro/SGK) are gated inside the route by muhasebe.oku, and MASAK
+  // izleme by owner-only — so a sekreter sees the reduced set, never the figures.
+  K('/api/mali/rapor', 'musteri.liste', null),
   K('/api/mali/aylik-rapor', 'muhasebe.oku', null),
   K('/api/mali/kdv-ozet', 'muhasebe.oku', null),
   K('/api/mali/mevzuat-takip', 'muhasebe.oku', null),
