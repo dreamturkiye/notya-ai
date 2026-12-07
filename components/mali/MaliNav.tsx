@@ -49,9 +49,11 @@ export default function MaliNav() {
                    position:'sticky',top:0,zIndex:100,boxShadow:'0 2px 8px rgba(0,0,0,0.4)',overflow:'hidden'}}>
 
         {/* Logo */}
-        <span style={{color:'white',fontWeight:800,fontSize:17,cursor:'pointer',flexShrink:0,marginRight:8}}
-              onClick={()=>go('/dashboard/mali')}>
-          <span style={{color:'#10B981'}}>Notya</span> AI
+        <span onClick={()=>go('/dashboard/mali')}
+              style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer',flexShrink:0,marginRight:8}}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mali/notya-mali-mark.png" alt="" style={{height:26,width:'auto',background:'#fff',borderRadius:6,padding:3,boxSizing:'border-box'}} />
+          <span style={{color:'white',fontWeight:800,fontSize:16,whiteSpace:'nowrap'}}>Notya <span style={{color:'#2CB0AD'}}>Mali</span></span>
         </span>
 
         {/* Desktop: all buttons */}
@@ -100,8 +102,10 @@ export default function MaliNav() {
                onClick={e=>e.stopPropagation()}>
             <div style={{padding:'16px 20px',borderBottom:'1px solid #1E293B',
                          display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-              <span style={{color:'white',fontWeight:700,fontSize:16}}>
-                <span style={{color:'#10B981'}}>Notya</span> AI
+              <span style={{display:'flex',alignItems:'center',gap:8}}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/mali/notya-mali-mark.png" alt="" style={{height:24,width:'auto',background:'#fff',borderRadius:6,padding:3,boxSizing:'border-box'}} />
+                <span style={{color:'white',fontWeight:700,fontSize:16,whiteSpace:'nowrap'}}>Notya <span style={{color:'#2CB0AD'}}>Mali</span></span>
               </span>
               <button onClick={()=>setOpen(false)}
                 style={{background:'transparent',border:'none',color:'#94A3B8',

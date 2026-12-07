@@ -170,10 +170,9 @@ const SessionPage: React.FC = () => {
           {'<'}
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
-          <div style={{ width: '28px', height: '28px', background: '#2563EB', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ color: '#fff', fontSize: '14px', fontWeight: '700' }}>N</span>
-          </div>
-          <span style={{ color: '#fff', fontSize: '16px', fontWeight: '700' }}>Notya AI</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/mali/notya-mali-mark.png" alt="" style={{ height: '26px', width: 'auto', background: '#fff', borderRadius: '6px', padding: '3px', boxSizing: 'border-box' }} />
+          <span style={{ color: '#fff', fontSize: '16px', fontWeight: '700', whiteSpace: 'nowrap' }}>Notya <span style={{ color: '#2CB0AD' }}>Mali</span></span>
         </div>
       </nav>
 
