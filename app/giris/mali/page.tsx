@@ -51,11 +51,13 @@ export default function MaliGiris() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: R.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px))', fontFamily: CHROME_FONT.sans, color: R.ink, boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100dvh', background: R.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px))', fontFamily: CHROME_FONT.sans, color: R.ink, boxSizing: 'border-box', position: 'relative', overflow: 'hidden' }}>
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel='stylesheet' href={CHROME_FONT_HREF} />
+      {/* NOTYA-MALI-ARKAPLAN-01 — papercraft terazi motif, same faded look as the doctor chrome */}
+      <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'url(/mali/mali-arkaplan.jpg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right top', backgroundSize: 'min(560px, 58%) auto', opacity: 0.3, pointerEvents: 'none', zIndex: 0 }} />
       <ZiyaretSayaci />
-      <div style={{ background: R.paper, borderRadius: 24, padding: 'clamp(28px, 6vw, 44px)', maxWidth: 420, width: '100%', border: `1px solid ${R.border}`, boxSizing: 'border-box', boxShadow: '0 18px 50px rgba(58,44,34,0.08)' }}>
+      <div style={{ background: R.paper, borderRadius: 24, padding: 'clamp(28px, 6vw, 44px)', maxWidth: 420, width: '100%', border: `1px solid ${R.border}`, boxSizing: 'border-box', boxShadow: '0 18px 50px rgba(58,44,34,0.08)', position: 'relative', zIndex: 1 }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src='/mali/notya-mali-logo.png' alt='Notya Mali' style={{ height: 44, width: 'auto', objectFit: 'contain', margin: '0 auto 10px' }} />
