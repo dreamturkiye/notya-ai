@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
+import { ornekMusteriMiGorunum, ORNEK_ROZET } from '@/lib/mali/ornek/sabitler'
 
 // sb initialized per-call
 
@@ -17,7 +18,27 @@ export default function MusteriYonetimi() {
   const [editId, setEditId] = useState<string|null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [ornekMesgul, setOrnekMesgul] = useState(false)
   const [form, setForm] = useState({ sirket_adi:'', vergi_no:'', yetkili_kisi:'', telefon:'', email:'', faaliyet_alani:'', sirket_turu:'limited', notlar:'' })
+
+  const ornekVar = musteriler.some(ornekMusteriMiGorunum)
+
+  async function ornekEkle() {
+    setOrnekMesgul(true); setError('')
+    const res = await fetch('/api/mali/ornek', { method:'POST', headers:{ Authorization:'Bearer ' + token } })
+    const data = await res.json()
+    if (!data.success) setError(data.error || 'Örnek müşteri eklenemedi')
+    await load(token); setOrnekMesgul(false)
+  }
+
+  async function ornekKaldir() {
+    if (!confirm('Örnek müşteri ve tüm örnek verileri kaldırılsın mı?')) return
+    setOrnekMesgul(true); setError('')
+    const res = await fetch('/api/mali/ornek', { method:'DELETE', headers:{ Authorization:'Bearer ' + token } })
+    const data = await res.json()
+    if (!data.success) setError(data.error || 'Örnek müşteri kaldırılamadı')
+    await load(token); setOrnekMesgul(false)
+  }
 
   useEffect(() => {
     const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
@@ -75,7 +96,14 @@ export default function MusteriYonetimi() {
             <div style={{ fontSize:22, fontWeight:700, color:'#1E293B' }}>Müşteri Yönetimi</div>
             <div style={{ fontSize:13, color:'#8b7d70' }}>{musteriler.length} müşteri kayıtlı</div>
           </div>
-          <button onClick={() => router.push('/dashboard/mali/musteri-ekle')} style={{ background:'#10B981', border:'none', color:'#fff', padding:'10px 20px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>+ Yeni Müşteri</button>
+          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            {ornekVar ? (
+              <button onClick={ornekKaldir} disabled={ornekMesgul} title='Beta için eklenmiş örnek mükellefi ve tüm örnek verilerini kaldırır' style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C', padding:'10px 16px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:13 }}>{ornekMesgul?'Kaldırılıyor...':'Örnek müşteriyi kaldır'}</button>
+            ) : (
+              <button onClick={ornekEkle} disabled={ornekMesgul||!token} title='Beta tanıtımı için tamamı kurgusal, zengin örnek bir mükellef (Limited Şti., ~50 çalışan, 12 ay) oluşturur' style={{ background:'#EEF4FF', border:'1px solid #C7D7FE', color:'#2f4334', padding:'10px 16px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:13 }}>{ornekMesgul?'Ekleniyor...':'+ Örnek müşteri ekle'}</button>
+            )}
+            <button onClick={() => router.push('/dashboard/mali/musteri-ekle')} style={{ background:'#10B981', border:'none', color:'#fff', padding:'10px 20px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>+ Yeni Müşteri</button>
+          </div>
         </div>
 
         {showForm && (
@@ -105,14 +133,18 @@ export default function MusteriYonetimi() {
           <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:12, border:'1px solid #e7ddcb' }}>
             <div style={{ fontSize:40, marginBottom:12 }}>?</div>
             <div style={{ fontWeight:600, fontSize:16, color:'#1E293B', marginBottom:8 }}>Henüz müşteri eklenmedi</div>
-            <div style={{ color:'#8b7d70', fontSize:14 }}>Yukarıdaki butona tiklayarak ilk müşterinizi ekleyin</div>
+            <div style={{ color:'#8b7d70', fontSize:14, marginBottom:16 }}>İlk müşterinizi ekleyin — ya da Notya&apos;yı zengin örnek verilerle denemek için örnek bir mükellef oluşturun.</div>
+            <button onClick={ornekEkle} disabled={ornekMesgul||!token} style={{ background:'#2f4334', border:'none', color:'#fff', padding:'11px 22px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>{ornekMesgul?'Ekleniyor...':'Örnek müşteri oluştur (Limited Şti., ~50 çalışan, 12 ay)'}</button>
           </div>
         ) : (
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {musteriler.map(m => (
               <div key={m.id} style={{ background:'#fff', borderRadius:12, padding:'16px 20px', border:'1px solid #e7ddcb', display:'flex', justifyContent:'space-between', alignItems:'center', boxShadow:'0 1px 4px rgba(0,0,0,.04)' }}>
                 <div onClick={() => router.push('/dashboard/mali/musteri/' + m.id)} style={{ cursor:'pointer', flex:1 }}>
-                  <div style={{ fontWeight:600, fontSize:15, color:'#1E293B' }}>{m.sirket_adi}</div>
+                  <div style={{ fontWeight:600, fontSize:15, color:'#1E293B', display:'flex', alignItems:'center', gap:8 }}>
+                    {m.sirket_adi}
+                    {ornekMusteriMiGorunum(m) && <span style={{ background:'#FEF3C7', color:'#92400E', padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:700, letterSpacing:0.3 }}>{ORNEK_ROZET}</span>}
+                  </div>
                   <div style={{ fontSize:13, color:'#8b7d70', marginTop:2 }}>{m.yetkili_kisi} {m.telefon ? '| ' + m.telefon : ''} {m.vergi_no ? '| VN: ' + m.vergi_no : ''}</div>
                   {m.faaliyet_alani && <div style={{ fontSize:12, color:'#a99e90', marginTop:2 }}>{m.faaliyet_alani}</div>}
                   <div style={{ fontSize:11, color:'#2f4334', marginTop:4, fontWeight:600 }}>Dosyayı aç →</div>
