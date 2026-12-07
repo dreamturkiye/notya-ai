@@ -131,29 +131,44 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
 
   // The müşavir's name for the account cluster. Same Supabase session the mali pages already use; the pages own the
   // auth gate (they redirect to /giris/mali), so this only reads a name and never redirects.
+  //
+  // MALI-ISIM-01 (Kaan, 2026-12-07 — düzeltme): üst çubukta adın hiç görünmeme nedeni, bu sorgunun users tablosunda
+  // OLMAYAN `avatar_url` sütununu da istemesiydi; PostgREST böyle bir seçimde bütün satır okumasını 400 ile reddeder,
+  // `u` null döner ve yetkili ad kaynağı `full_name` ("Kaan Arıoğlu") kaybolurdu — sonra `ad` boş kalıp `ad || ' '`
+  // tek bir boşluk gönderiyor, KabukGorunumu bunu olduğu gibi çizince satır görünmez oluyordu. Hesabım adı BAŞARIYLA
+  // gösteriyor çünkü yalnız `full_name,first_name,last_name` seçiyor. Burada da birebir o yol kullanılır; e-posta/meta
+  // yedeği sorgudan ÖNCE hesaplandığı için bir sorun olsa bile ad asla boş kalmaz.
   useEffect(() => {
-    (async () => {
+    const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+
+    async function adiCoz() {
       try {
-        const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
         const { data: { session } } = await sb.auth.getSession();
         if (!session) return;
-        const { data: u } = await sb.from('users').select('first_name,last_name,full_name,avatar_url').eq('id', session.user.id).single();
-        const uu = (u ?? {}) as { full_name?: string; first_name?: string; last_name?: string };
-        const adSoyad = `${uu.first_name ?? ''} ${uu.last_name ?? ''}`.trim();
         const meta = (session.user.user_metadata ?? {}) as { full_name?: string; name?: string };
         const epostaAdi = (session.user.email ?? '').split('@')[0];
-        const isim = String(uu.full_name || adSoyad || meta.full_name || meta.name || epostaAdi || '').trim();
+        let isim = String(meta.full_name || meta.name || epostaAdi || '').trim();
+        try {
+          const { data: u } = await sb.from('users').select('full_name,first_name,last_name').eq('id', session.user.id).maybeSingle();
+          const uu = (u ?? {}) as { full_name?: string; first_name?: string; last_name?: string };
+          const adSoyad = `${uu.first_name ?? ''} ${uu.last_name ?? ''}`.trim();
+          const dbIsim = String(uu.full_name || adSoyad || '').trim();
+          if (dbIsim) isim = dbIsim;
+        } catch { /* DB adı okunamazsa meta/e-posta yedeği kalır */ }
         if (isim) setAd(isim);
-        if (u?.avatar_url) setAvatarUrl(String(u.avatar_url));
-        // MALI-AYARLAR-PARITE-01: müşavirin kendi profil fotoğrafı (şifreli data URL) — doktor
-        // DoktorChrome ile aynı desen; üst çubukta "M" baş harfinin yerine geçer. users.avatar_url
-        // yedek kalır.
+        // MALI-AYARLAR-PARITE-01: müşavirin kendi profil fotoğrafı (şifreli data URL) — doktor DoktorChrome ile aynı
+        // desen; üst çubukta "M" baş harfinin yerine geçer. (users.avatar_url sütunu YOK; avatar yalnız bu uçtan gelir.)
         try {
           const r = await fetch('/api/mali/profil/avatar', { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
           if (r.ok) { const d = await r.json(); if (d?.avatar?.dataUrl) setAvatarUrl(d.avatar.dataUrl); }
         } catch { /* baş harf avatarı geçerli son durum */ }
       } catch { /* cluster just shows less */ }
-    })();
+    }
+
+    void adiCoz();
+    // Soğuk açılışta oturum geç hidrate olursa (chrome yalnız bir kez mount olur) adı yine çöz.
+    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => { if (session) void adiCoz(); });
+    return () => { try { sub.subscription.unsubscribe(); } catch { /* yok */ } };
   }, []);
 
   // Hesabım'dan fotoğraf değişince üst çubuk anında güncellensin (doktor 'notya-avatar-guncellendi' deseni).
