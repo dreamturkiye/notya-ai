@@ -6268,3 +6268,32 @@ Open items (do NOT block the demo — demo runs client-side on sample + localSto
   richer Ayşe clinical-answer corpus (İlk 10 → audit), hasta portalı "Ameliyatım" chapter deepening
   beyond the shared Takip bolt-on, procedure-specific postop timelines beyond the 1/7/14/42 base,
   and a shareable audit HTML. Finish post-demo; none are Turkey-only regulatory.
+
+## CERRAHI-GORSEL / CERRAHI-DERINLIK (both surgical branches — logged 2026-12-06, PR #741 branch feat/cerrahi-derinlik)
+
+The surgical-visual tooling (on-photo drawing, before/after gallery, per-procedure onam+plan+postop) now
+serves BOTH estetik-cerrahi (Özel Branş) and plastik-cerrahi (TUS). Branş-specific to the two surgical
+branches, NOT core-to-40. Open items:
+- **CERRAHI-GORSEL-REFACTOR** — 2026-12-06 — owner **Claude**. The shared components/engines
+  (`CerrahiPlanlamaTuvali`, `OnceSonraGaleri`, `EstetikOnamStudyo`, `engines/{planlama,galeri,onam,postop,kaynaklar}`)
+  physically live under `specialties/estetik-cerrahi/` but are imported by the plastik-cerrahi
+  `/doktor-tools/plastik-*` pages. They are gated to both surgical branches (no cross-branch render). Optional
+  cleanliness refactor: relocate them to a neutral `specialties/cerrahi/` (or `components/cerrahi/`) module that
+  both branches import, so neither branş "owns" shared code. Not required functionally.
+- **CERRAHI-FOTO-KALICILIK-PLASTIK** — 2026-12-06 — extends ESTETIK-CERRAHI-FOTO-KALICILIK: migration 226
+  (`estetik_foto`, `estetik_cizim`) serves BOTH branches (rows are doctor-scoped; a plastik-cerrahi doctor's
+  rows are isolated the same way). When wiring server routes, gate photo/cizim write to BOTH surgical
+  specialties (not just estetik). Demo is client-side; apply migration post-demo.
+- **CERRAHI-DERINLIK** — 2026-12-06 — owner **Claude (+ Dr. Gökhan for clinical/sources)**. Remaining
+  pediatri-parity depth for both branches (none Turkey-only regulatory; none block the demo):
+  (1) Ayşe **İlk 10 → 100 clinical-answer corpus** for estetik-cerrahi + plastik-cerrahi — NOTE: the NL
+  data-query contract `ALTIN_SORULAR` (`lib/doktor/aramaAltinSorular.ts`) is a FIXED 5-pilot-branch union
+  ('pediatri'|'goz'|'kd'|'dahiliye'|'derm') and the AKKS gold-answer bank is founder-eval tooling; seeding the
+  surgical corpus means extending the AKKS bank (and, if branch data-queries are wanted, the AltinBrans union +
+  parser contract + aramaAltinSorular tests) — a dedicated job, cited to TPRECD/ASPS/ISAPS, latest edition, no
+  invented years. (2) **Branş intake form set** (pediatri `lib/intake/*` muadili) for the two surgical branches.
+  (3) Hasta portalı **"Ameliyatım"** chapter beyond the shared Takip bolt-on. (4) `plastik-cerrahi` chapter /
+  Yaram clinical deepening (yara/greft/foto engines). (5) Formal **protokolKutuphanesi** registration for both
+  branches with Dr. Gökhan-verified editions (until then sources live in `engines/kaynaklar.ts`, no years).
+  DONE in PR #741: procedure-specific **postop follow-up timelines** (`engines/postop.ts`), wired into the
+  onam/plan studio on both branches.
