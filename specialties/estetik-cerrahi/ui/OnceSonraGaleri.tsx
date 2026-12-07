@@ -32,8 +32,9 @@ function kimlik(): string {
   return `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-export function OnceSonraGaleri({ patientId = '' }: { patientId?: string }) {
-  const [fotolar, setFotolar] = useState<GaleriFoto[]>([...ORNEK_FOTOLAR])
+// İki cerrahi branşta da kullanılır; başlangıç örnek seti props ile gelir.
+export function OnceSonraGaleri({ patientId = '', baslangic = ORNEK_FOTOLAR }: { patientId?: string; baslangic?: GaleriFoto[] }) {
+  const [fotolar, setFotolar] = useState<GaleriFoto[]>([...baslangic])
   const [islem, setIslem] = useState<string>(GALERI_ISLEMLERI[0])
   const [faz, setFaz] = useState<FazTuru>('once')
   const [aci, setAci] = useState<Aci>('on')

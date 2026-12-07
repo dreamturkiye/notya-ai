@@ -59,4 +59,29 @@ export const ORNEK_PLAN: PlanlamaKatmani = {
   ],
 }
 
+// ── Plastik, Rekonstrüktif ve Estetik Cerrahi (TUS branşı) için ÖRNEK vaka ──
+// Rekonstrüktif + estetik örnek: meme rekonstrüksiyonu + skar revizyonu. Yine sentetik silüet, "ÖRNEK".
+export const ORNEK_FOTOLAR_PLASTIK: GaleriFoto[] = [
+  { id: 'pl-meme-on-once', islem: 'Meme rekonstrüksiyonu', faz: 'once', aci: 'on', cekim: '2026-08-05', kaynak: govdeSilueti('Meme rekonstrüksiyonu ön · önce', '#f3efe7', 30), boyut: 40000, ornekMi: true },
+  { id: 'pl-meme-on-sonra', islem: 'Meme rekonstrüksiyonu', faz: 'sonra', aci: 'on', cekim: '2026-11-10', kaynak: govdeSilueti('Meme rekonstrüksiyonu ön · sonra', '#eef2ef', 42), boyut: 41000, ornekMi: true },
+  { id: 'pl-skar-yakin-once', islem: 'Skar revizyonu', faz: 'once', aci: 'yakin', cekim: '2026-09-02', kaynak: yuzSilueti('Skar revizyonu yakın · önce', '#f3efe7', 60), boyut: 39000, ornekMi: true },
+  { id: 'pl-skar-yakin-sonra', islem: 'Skar revizyonu', faz: 'sonra', aci: 'yakin', cekim: '2026-11-20', kaynak: yuzSilueti('Skar revizyonu yakın · sonra', '#eef2ef', 30), boyut: 39500, ornekMi: true },
+]
+
+/** ÖRNEK plastik planlama — flep / skar revizyon planı (göreli koordinat; tanı/doz yok). */
+export const ORNEK_PLAN_PLASTIK: PlanlamaKatmani = {
+  surum: 1,
+  enBoyOrani: 480 / 600,
+  olcek: null,
+  islem: 'Skar revizyonu',
+  not: 'ÖRNEK plan — eliptik eksizyon ve flep yönü işareti (karar desteği).',
+  ornekMi: true,
+  sekiller: [
+    { id: 'pl1', tur: 'elips', renk: '#b4182d', kalinlik: 3, noktalar: [{ x: 0.42, y: 0.44 }, { x: 0.60, y: 0.56 }] },
+    { id: 'pl2', tur: 'cizgi', renk: '#1d4ed8', kalinlik: 3, noktalar: [{ x: 0.46, y: 0.50 }, { x: 0.56, y: 0.50 }] },
+    { id: 'pl3', tur: 'ok', renk: '#047857', kalinlik: 3, noktalar: [{ x: 0.40, y: 0.62 }, { x: 0.52, y: 0.52 }], metin: 'flep yönü' },
+    { id: 'pl4', tur: 'metin', renk: '#3b2e24', kalinlik: 2, noktalar: [{ x: 0.18, y: 0.28 }], metin: 'Z-plasti planı' },
+  ],
+}
+
 export const DEMO_UYARI = 'ÖRNEK demo verisi — gerçek hasta değildir. Sentetik silüet görseller.'
