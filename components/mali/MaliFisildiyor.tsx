@@ -2,18 +2,24 @@
 
 /**
  * MALI-FISILTI-01 — "Derya fısıldıyor": the mali proactive whisper card, the mali analogue of the
- * doctor's NotyaFisildiyor. One most-urgent item at a time (beyan/belge/onay/iş/mevzuat), cream/pine,
- * with "Gizle" / "7 gün sonra hatırlat" (reused fact-bound hide — the item returns when the fact
+ * doctor's NotyaFisildiyor. One most-urgent item at a time (beyan/belge/onay/iş/mevzuat). Shares the
+ * doctor Fısıltı's light-blue visual identity (Kaan, 2026-12-07: "doktorlar gibi aynı renk, açık
+ * mavi"). "Gizle" / "7 gün sonra hatırlat" (reused fact-bound hide — the item returns when the fact
  * changes and self-clears when resolved). Calls /api/mali/fisilti. Müşavir-scoped by the token.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CHROME_RENK, CHROME_FONT } from '@/lib/doktor/chromeTheme'
+import { CHROME_FONT } from '@/lib/doktor/chromeTheme'
 
-const R = CHROME_RENK
+// Light-blue Fısıltı palette — identical to the doctor NotyaFisildiyor identity (sampled blue-green leaf tones).
+const FIS_BG1 = '#d0d8d5'
+const FIS_BG2 = '#dde3e0'
+const FIS_BORDER = 'rgba(30,51,54,0.18)'
+const FIS_INK = '#1e3336'
+const FIS_VURGU = '#2f5155'
+const FIS_MUTED = '#3f5b5f'
+
 type Item = { id: string; kaynak: string; musteriId: string; musteriAd: string; baslik: string; detay: string[]; enErkenTarih: string | null; hedefYol: string; toplamBekleyen: number }
-
-const KAYNAK_RENK: Record<string, string> = { beyan: R.warn, is: R.warn, onay: R.gold, belge: R.pine, mevzuat: R.muted }
 
 export default function MaliFisildiyor() {
   const router = useRouter()
@@ -51,32 +57,31 @@ export default function MaliFisildiyor() {
 
   if (yukleniyor || !item) return null
 
-  const renk = KAYNAK_RENK[item.kaynak] || R.pine
   const tarih = item.enErkenTarih ? new Date(item.enErkenTarih).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
 
   return (
-    <div style={{ background: R.paper, border: `1px solid ${R.border}`, borderInlineStart: `4px solid ${renk}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16, fontFamily: CHROME_FONT.sans }}>
+    <div style={{ background: `linear-gradient(165deg, ${FIS_BG1}, ${FIS_BG2})`, border: `1px solid ${FIS_BORDER}`, borderInlineStart: `4px solid ${FIS_VURGU}`, borderRadius: 14, padding: '16px 18px', marginBottom: 16, fontFamily: CHROME_FONT.sans, boxShadow: '0 12px 28px rgba(30,51,54,0.1)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: renk, letterSpacing: 0.3 }}>DERYA FISILDIYOR{toplam > 1 ? ` · ${toplam} bekleyen` : ''}</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: FIS_VURGU, letterSpacing: 0.3 }}>DERYA FISILDIYOR{toplam > 1 ? ` · ${toplam} bekleyen` : ''}</div>
         <div style={{ position: 'relative' }}>
-          <button onClick={() => setMenu(v => !v)} disabled={mesgul} style={{ background: 'transparent', border: `1px solid ${R.border}`, borderRadius: 999, color: R.muted, fontSize: 12, padding: '4px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>Gizle</button>
+          <button onClick={() => setMenu(v => !v)} disabled={mesgul} style={{ background: 'transparent', border: `1px solid ${FIS_BORDER}`, borderRadius: 999, color: FIS_MUTED, fontSize: 12, padding: '4px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>Gizle</button>
           {menu && (
-            <div style={{ position: 'absolute', insetInlineEnd: 0, top: 34, background: R.paper, border: `1px solid ${R.border}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(58,44,34,0.12)', zIndex: 5, minWidth: 180 }}>
+            <div style={{ position: 'absolute', insetInlineEnd: 0, top: 34, background: '#eef2f1', border: `1px solid ${FIS_BORDER}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(30,51,54,0.12)', zIndex: 5, minWidth: 180 }}>
               <button onClick={() => gizle('7gun')} style={menuBtn}>7 gün sonra hatırlat</button>
-              <button onClick={() => gizle('kalici')} style={{ ...menuBtn, borderTop: `1px solid ${R.border}` }}>Kalıcı gizle</button>
+              <button onClick={() => gizle('kalici')} style={{ ...menuBtn, borderTop: `1px solid ${FIS_BORDER}` }}>Kalıcı gizle</button>
             </div>
           )}
         </div>
       </div>
       <div onClick={() => router.push(item.hedefYol)} style={{ cursor: 'pointer' }}>
-        <div style={{ fontSize: 16, fontWeight: 600, color: R.ink, fontFamily: CHROME_FONT.serif }}>{item.baslik}</div>
-        {item.musteriAd && <div style={{ fontSize: 13, color: R.muted, marginTop: 2 }}>{item.musteriAd}{tarih ? ` · ${tarih}` : ''}</div>}
-        {item.detay.length > 0 && <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, color: R.ink, fontSize: 13 }}>{item.detay.slice(0, 4).map((d, i) => <li key={i}>{d}</li>)}</ul>}
-        <div style={{ fontSize: 12, color: R.pine, fontWeight: 600, marginTop: 8 }}>Aç →</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: FIS_INK, fontFamily: CHROME_FONT.serif }}>{item.baslik}</div>
+        {item.musteriAd && <div style={{ fontSize: 13, color: FIS_MUTED, marginTop: 2 }}>{item.musteriAd}{tarih ? ` · ${tarih}` : ''}</div>}
+        {item.detay.length > 0 && <ul style={{ margin: '8px 0 0', paddingInlineStart: 18, color: FIS_INK, fontSize: 13 }}>{item.detay.slice(0, 4).map((d, i) => <li key={i}>{d}</li>)}</ul>}
+        <div style={{ fontSize: 12, color: FIS_VURGU, fontWeight: 600, marginTop: 8 }}>Aç →</div>
       </div>
-      {ozet && <div style={{ fontSize: 12, color: R.muted, marginTop: 10, borderTop: `1px solid ${R.border}`, paddingTop: 8 }}>{ozet}</div>}
+      {ozet && <div style={{ fontSize: 12, color: FIS_MUTED, marginTop: 10, borderTop: `1px solid ${FIS_BORDER}`, paddingTop: 8 }}>{ozet}</div>}
     </div>
   )
 }
 
-const menuBtn: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'start', background: 'transparent', border: 'none', color: '#3b2e24', fontSize: 13, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit' }
+const menuBtn: React.CSSProperties = { display: 'block', width: '100%', textAlign: 'start', background: 'transparent', border: 'none', color: FIS_INK, fontSize: 13, padding: '10px 14px', cursor: 'pointer', fontFamily: 'inherit' }
