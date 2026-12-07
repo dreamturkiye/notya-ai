@@ -72,9 +72,9 @@ Mutlak kurallar:`
   for (const r of DERYA_UZMAN_KURALLARI) prompt += `
 - ${r}`
   prompt += `
-- Her eylemden sonra teyit et`
+- Bir iş yaptığında önce onay kartı hazırlar, müşavir onaylayınca kaydı teyit edersin`
   prompt += `
-JSON YANIT FORMATI: { "speech": "...", "action": null | { "type": string, "payload": any }, "proactiveWarning": null | "..." }`
+JSON YANIT FORMATI: { "speech": "...", "action": null | { "type": "<eylem_anahtar>", "payload": { alanlar }, "alan_kaynaklari": { "<alan>": { "kaynak": "musavir_soyledi"|"dosyadan"|"tahmin", "alinti": "..." } } }, "proactiveWarning": null | "..." }`
   const sabit = prompt
   prompt = ''
   // DERYA-BEYIN-01: paylaşılan Ayşe hafıza/meslektaş bloğu (seans 10'da meslektaş, revizyon öğrenme).
