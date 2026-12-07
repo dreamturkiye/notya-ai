@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { getBeyanTakvimi, MEVZUAT_DATABASE } from '@/lib/ai/mevzuatEngine'
 import { KonsolBaslik, KonsolBolum, KonsolKart, KonsolButon, IstatIzgara, IstatKart, AracIzgara, AracKart, CHROME_RENK } from '@/components/doktor/konsol/KonsolUI'
+import MaliFisildiyor from '@/components/mali/MaliFisildiyor'
 
 // One palette, the doctor app's: pine = primary/positive, gold-amber = caution, warn = alert, ink = neutral text.
 const G = CHROME_RENK.ink
@@ -113,6 +114,9 @@ export default function MaliDashboard() {
 
         {/* GREETING */}
         <KonsolBaslik kicker="Mali Müşavir" baslik={selamla()} />
+
+        {/* MALI-FISILTI-01 — proactive whisper (beyan/belge/onay/iş/mevzuat), one most-urgent card */}
+        <MaliFisildiyor />
 
         {/* STATS — from real tables */}
         <div style={{marginBottom:24}}>

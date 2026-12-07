@@ -26,7 +26,7 @@ export interface MaliPersona {
 export const MALI_PERSONAS: Record<MaliPersonaId, MaliPersona> = {
   deryayılmaz: {
     id: 'deryayılmaz',
-    name: 'Uzm. Derya Yılmaz',
+    name: 'Uzman Derya Yılmaz',
     title: 'Mali Müşavir & SMMM',
     oda: 'İstanbul SMMM Odası',
     yil: 15,

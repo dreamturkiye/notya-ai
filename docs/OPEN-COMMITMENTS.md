@@ -6462,3 +6462,41 @@ Design doc is the source of truth. Voice/ses-kilit untouched (`--denetle` 42/unc
 - Hard safety (built + tested now, re-affirmed): no CAPTCHA/bot-detection defeat (engelKarari →
   api_fallback / mudahale_gerekli); every run gated on `mali_musteri_yetki` consent; credentials
   ciphertext-at-rest, decrypted only in-worker then zeroized, never in logs/audit.
+
+## MALI-FISILTI-01 + mali UI fixes (Asistan page, Derya avatar, doctor-asset leak — 2026-12-07)
+
+**Fısıltı ported to mali (one system, not a duplicate):** the doctor proactive "Fısıltı" layer is
+ported to the müşavir console. Reused the doctor engine's correctness-critical hide primitives
+(fact-bound sha256 + "7 gün" window, `lib/doktor/fisiltiGizle.ts` — imported, not re-implemented) and
+the one-card / oldest-most-urgent-first / self-clears-when-resolved pattern; injected the mali domain
+(`lib/mali/fisilti/*`). It UNIFIES the SAME facts the existing reminders already hold — beyan takvimi,
+eksikBelge (the hatırlatma cron's own engine), the onay queue, worker jobs, mevzuat snapshot — so one
+set of facts is sent outbound to the mükellef by the cron AND surfaced inbound to the müşavir here.
+Surfaces per mükellef: yaklaşan/geçmiş beyan son günleri, eksik belgeler, onay bekleyen işlemler, geç
+kalan/takılan işler, mevzuat uyarıları. Derya summarizes them (text only, `ozet.ts`). Mali-gated;
+doctor fısıltı unchanged (no doctor file edited). Console: `/api/mali/fisilti` + `MaliFisildiyor` on
+the mali dashboard.
+
+### Migration to apply (flag for Kaan — Supabase; after 230)
+- `231_mali_fisilti_gizlenen.sql` — mali-scoped whisper hide store (separate from doctor
+  `fisilti_gizlenen`). RLS enabled, no policy (094/227 pattern). **NOT YET APPLIED.** Apply, verify
+  via information_schema, record the dated result.
+
+### Mali UI fixes (same round)
+- Mali Asistan (Derya) page moved off the old dark theme to the shared cream/pine look
+  (CHROME_RENK/CHROME_FONT) + Derya avatar; DOUBLE greeting fixed to ONE (removed the client-injected
+  onConnect bubble — the agent speaks its own single greeting); "Uzm. Derya" → "Uzman Derya",
+  "Mali Musavir" → "Mali Müşavir" on screen + in the persona prompt (`maliPersonaEngine.ts`).
+- **Desktop Safari two-way-voice bug fixed at PAGE level (no locked change; manifest 42/unchanged):**
+  the AudioContext + mic are now unlocked synchronously inside the click gesture BEFORE the signed-url
+  `await` (the old order spent Safari's gesture token, leaving the SDK's AudioContext suspended → both
+  mic input and Derya playback dead). `app/asistan/mali/page.tsx::sesKilidiAc`.
+  - NOTE: the agent's SPOKEN greeting wording lives in the ElevenLabs agent config (agent_id), not in
+    code — cannot be changed from the repo; flag for Kaan if the spoken opening still needs wording.
+- Belge Yükle "Derya Hazır" banner: "AI" badge → Derya avatar (`/derya-avatar.png`).
+- **Doctor-image leak fixed:** the shared chrome showed `/doktor-chrome/plant.jpg` (a stethoscope +
+  medical leaves — doctor artwork) on EVERY mali console page via MaliChrome. Replaced with a
+  mali-appropriate decorative asset `public/mali/mali-bitki.svg` (pine/gold leaves + a ₺ coin). One
+  central fix covers all mali pages (dashboard, mali-tools, asistan, session). Doctor pages untouched.
+- Derya avatar assets already in repo: `public/derya-avatar.png` / `.jpg`, `public/doctors/dr_derya.jpg`
+  (no fabrication needed).

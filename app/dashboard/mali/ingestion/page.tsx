@@ -100,7 +100,8 @@ export default function IngestionPage() {
         </div>
 
         <div style={{background:'linear-gradient(135deg,#7C3AED,#2f4334)',borderRadius:14,padding:'14px 18px',marginBottom:20,display:'flex',gap:12,alignItems:'center'}}>
-          <div style={{width:44,height:44,background:'rgba(255,255,255,.2)',borderRadius:12,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,fontSize:11,color:'white',flexShrink:0}}>AI</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/derya-avatar.png" alt="Uzman Derya" style={{width:44,height:44,borderRadius:12,objectFit:'cover',flexShrink:0,border:'1px solid rgba(255,255,255,.35)'}} />
           <div>
             <div style={{color:'white',fontWeight:700,fontSize:15}}>Derya Hazır</div>
             <div style={{color:'rgba(255,255,255,0.8)',fontSize:13}}>Belgeleri yükleyin, Derya analiz edip beyan takvimini günceller.</div>
