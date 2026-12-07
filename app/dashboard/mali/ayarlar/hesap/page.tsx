@@ -11,13 +11,14 @@ export const dynamic = 'force-dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import DoktorAvatar from '@/components/doktor/DoktorAvatar'
+import FotoKirp from '@/components/mali/FotoKirp'
 import { AVATAR_IZINLI_MIME, AVATAR_MAX_BYTES, avatarDogrula, AvatarGecersizError } from '@/lib/doktor/avatar'
 import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 
 const AVATAR_OLAY = 'notya-mali-avatar-guncellendi'
 const AVATAR_ONBELLEK = 'notya_mali_avatar'
 
-async function kucultGorsel(dosya: File): Promise<Blob> {
+async function kucultGorsel(dosya: Blob): Promise<Blob> {
   if (!dosya.type.startsWith('image/')) return dosya
   const url = URL.createObjectURL(dosya)
   try {
@@ -46,6 +47,7 @@ export default function MaliHesabimPage() {
   const [fotoUrl, setFotoUrl] = useState<string | null>(null)
   const [avatarDurum, setAvatarDurum] = useState<'yukleniyor' | 'bos' | 'kaydediyor' | 'kaydedildi'>('yukleniyor')
   const [avatarHata, setAvatarHata] = useState('')
+  const [kirpDosya, setKirpDosya] = useState<File | null>(null)
   const dosyaRef = useRef<HTMLInputElement>(null)
 
   const [yeni, setYeni] = useState('')
@@ -79,15 +81,25 @@ export default function MaliHesabimPage() {
     try { window.dispatchEvent(new CustomEvent(AVATAR_OLAY, { detail: { dataUrl: deger } })) } catch { /* yok */ }
   }
 
-  async function fotoSecildi(dosya: File | undefined) {
+  // Fotoğraf seçilince DOĞRUDAN yükleme yok: önce kırpma/konumlandırma penceresi açılır (MALI-FOTO-KIRP-01).
+  function fotoSecildi(dosya: File | undefined) {
     if (!dosya || !token) return
     setAvatarHata('')
     if (!(AVATAR_IZINLI_MIME as readonly string[]).includes(dosya.type || '')) {
-      setAvatarHata('JPEG, PNG veya WebP bir görsel seçin.'); return
+      setAvatarHata('JPEG, PNG veya WebP bir görsel seçin.')
+      if (dosyaRef.current) dosyaRef.current.value = ''
+      return
     }
+    setKirpDosya(dosya)
+  }
+
+  // Kırpma penceresinden gelen (ortalanmış, 512×512 JPEG) blob'u MEVCUT akışla yükler.
+  async function avatarYukle(blob: Blob) {
+    if (!token) return
+    setAvatarHata('')
     setAvatarDurum('kaydediyor')
-    let gonderilecek: Blob = dosya
-    try { gonderilecek = await kucultGorsel(dosya) } catch { gonderilecek = dosya }
+    let gonderilecek: Blob = blob
+    try { gonderilecek = await kucultGorsel(blob) } catch { gonderilecek = blob }
     try { avatarDogrula(gonderilecek.type || 'image/jpeg', gonderilecek.size) }
     catch (e) { setAvatarDurum('bos'); setAvatarHata(e instanceof AvatarGecersizError ? e.message : 'Fotoğraf kabul edilmedi'); return }
     try {
@@ -201,6 +213,15 @@ export default function MaliHesabimPage() {
           Çıkış Yap
         </button>
       </div>
+
+      {kirpDosya && (
+        <FotoKirp
+          dosya={kirpDosya}
+          kaydediliyor={avatarDurum === 'kaydediyor'}
+          onKaydet={async (blob) => { await avatarYukle(blob); setKirpDosya(null) }}
+          onVazgec={() => { setKirpDosya(null); if (dosyaRef.current) dosyaRef.current.value = '' }}
+        />
+      )}
     </div>
   )
 }
