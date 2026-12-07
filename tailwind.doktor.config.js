@@ -14,6 +14,8 @@ module.exports = {
     // NOTYA-DEMO-01: /demo imports the same stylesheet.
     "./app/demo/**/*.{js,ts,jsx,tsx}",
     "./components/demo/**/*.{js,ts,jsx,tsx}",
+    // NOTYA-MALI-GORUNUM-01: /mali shares the same compiled stylesheet and .doktor-lp scope as /doktor.
+    "./app/mali/**/*.{js,ts,jsx,tsx}",
     // SEO-2026-11: /branslar, /ozellikler, /rehber, /videolar (route group; parentheses bracketed for the glob) + their blocks.
     "./app/[(]pazarlama[)]/**/*.{js,ts,jsx,tsx}",
     "./components/pazarlama/**/*.{js,ts,jsx,tsx}",

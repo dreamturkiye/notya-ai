@@ -1,9 +1,12 @@
 {
   "kural": ".cursor/rules/ses-omurga-kilidi.mdc",
-  "onay": "Kaan-onay: 2026-12-05 — GO: icd_ekle eyleminin sesli asistandan erişilebilir olması (AYSE-KAYIT-DUZENLEME-SES-01). Yazma yalnız sesli onaydan (sesliOnay) sonra; yanıt üretimi/model/TTS davranışı DEĞİŞMEDİ, yalnız araç sunumu + sesli onaylı yazma eklendi.",
-  "guncelleme": "2026-12-05",
+  "onay": "Kaan-onay: 2026-12-06 GO: SES-OMURGA-V2 mali/avukat/klinik signed-url rotalarina uygulandi (konusma arg: turn_v3, asr quality:high, skip_turn, TR soft-timeout, dil tr); doktor rotasi degismedi",
+  "guncelleme": "2026-12-06",
   "dosyalar": {
     ".cursor/rules/ses-omurga-kilidi.mdc": "fa7dcef64483f66ea83cebd1b9b6286bfccd5b16ccabc611366ffcc257ef80fa",
+    "app/api/asistan/avukat-signed-url/route.ts": "0008067c7d60f36c1aae2e02e8826b63fcb6dff63bb58cbe7ca7b559310f9915",
+    "app/api/asistan/klinik-signed-url/route.ts": "6b565b9e525b701c034676f43374e3ab893748a783363d7e9c5cd9edf5044814",
+    "app/api/asistan/mali-signed-url/route.ts": "a41f22030a3ed072cd2bf914d7f08a1f2627be5cd5043eae82c943dcf41d3e58",
     "app/api/asistan/ses-ekran/route.ts": "4fa0f2e003a5e8312c3b7fc3cbc8199cd5a962d4ef02f8d82e6214348671f1e3",
     "app/api/asistan/ses-llm/v1/chat/completions/route.ts": "4efdf3f94f51837c2f84deb3344e4ed2f7f6a30ec323d692220b68609e8339f0",
     "app/api/asistan/signed-url/route.ts": "63706277a766f49d907e07460f6641fee88e3996ef91176bee106c1febe94ca5",
