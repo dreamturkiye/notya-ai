@@ -56,6 +56,9 @@ const navItems: MaliNavItem[] = [
   { label: 'Müşteri ekle', route: '/dashboard/mali/musteri-ekle', ikon: 'hastalar', grup: 'calisma' },
   { label: 'Görüşme', route: '/session/mali', ikon: 'mesajlar', grup: 'calisma' },
   { label: 'Belge Yükle', route: '/dashboard/mali/ingestion', ikon: 'gelenBelgeler', grup: 'calisma' },
+  // MALI-TAKVIM-01 / MALI-GOREV-01: Müşteri-Dosyası-merkezli büro omurgası — takvim panosu + görevler.
+  { label: 'Takvim', route: '/dashboard/mali/takvim', ikon: 'randevular', grup: 'calisma' },
+  { label: 'Görevler', route: '/dashboard/mali/gorevler', ikon: 'raporlar', grup: 'calisma' },
   { label: 'Hatırlatma', route: '/dashboard/mali/hatirlatma', ikon: 'randevular', grup: 'calisma' },
   { label: 'Rapor', route: '/dashboard/mali/aylik-rapor', ikon: 'raporlar', grup: 'diger' },
   { label: 'Araçlar', route: '/mali-tools', ikon: 'araclar', grup: 'diger' },

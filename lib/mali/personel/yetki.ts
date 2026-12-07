@@ -110,6 +110,12 @@ export const MALI_ROTA_YETKILERI: readonly MaliKural[] = [
   K('/api/mali/portal', 'gorusme', 'gorusme'),
   K('/api/mali/hatirlatma', 'hatirlatma', 'hatirlatma'),
   K('/api/mali/takvim', 'hatirlatma', 'hatirlatma'),
+  // MALI-TAKVIM-01: the read-only Takvim panosu aggregation (Bugün/Bu Hafta/Bu Ay).
+  K('/api/mali/takvim-pano', 'hatirlatma', null),
+  // MALI-GOREV-01: every staff role may SEE görevler assigned to them (musteri.liste); creating /
+  // completing a görev needs 'hatirlatma' (sekreter / ofis_asistani / muhasebe_elemani — not stajyer).
+  // Reassigning a görev to another staff member is owner-only (enforced in-route).
+  K('/api/mali/gorev', 'musteri.liste', 'hatirlatma'),
 
   // ── own account (every staff role)
   K('/api/mali/profil/avatar', 'hesap.kendi', 'hesap.kendi'),

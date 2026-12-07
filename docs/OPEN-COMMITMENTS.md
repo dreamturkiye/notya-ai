@@ -1,5 +1,42 @@
 # OPEN COMMITMENTS — Notya AI
 
+## MALI-GOREV-01 / MALI-TAKVIM-01 — Müşteri-Dosyası-merkezli büro omurgası (Faz 1), logged 2026-12-07. Owner: Claude. Built on `feat/mali-takvim-gorev` (off origin/main, #748–#754 dahil). Türkiye-only (mali is not in the country builds → NO country-parity carry; see ULKE-TASIMA-KUYRUGU.md note).
+
+Built on the branch (reuse, not fork — no parallel system):
+- **Görev sistemi** — new table `mali_gorevler` (migration 237), `lib/mali/gorev/{tipler,otomasyon,yaz,sunucu}.ts`,
+  API `/api/mali/gorev` (GET list role+kapsam-scoped / POST create / PATCH durum+assign). Human/office task,
+  distinct from the agent `mali_worker_isleri` but linkable; musavir_id isolation + atanan_personel scope
+  (reuses `lib/mali/personel` + `maliEkipKullanici`); lifecycle audited in `mali_islem_log` (denetimKaydi
+  enum extended with `gorev_olustur|gorev_durum|gorev_ata`). UI `/dashboard/mali/gorevler`.
+- **Takvim panosu** — read-only aggregation `/api/mali/takvim-pano` (SEPARATE from the existing
+  `/api/mali/takvim` beyan-alert/Telegram tool, which is untouched) + `lib/mali/takvim/{panel,resmiTatiller}.ts`
+  + page `/dashboard/mali/takvim`. Bugün/Bu Hafta/Bu Ay over beyan (per-mükellef durum), eksik belge, onay
+  bekleyen, görev, mevzuat, Türkiye resmî tatilleri (in-repo static, religious days marked tahmini). "Takvim"
+  + "Görevler" added to the mali nav.
+- **Sekreter görev otomasyonu** — `sekreterGorevleriOlustur` (eksik belge → belge_topla görev with Derya's
+  reminder as taslak_mesaj; yaklaşan beyan → ara görev), idempotent via `otomatik_anahtar`; runs
+  opportunistically on the görev list GET. Completing a görev self-clears the Fısıltı (app-internal bildirim).
+- **Derya komutları** — 3 eylem definitions wired through the existing eylem layer (#748): `haftalik_beyan_hazirla`,
+  `eksik_belge_topla`, `onay_bekleyenleri_ozetle` — each produces görev/taslak on müşavir confirm (same card
+  model). Deep agent pull pipeline is Faz 2 — NOT built here.
+- **Fısıltı strengthened (not forked)** — `gorev` added as a MaliKaynak (görev / gecikmiş-görev buckets) in
+  `lib/mali/fisilti/{tipler,motor,topla,ozet}.ts`.
+- Verified: `tsc --noEmit` clean; new pure tests pass (gorev tipler/otomasyon, takvim panel/resmiTatiller,
+  fisilti görev, eylem kayıt); existing mali eylem/fısıltı/eksikBelge tests still pass; `ses-kilit --denetle` green (42 files).
+
+Open:
+- **MALI-GOREV-01-MIGRASYON** — 2026-12-07 — waits on **Claude**: migration `lib/db/migrations/237_mali_gorevler.sql`
+  is WRITTEN but NOT YET APPLIED to production Supabase. Apply via the Supabase MCP, then VERIFY via
+  `information_schema`/`pg_class` (table RLS enabled + no policy; the `tur`/`kaynak`/`durum` CHECKs; the
+  partial-unique `mali_gorev_otomatik_uq`) and record the dated result here. Until applied, görev
+  create/list and the sekreter otomasyonu fail gracefully (the Fısıltı collector wraps the read in try/catch
+  → görevler simply absent; the takvim panosu still shows beyan/belge/onay/mevzuat). Idempotent; Türkiye only.
+- **MALI-GOREV-01-ROTA-STAFF** — 2026-12-07 — **Claude** (inherits MALI-EKIP-01-ROTA-YAYMA): `/api/mali/gorev`
+  and `/api/mali/takvim-pano` are fully `maliEkipKullanici`-aware (role + mükellef scope), but the takvim
+  panosu still reads `mali_beyan_takvimi` / `mali_belgeler` by `musavir_id` directly (correct for the müşavir
+  and scoped per-client in-route); it inherits the same "inline getUser routes not yet staff-aware" caveat
+  for any source whose own route is not yet migrated. Fold into the ROTA-YAYMA sweep.
+
 ## MALI-EKIP-01 — büro kullanıcıları (office staff) for the mali vertical (logged 2026-12-07). Owner: Claude. Built on `feat/mali-ekip`; open items below.
 
 Kaan: build the mali "Büro kullanıcıları (ekip)" settings section into a full staff-management section
