@@ -23,6 +23,10 @@ export default function MaliPortalAdminPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [links, setLinks] = useState<Record<string, string>>({})
   const [daysValid, setDaysValid] = useState(30)
+  const [pinMusteri, setPinMusteri] = useState<string | null>(null)
+  const [pinGiris, setPinGiris] = useState('')
+  const [pinMesaj, setPinMesaj] = useState('')
+  const [pinKaydet, setPinKaydet] = useState(false)
 
   const load = useCallback(async () => {
     const token = getAccessToken()
@@ -122,6 +126,31 @@ export default function MaliPortalAdminPage() {
       setError('Bağlantı hatası. Link iptal edilemedi.')
     }
     setRevoking(null)
+  }
+
+  async function pinAyarla(musteriId: string, pin: string) {
+    const token = getAccessToken()
+    if (!token) { router.push('/giris/mali'); return }
+    setPinKaydet(true)
+    setError('')
+    try {
+      const res = await fetch('/api/mali/portal-admin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'pin-ayarla', musteriId, pin }),
+      })
+      const data = await res.json()
+      if (data?.success) {
+        setPinMesaj(data.message || 'PIN kaydedildi.')
+        setPinGiris('')
+        setTimeout(() => { setPinMusteri(null); setPinMesaj('') }, 2000)
+      } else {
+        setError(data?.error || 'PIN kaydedilemedi.')
+      }
+    } catch {
+      setError('Baglanti hatasi. PIN kaydedilemedi.')
+    }
+    setPinKaydet(false)
   }
 
   const daysLeft = (expiresAt: unknown) => {
@@ -225,8 +254,51 @@ export default function MaliPortalAdminPage() {
                       >
                         {generating === id ? 'Oluşturuluyor...' : copiedId === id ? 'Kopyalandı!' : t ? 'Yenile & Kopyala' : 'Link Oluştur'}
                       </button>
+                      <button
+                        onClick={() => { setPinMusteri(pinMusteri === id ? null : id); setPinGiris(''); setPinMesaj('') }}
+                        style={{ padding: '7px 12px', background: '#EDE9FE', color: '#5B21B6', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        PIN
+                      </button>
                     </div>
                   </div>
+
+                  {pinMusteri === id && (
+                    <div style={{ marginTop: 12, background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 8, padding: '11px 12px' }}>
+                      <div style={{ fontSize: 12, color: '#5B21B6', fontWeight: 700, marginBottom: 6 }}>Portal PIN (6 hane)</div>
+                      <div style={{ fontSize: 11, color: '#6B5B95', marginBottom: 8, lineHeight: 1.5 }}>Müşteriniz portala bu PIN ile girer. Müşterinin e-postası kayıtlıysa e-posta koduyla da girebilir.</div>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <input
+                          value={pinGiris}
+                          onChange={(e) => setPinGiris(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          inputMode="numeric"
+                          placeholder="______"
+                          style={{ width: 120, padding: '8px 10px', border: '1px solid #DDD6FE', borderRadius: 8, fontSize: 15, letterSpacing: 3, fontFamily: 'ui-monospace,monospace', color: '#1E293B' }}
+                        />
+                        <button
+                          onClick={() => pinAyarla(id, pinGiris)}
+                          disabled={pinKaydet || pinGiris.length !== 6}
+                          style={{ padding: '8px 14px', background: PURPLE, color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: (pinKaydet || pinGiris.length !== 6) ? 'not-allowed' : 'pointer', opacity: (pinKaydet || pinGiris.length !== 6) ? 0.6 : 1 }}
+                        >
+                          {pinKaydet ? '...' : 'Kaydet'}
+                        </button>
+                        <button
+                          onClick={() => pinAyarla(id, '')}
+                          disabled={pinKaydet}
+                          style={{ padding: '8px 12px', background: '#FEE2E2', color: RED, border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          PIN&apos;i kaldır
+                        </button>
+                        <button
+                          onClick={() => { setPinMusteri(null); setPinGiris(''); setPinMesaj('') }}
+                          style={{ padding: '8px 10px', background: '#fff', color: '#5b4f42', border: '1px solid #e7ddcb', borderRadius: 8, fontSize: 12, cursor: 'pointer' }}
+                        >
+                          Kapat
+                        </button>
+                      </div>
+                      {pinMesaj && <div style={{ fontSize: 11, color: GREEN, marginTop: 6 }}>{pinMesaj}</div>}
+                    </div>
+                  )}
 
                   {link && (
                     <div style={{ marginTop: 12, background: '#EFE9DC', border: '1px solid #e7ddcb', borderRadius: 8, padding: '9px 11px' }}>
