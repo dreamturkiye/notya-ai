@@ -5,9 +5,7 @@
  *   DELETE /api/mali/ornek  → remove it and every child row (clean, by the örnek müşteri id).
  *   GET    /api/mali/ornek  → whether an örnek müşteri currently exists (+ its id).
  *
- * Owner-only (müşavir): mirrors the mükellef-delete gate — office staff may not seed/remove it. Every
- * row is written under the caller's musavir_id via the service role and scoped by the deterministic
- * örnek müşteri id, so creation is idempotent and removal is a clean, isolated delete. Türkiye only.
+ * Owner-only (müşavir): mirrors the mükellef-delete gate — office staff may not seed/remove it.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { servisSupabase, maliEkipKullanici } from '@/lib/mali/musteri-dosyasi/sunucu'
@@ -33,12 +31,31 @@ export async function POST(req: NextRequest) {
 
   const plan = ornekMusteriPlani(ekip.musavirId)
 
-  // Idempotent: one örnek per müşavir. If it already exists, return it unchanged.
+  // Idempotent: one örnek per müşavir.
   const { data: mevcut } = await sb.from('mali_musteriler').select('id').eq('id', plan.musteriId).eq('musavir_id', ekip.musavirId).maybeSingle()
   if (mevcut) return NextResponse.json({ success: true, zatenVar: true, musteriId: plan.musteriId, mesaj: 'Örnek müşteri zaten mevcut.' })
 
-  // 1) Parent row first (görevler/yetki reference it).
-  const { error: me } = await sb.from('mali_musteriler').insert(plan.musteri)
+  // Temel müşteri kaydı (zorunlu alanlar)
+  const temel = {
+    id: plan.musteri.id,
+    musavir_id: plan.musteri.musavir_id,
+    sirket_adi: plan.musteri.sirket_adi,
+    vergi_no: plan.musteri.vergi_no,
+    yetkili_kisi: plan.musteri.yetkili_kisi,
+    telefon: plan.musteri.telefon,
+    email: plan.musteri.email,
+    faaliyet_alani: plan.musteri.faaliyet_alani,
+    sirket_turu: plan.musteri.sirket_turu,
+    is_active: true,
+    notlar: plan.musteri.notlar,
+  }
+
+  let { error: me } = await sb.from('mali_musteriler').insert(plan.musteri)
+  if (me) {
+    // Bazı opsiyonel kolonlar yoksa temel kayıtla tekrar dene
+    const retry = await sb.from('mali_musteriler').insert(temel)
+    me = retry.error
+  }
   if (me) return NextResponse.json({ error: 'Örnek müşteri oluşturulamadı: ' + me.message }, { status: 500 })
 
   const sayim: Record<string, number> = {}
@@ -75,9 +92,8 @@ export async function DELETE(req: NextRequest) {
 
   const musteriId = ornekMusteriId(ekip.musavirId)
 
-  // Delete every child row first (scoped by müşavir + örnek müşteri id), then the parent.
   for (const tablo of ORNEK_COCUK_TABLOLAR) {
-    try { await sb.from(tablo).delete().eq('musavir_id', ekip.musavirId).eq('musteri_id', musteriId) } catch { /* table may be unapplied; ignore */ }
+    try { await sb.from(tablo).delete().eq('musavir_id', ekip.musavirId).eq('musteri_id', musteriId) } catch { /* ignore */ }
   }
   const { error } = await sb.from('mali_musteriler').delete().eq('id', musteriId).eq('musavir_id', ekip.musavirId)
   if (error) return NextResponse.json({ error: 'Örnek müşteri kaldırılamadı: ' + error.message }, { status: 500 })
