@@ -1,44 +1,62 @@
 <svg width="720" height="760" viewBox="0 0 720 760" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Notya Mali dekoratif">
-  <!-- MALI-GORUNUM: mali-appropriate decorative corner art (paper-cut leaves + a coin/ledger motif)
-       in the mali cream/pine/gold palette. Replaces the doctor stethoscope artwork on mali pages. -->
+  <!-- MALI-GORUNUM-02 (2026-12-07): the background motif for the mali (müşavir) console chrome.
+       (a) The leaf spray reuses Notya's OWN botanical leaf-motif SHAPE — the same ovate paired-leaf
+           sprigs the doctor side draws (public/portal/gorseller/doku.svg, doctor pine) — recolored
+           here to the Notya Mali palette (navy #16314a/#0b1f33 + teal #10b3a3/#0a7a71). Same shape,
+           mali colour; no green olive branch any more.
+       (b) The old ₺ (Turkish Lira) coin circle is gone; in its place the Notya Mali logo MARK — the
+           three ascending bars + swoosh — drawn as vector in the logo's own navy+teal colours
+           (mirrors public/mali/notya-mali-mark.png). Vector so it recolours/scales cleanly and needs
+           no external image (SVGs loaded as <img> cannot pull external hrefs).
+       The whole artwork is dimmed to ~0.28 opacity by the chrome (.notya-bitki), so it stays subtle,
+       exactly like the doctor plant. Türkiye only — mali is not in the country builds. -->
   <defs>
-    <linearGradient id="yaprakPine" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3a5443"/>
-      <stop offset="1" stop-color="#2f4334"/>
+    <linearGradient id="maliYaprakNavy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16314a"/>
+      <stop offset="1" stop-color="#0b1f33"/>
     </linearGradient>
-    <linearGradient id="yaprakSage" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7f9a84"/>
-      <stop offset="1" stop-color="#5f7a66"/>
+    <linearGradient id="maliYaprakTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#27d6c3"/>
+      <stop offset="1" stop-color="#0a7a71"/>
     </linearGradient>
-    <linearGradient id="altin" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e4d2a4"/>
-      <stop offset="1" stop-color="#d4c196"/>
+    <linearGradient id="maliBarNavy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3a5f"/>
+      <stop offset="1" stop-color="#0b1f33"/>
+    </linearGradient>
+    <linearGradient id="maliBarTeal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15b8a8"/>
+      <stop offset="1" stop-color="#0a7a71"/>
     </linearGradient>
   </defs>
-  <g transform="translate(300,120)">
-    <!-- leaf sprays -->
-    <g stroke="#2f4334" stroke-opacity="0.12" stroke-width="2">
-      <path d="M120 40 C 240 120, 300 300, 250 520" fill="none"/>
-      <path d="M120 40 C 60 160, 60 360, 150 540" fill="none"/>
+
+  <!-- Leaf spray — Notya's botanical sprig shape, mali navy + teal. -->
+  <g transform="translate(300,110)">
+    <!-- curving stems (faint navy) -->
+    <g stroke="#0b1f33" stroke-opacity="0.12" stroke-width="2" fill="none" stroke-linecap="round">
+      <path d="M120 40 C 240 120, 300 300, 250 520"/>
+      <path d="M120 40 C 60 160, 60 360, 150 540"/>
     </g>
+    <!-- paired ovate leaves along the stems (same shape family as doku.svg) -->
     <g>
-      <path d="M120 40 C 190 60, 230 140, 210 210 C 150 200, 110 130, 120 40 Z" fill="url(#yaprakPine)"/>
-      <path d="M120 40 C 60 70, 40 150, 70 220 C 130 200, 150 120, 120 40 Z" fill="url(#yaprakSage)"/>
-      <path d="M186 150 C 260 160, 300 230, 290 300 C 220 290, 180 220, 186 150 Z" fill="url(#yaprakSage)"/>
-      <path d="M84 170 C 20 200, 2 280, 30 350 C 96 330, 120 250, 84 170 Z" fill="url(#yaprakPine)"/>
-      <path d="M210 290 C 286 310, 320 384, 300 452 C 232 436, 196 362, 210 290 Z" fill="url(#yaprakPine)"/>
-      <path d="M96 320 C 34 356, 20 440, 54 506 C 118 480, 136 398, 96 320 Z" fill="url(#yaprakSage)"/>
-      <path d="M176 430 C 250 452, 282 526, 258 592 C 192 572, 160 500, 176 430 Z" fill="url(#yaprakSage)"/>
+      <path d="M120 40 C 190 60, 230 140, 210 210 C 150 200, 110 130, 120 40 Z" fill="url(#maliYaprakNavy)"/>
+      <path d="M120 40 C 60 70, 40 150, 70 220 C 130 200, 150 120, 120 40 Z" fill="url(#maliYaprakTeal)"/>
+      <path d="M186 150 C 260 160, 300 230, 290 300 C 220 290, 180 220, 186 150 Z" fill="url(#maliYaprakTeal)"/>
+      <path d="M84 170 C 20 200, 2 280, 30 350 C 96 330, 120 250, 84 170 Z" fill="url(#maliYaprakNavy)"/>
+      <path d="M210 290 C 286 310, 320 384, 300 452 C 232 436, 196 362, 210 290 Z" fill="url(#maliYaprakNavy)"/>
+      <path d="M96 320 C 34 356, 20 440, 54 506 C 118 480, 136 398, 96 320 Z" fill="url(#maliYaprakTeal)"/>
+      <path d="M176 430 C 250 452, 282 526, 258 592 C 192 572, 160 500, 176 430 Z" fill="url(#maliYaprakTeal)"/>
     </g>
-    <!-- coin / ledger motif -->
-    <g transform="translate(150,330)">
-      <circle cx="0" cy="0" r="78" fill="url(#altin)"/>
-      <circle cx="0" cy="0" r="78" fill="none" stroke="#b79a52" stroke-opacity="0.5" stroke-width="3"/>
-      <circle cx="0" cy="0" r="60" fill="none" stroke="#b79a52" stroke-opacity="0.35" stroke-width="2"/>
-      <!-- Turkish Lira mark ₺ -->
-      <g fill="#2f4334">
-        <path d="M-14 -34 L2 -34 L2 -8 L22 -16 L26 -4 L2 5 L2 16 L30 5 L34 17 L2 29 L2 40 L-14 40 L-14 12 L-26 17 L-30 5 L-14 -1 Z"/>
-      </g>
-    </g>
+  </g>
+
+  <!-- Notya Mali logo mark — three ascending bars + swoosh, logo navy + teal. -->
+  <g transform="translate(372,392)">
+    <!-- swoosh arc rising left→right over the bars -->
+    <path d="M-72 56 C 20 -40, 150 -58, 200 -26" fill="none" stroke="url(#maliBarNavy)" stroke-width="16" stroke-linecap="round" stroke-opacity="0.9"/>
+    <!-- short navy bar -->
+    <rect x="-70" y="40" width="48" height="150" rx="16" fill="url(#maliBarNavy)"/>
+    <!-- mid navy bar -->
+    <rect x="6" y="-8" width="48" height="198" rx="16" fill="url(#maliBarNavy)"/>
+    <!-- tall teal bar -->
+    <rect x="82" y="-54" width="52" height="244" rx="16" fill="url(#maliBarTeal)"/>
   </g>
 </svg>
