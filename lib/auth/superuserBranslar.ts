@@ -22,8 +22,7 @@
  * (dr.gokhanmamur@gmail.com, son giriş 2026-07-27) da listede kalıyor, ikisi de aynı
  * kişi.
  */
-import type { SpecialtyKey } from '@/lib/asistan/turkishSpecialtyRefs'
-import { BRANS_ETIKETLERI } from '@/lib/intake/bransSorulari'
+import { KAYIT_BRANS_GRUPLARI, kayitBransiMi } from '@/lib/onboarding/kayitBransi'
 
 /** Doğrulanmış kullanıcı kimlikleri. E-posta metni değil — kimlik. */
 export const SUPERUSER_BRANS_IDS: readonly string[] = [
@@ -42,19 +41,23 @@ export function bransDegistirebilir(userId: string | null | undefined): boolean 
 }
 
 /**
- * Geçerli branş anahtarı mı? Kaynak, uygulamanın her yerinde kullanılan kanonik kayıt:
- * `BRANS_ETIKETLERI` (lib/intake/bransSorulari.ts) — 30 branş, `SpecialtyKey` ile birebir
- * aynı ve `lib/doktor/specialties.ts` içindeki SPECIALTIES anahtarlarıyla da birebir aynı.
- * Burada ikinci bir liste TUTULMUYOR.
+ * Geçerli branş anahtarı mı? Kaynak, hekimin hesabı açarken seçtiği TEK kanonik kayıt:
+ * `KAYIT_BRANS_ANAHTARLARI` (lib/onboarding/kayitBransi.ts) — 30 tıp branşı + 10 Özel Branş = 40,
+ * `lib/doktor/specialties.ts` ve `lib/specialties/klinikDikey.ts` ile birebir aynı (kayitBransi.test.ts
+ * her koşuda ispatlıyor). Burada ikinci bir liste TUTULMUYOR; superuser seçici de aynı 40'tan beslenir,
+ * böylece Dr. Gökhan bir Özel Branşa (ör. sac-ekimi) tek hesapta anında geçebilir — yeniden onboarding yok.
  */
-export function gecerliBransMi(anahtar: unknown): anahtar is SpecialtyKey {
-  return typeof anahtar === 'string' && Object.prototype.hasOwnProperty.call(BRANS_ETIKETLERI, anahtar)
+export function gecerliBransMi(anahtar: unknown): anahtar is string {
+  return kayitBransiMi(anahtar)
 }
 
-/** Açılır listenin kaynağı — aynı kanonik kayıttan, Türkçe etiketiyle. */
-export function bransSecenekleri(): Array<{ anahtar: SpecialtyKey; etiket: string }> {
-  return (Object.keys(BRANS_ETIKETLERI) as SpecialtyKey[]).map((anahtar) => ({
-    anahtar,
-    etiket: BRANS_ETIKETLERI[anahtar],
+/** Üst menüdeki seçicinin iki grubu: "Tıp Branşları" ve altında "Özel Branşlar" — aynı kanonik kayıttan. */
+export type SuperuserBransGrubu = { baslik: string; secenekler: Array<{ anahtar: string; etiket: string }> }
+
+/** Açılır listenin kaynağı — kayıt kayıt aynı 40 branş, iki grup halinde, Türkçe etiketiyle. */
+export function bransSecenekleri(): SuperuserBransGrubu[] {
+  return KAYIT_BRANS_GRUPLARI.map((g) => ({
+    baslik: g.baslik,
+    secenekler: g.secenekler.map((s) => ({ anahtar: s.anahtar, etiket: s.ad })),
   }))
 }

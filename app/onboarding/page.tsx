@@ -303,7 +303,10 @@ function OnboardingInner() {
       finalSpecialty = klinikMap[uzmanlikSecimi] || uzmanlikSecimi
     }
 
-    const agent = (profession_type === 'doktor' ? specialty : agentMapping[uzmanlikSecimi]) || 'default';
+    // Özel Branş / Sağlık Uzmanı hesabında ajan, saklanan kanonik klinik slug'ıdır (finalSpecialty, ör. estetik-cerrahi) —
+    // persona (KlinikUzmanPersonas) bu slug'la çözülür. agentMapping yalnız yedek; 'Estetik & Plastik Cerrahi' gibi birkaç
+    // etiketi tıp branşına eşlediğinden ona güvenilmez.
+    const agent = (profession_type === 'doktor' ? specialty : (finalSpecialty || agentMapping[uzmanlikSecimi])) || 'default';
 
     const profilePayload = {
       profession_type,

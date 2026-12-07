@@ -15,6 +15,8 @@ import {
 } from './superuserBranslar'
 import { BRANS_ETIKETLERI } from '@/lib/intake/bransSorulari'
 import { SPECIALTIES } from '@/lib/doktor/specialties'
+import { KLINIK_YENI_SLUGS, KLINIK_ETIKET, KLINIK_MUTTEFIK_SLUGS, muttefikMeslekMi, OZEL_BRANS_KATEGORI } from '@/lib/specialties/klinikDikey'
+import { TIP_BRANSLARI_BASLIGI } from '@/lib/onboarding/kayitBransi'
 
 const KAAN = 'c4989e29-a219-45b6-bf17-18e260e3c7f9'   // kaanari@mac.com
 const GOKHAN = '94c4db57-8b89-4880-80be-143f88f4bcc1' // dr.gokhanmamur@gmail.com
@@ -56,12 +58,17 @@ test('kimlik eşleşmesi tam — parça ya da harf değişimi geçmez', () => {
   assert.equal(bransDegistirebilir(`${KAAN},${GOKHAN}`), false)
 })
 
-test('branş doğrulaması kanonik kayıttan — ikinci liste yok', () => {
+test('branş doğrulaması kanonik kayıttan — 30 tıp branşı + 10 Özel Branş = 40, ikinci liste yok', () => {
   const kanonik = Object.keys(BRANS_ETIKETLERI)
   assert.deepEqual(kanonik.sort(), SPECIALTIES.map((s) => s.key).sort())
   for (const anahtar of kanonik) assert.equal(gecerliBransMi(anahtar), true, anahtar)
   assert.equal(gecerliBransMi('pediatri'), true)
   assert.equal(gecerliBransMi('kadin-hastaliklari-dogum'), true)
+  // NOTYA-SUPERUSER-BRANS-01 (2026-12-07): the 10 Özel Branş canonical slugs are now switchable too —
+  // Dr. Gökhan can pick any of them on one account without re-onboarding as klinik-uzman.
+  for (const slug of KLINIK_YENI_SLUGS) assert.equal(gecerliBransMi(slug), true, slug)
+  assert.equal(gecerliBransMi('sac-ekimi'), true)
+  assert.equal(gecerliBransMi('fizyoterapi'), true)
 })
 
 test('uydurma / tehlikeli branş değerleri reddedilir', () => {
@@ -70,13 +77,34 @@ test('uydurma / tehlikeli branş değerleri reddedilir', () => {
   }
 })
 
-test('açılır liste 30 branşın tamamını Türkçe etiketiyle verir', () => {
-  const secenekler = bransSecenekleri()
-  assert.equal(secenekler.length, Object.keys(BRANS_ETIKETLERI).length)
-  for (const s of secenekler) {
-    assert.equal(gecerliBransMi(s.anahtar), true)
-    assert.equal(s.etiket, BRANS_ETIKETLERI[s.anahtar])
+test('açılır liste iki grup verir: 30 Tıp Branşı + 10 Özel Branş = 40, Türkçe etiketiyle', () => {
+  const gruplar = bransSecenekleri()
+  // İki grup, bu sırada: önce Tıp Branşları, altında Özel Branşlar.
+  assert.deepEqual(gruplar.map((g) => g.baslik), [TIP_BRANSLARI_BASLIGI, OZEL_BRANS_KATEGORI])
+
+  const tip = gruplar[0].secenekler
+  const ozel = gruplar[1].secenekler
+  assert.equal(tip.length, Object.keys(BRANS_ETIKETLERI).length) // 30
+  assert.equal(ozel.length, KLINIK_YENI_SLUGS.length)            // 10
+
+  const hepsi = [...tip, ...ozel]
+  assert.equal(hepsi.length, 40)
+  for (const s of hepsi) assert.equal(gecerliBransMi(s.anahtar), true, s.anahtar)
+
+  // Tıp branşı etiketleri kanonik kayıttan.
+  for (const s of tip) assert.equal(s.etiket, BRANS_ETIKETLERI[s.anahtar as keyof typeof BRANS_ETIKETLERI], s.anahtar)
+  // Özel Branş etiketleri KLINIK_ETIKET'ten; 10 kanonik slug'ın tamamı var.
+  for (const slug of KLINIK_YENI_SLUGS) {
+    assert.ok(ozel.some((s) => s.anahtar === slug && s.etiket === KLINIK_ETIKET[slug]), slug)
   }
-  assert.ok(secenekler.some((s) => s.anahtar === 'pediatri' && s.etiket === 'Pediatri (Çocuk Sağlığı)'))
-  assert.ok(secenekler.some((s) => s.anahtar === 'kadin-hastaliklari-dogum' && s.etiket === 'Kadın Hastalıkları ve Doğum'))
+  assert.ok(tip.some((s) => s.anahtar === 'pediatri' && s.etiket === 'Pediatri (Çocuk Sağlığı)'))
+  assert.ok(tip.some((s) => s.anahtar === 'kadin-hastaliklari-dogum' && s.etiket === 'Kadın Hastalıkları ve Doğum'))
+})
+
+test('Özel Branştan müttefik seçilince tanı/tetkik kilidi (muttefikMeslekMi) korunur', () => {
+  // Switcher'dan gelen müttefik slug'ları hekim yetkisi KAZANMAZ — kilit aynen klinik-uzman yolundaki gibi.
+  for (const slug of KLINIK_MUTTEFIK_SLUGS) assert.equal(muttefikMeslekMi(slug), true, slug)
+  // Hekim-klinik (ör. sac-ekimi) ve tıp branşı müttefik DEĞİLDİR.
+  assert.equal(muttefikMeslekMi('sac-ekimi'), false)
+  assert.equal(muttefikMeslekMi('pediatri'), false)
 })

@@ -4,6 +4,7 @@ import { CHROME_FONT_HREF } from '@/lib/doktor/chromeTheme'
 import { hekimProfilOturumSil } from '@/lib/doktor/hekimProfilIstemci'
 import { doktorOturumuSil } from '@/lib/doktor/clientAuth'
 import OturumBekcisi from '@/components/doktor/OturumBekcisi'
+import BransDegistir from '@/components/doktor/BransDegistir'
 
 interface KlinikNavProps {
   clinicName?: string
@@ -75,6 +76,9 @@ export default function KlinikNav({ clinicName, adminName }: KlinikNavProps) {
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        {/* Yalnız NOTYA-SUPERUSER-BRANS-01 hesaplarında çizilir (kendini gizler); gerçek klinik yöneticisi için null —
+            Dr. Gökhan Özel Branş yüzündeyken buradan bir tıp branşına geri geçebilsin diye. */}
+        <BransDegistir />
         <span style={{ fontSize: '13px', color: '#8b7d70' }}>{adminName}</span>
         <button onClick={logout} style={{
           background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',

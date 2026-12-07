@@ -13,13 +13,14 @@ import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth'
 import { CHROME_RENK } from '@/lib/doktor/chromeTheme'
 import { hekimProfilOturumOku, hekimProfilOturumYaz, hekimProfilTazeleIsaretle } from '@/lib/doktor/hekimProfilIstemci'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
+import { klinikYeniSlugMu } from '@/lib/specialties/klinikDikey'
 
-type Secenek = { anahtar: string; etiket: string }
+type Grup = { baslik: string; secenekler: Array<{ anahtar: string; etiket: string }> }
 
 export default function BransDegistir({ mobil = false }: { mobil?: boolean }) {
   const [yetkili, setYetkili] = useState(false)
   const [brans, setBrans] = useState('')
-  const [secenekler, setSecenekler] = useState<Secenek[]>([])
+  const [secenekler, setSecenekler] = useState<Grup[]>([])
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
 
@@ -74,6 +75,12 @@ export default function BransDegistir({ mobil = false }: { mobil?: boolean }) {
         })
         hekimProfilTazeleIsaretle()
       } catch { /* önbellek yoksa sorun değil */ }
+      // Bir Özel Branşa geçince Özel Branş yüzüne (Notya Klinik önizleme) götür; oradan bir tıp
+      // branşına dönünce Doktor paneline. Tıp↔tıp ise yerinde yenile (önceki davranış korunur).
+      const ozel = klinikYeniSlugMu(yeni)
+      const ozelYuzde = location.pathname.startsWith('/dashboard/notya-klinik') || location.pathname.startsWith('/ozel-branslar')
+      if (ozel) { window.location.href = '/dashboard/notya-klinik'; return }
+      if (ozelYuzde) { window.location.href = '/dashboard/doktor'; return }
       // Branşa bağlı durum panodan portala kadar dağınık; tek temiz yeniden yükleme
       // sayfa sayfa elle yenilemekten hem basit hem güvenilir.
       window.location.reload()
@@ -115,10 +122,14 @@ export default function BransDegistir({ mobil = false }: { mobil?: boolean }) {
         }}
       >
         {!brans && <option value="">Seçiniz</option>}
-        {secenekler.map((s) => (
-          <option key={s.anahtar} value={s.anahtar} style={{ background: '#FFFFFF' }}>
-            {s.etiket}
-          </option>
+        {secenekler.map((g) => (
+          <optgroup key={g.baslik} label={g.baslik}>
+            {g.secenekler.map((s) => (
+              <option key={s.anahtar} value={s.anahtar} style={{ background: '#FFFFFF' }}>
+                {s.etiket}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </div>
