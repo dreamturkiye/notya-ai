@@ -1,3 +1,5 @@
+import { DERYA_UZMAN_KURALLARI, deryaBeyinBlogu, type HafizaOzeti } from '@/lib/mali/derya/beyin'
+
 export type MaliPersonaId = 'deryayılmaz'
 
 export interface MaliPreferences {
@@ -24,7 +26,7 @@ export interface MaliPersona {
 export const MALI_PERSONAS: Record<MaliPersonaId, MaliPersona> = {
   deryayılmaz: {
     id: 'deryayılmaz',
-    name: 'Uzm. Derya Yılmaz',
+    name: 'Uzman Derya Yılmaz',
     title: 'Mali Müşavir & SMMM',
     oda: 'İstanbul SMMM Odası',
     yil: 15,
@@ -38,9 +40,10 @@ export function buildMaliSystemPrompt(
   persona: MaliPersona,
   prefs: Partial<MaliPreferences> | null,
   currentMüşteri: Record<string, unknown> | null,
-  müşavir?: { id: string; name: string } | null
+  müşavir?: { id: string; name: string } | null,
+  beyin?: HafizaOzeti | null
 ): string {
-  const p = buildMaliSystemPromptParcalari(persona, prefs, currentMüşteri, müşavir)
+  const p = buildMaliSystemPromptParcalari(persona, prefs, currentMüşteri, müşavir, beyin)
   return p.sabit + p.degisken
 }
 
@@ -50,7 +53,8 @@ export function buildMaliSystemPromptParcalari(
   persona: MaliPersona,
   prefs: Partial<MaliPreferences> | null,
   currentMüşteri: Record<string, unknown> | null,
-  müşavir?: { id: string; name: string } | null
+  müşavir?: { id: string; name: string } | null,
+  beyin?: HafizaOzeti | null
 ): { sabit: string; degisken: string } {
   const addr = müşavir ? müşavir.name.split(' ')[0] + ' Bey/Hanim' : 'Müşavir'
   let prompt = `Kimligin: Sen ${persona.name} -- ${persona.title}. ${persona.oda}, ${persona.yil} yil deneyim.`
@@ -64,16 +68,18 @@ Referans kaynaklar: ${persona.references.join(', ')}`
 Mutlak kurallar:`
   prompt += `
 - ${addr} diye hitap et`
-  prompt += `
-- Beyan takvimlerinde son gunleri proaktif hatirlat`
-  prompt += `
-- Vergi riski gordugunde HEMEN uyar`
+  // DERYA-BEYIN-01: Ayşe'nin uzman/meslektaş kuralları, mali domaine enjekte (fork değil).
+  for (const r of DERYA_UZMAN_KURALLARI) prompt += `
+- ${r}`
   prompt += `
 - Her eylemden sonra teyit et`
   prompt += `
 JSON YANIT FORMATI: { "speech": "...", "action": null | { "type": string, "payload": any }, "proactiveWarning": null | "..." }`
   const sabit = prompt
   prompt = ''
+  // DERYA-BEYIN-01: paylaşılan Ayşe hafıza/meslektaş bloğu (seans 10'da meslektaş, revizyon öğrenme).
+  const beyinBlogu = deryaBeyinBlogu(beyin)
+  if (beyinBlogu) prompt += `\n${beyinBlogu}\n`
   if (prefs && (prefs.sessionsCompleted ?? 0) >= 5) {
     prompt += `
 === MUSAVIRDAN OGRENDIKLERIM ===`

@@ -6326,3 +6326,177 @@ on a base that INCLUDES the #739 shared mali console shell:
   `components/mali/MaliNav.tsx` (deleted on main in #739; NOT reintroduced here).
 Türkiye only (mali vertical is not in the 6 country builds — exempt, nothing to carry). ses-kilit untouched.
 Status: DONE (branch feat/cerrahi-ve-mali-logo-temiz).
+
+## MALI-SIHIRLI-UCLU-01 (mali "sihirli üçlü" + Derya brain — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio` (not merged/deployed). Türkiye-only mali vertical
+(VUK/KDV/GVK/KVK/SGK/Tek Düzen) — EXEMPT from six-country parity; nothing to carry. ses-kilit untouched
+(42/unchanged); mali-signed-url + the whole voice path NOT modified. Full picture: `docs/MALI-EXCELLENCE-SCORECARD.md`.
+
+DONE this PR (pure engines + tests + API + UI, reusing the #738 accounting core + ingestion pipeline, no fork):
+- **Z Raporu** `lib/mali/muhasebe/zRaporu.ts` — dip-toplam doğrulama + per-rate satış fiş taslağı (100/108 debit, 600/391 per rate).
+- **Fiş/gider** `lib/mali/muhasebe/giderFisi.ts` + `hesapKoduOgrenme.ts` — learned hesap-kodu + KKEG (registered plate) + confidence gate.
+- **Banka** `lib/mali/muhasebe/bankaEslesme.ts` — line classification + document matching + mutabakat raporu ("mükellefe sor", farklar red).
+- **Derya automation** `lib/mali/derya/otomasyon.ts` + `zamanKazanci.ts` — exception summary + müşavire kazandırılan zaman.
+- **Depth (other areas)** `beyanDogrula.ts` (GİB-format pre-submission gate), `bordroToplu.ts` (puantaj→APHB totals), `masakDesen.ts` (structuring/clustering), `eksikBelge.ts` (missing-doc + Derya reminder).
+- **API** `/api/mali/fis-taslak`, `/api/mali/banka-eslesme`, `/api/mali/hesap-kodu`, `/api/mali/sihirli-uclu`. **UI** `app/dashboard/mali/sihirli-uclu/page.tsx`. **Araçlar tiles** (mali-vertical base, no branş gating, no leak): "Z Raporu & Fiş", "Banka Mutabakatı" added to `app/mali-tools/page.tsx` (önce doğrula: neither existed before).
+- Tests: 64 new (`npm test` registers them). `tsc --noEmit` clean. ses-kilit 42/unchanged.
+
+OPEN (dated, owned — remaining depth to 10/10):
+- **227 migration apply** — `lib/db/migrations/227_mali_sihirli_uclu.sql` (`mali_hesap_kodu_ogrenme` + `mali_belgeler.fis_taslagi/fis_durumu`) NOT applied to prod. Fiş drafts persist in `analiz_json` today; the learned-account STORE needs the table. Apply via the Supabase path + verify, then mark applied. Owner: Claude (with Kaan's DB access).
+- **MALI-ORKA-01 / MALI-DBS-01 / MALI-ENTEGRATOR-01** — fiş posting, Defter-Beyan, GİB e-beyan submission + format push are built to the edge in a labelled "bağlantı bekliyor" state; waiting on external deps (Kaan). See MUST-GATE in the scorecard.
+- **MALI-OCR-KVKK-01** — OCR/vision via overseas model; TR-resident processing NOT built; stays labelled. Waits on Kaan's provider/KVKK decision.
+- **Portal depth** — surface `eksikBelge` in the mükellef portal + an auto-reminder scheduler (Derya-written). Owner: Claude.
+- **Beyanname drafts** — extend `beyanDogrula` to full KDV/Muhtasar/Geçici/Kurumlar drafts; GİB push stays gated. Owner: Claude.
+- **Bordro params** — verify the current-year SGK tavan/taban, asgari ücret, GV dilimleri, damga in `bordroEngine` against official sources (none fabricated; in-repo values reused). APHB/e-bildirge XML export. Owner: Claude + Kaan (source confirm).
+- **Mevzuat-proaktif** — proactive regulation-change alerts need an external regulatory feed (gated). Owner: Claude (scaffold) + Kaan (feed).
+
+## MALI-DERYA-BEYIN-01 (Derya'nın beyni = Ayşe'nin beyni, birebir — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio`. Derya now carries the doctor-side **Ayşe memory /
+meslektaş** system 1:1: `lib/mali/derya/beyin.ts` REUSES (does not fork) the shared domain-neutral
+engines `lib/doktor/hafiza.ts` (`asamaBul` — meslektaş at session 10, ortak at 30; `karsilamaSecimi`)
+and `lib/doktor/ogrenme/*` (`ivmeHesapla`, `rutinTuret`, `duzeltmeAnaliz`), re-exported unchanged, and
+injects the mali domain (müşavir↔mükellef, VUK/KDV/GVK/KVK/SGK/MASAK). Wired into
+`maliPersonaEngine.buildMaliSystemPromptParcalari` (optional `beyin` arg, backward-compatible) and the
+unlocked `/api/asistan/mali-chat` route (loads relationship + memory via shared `hafizaYukle`/`seansIsle`
+keyed by the müşavir id; best-effort — degrades gracefully). The LOCKED voice engine was NOT touched;
+if Derya's brain is ever to drive the VOICE reply (not text), that is a locked-file change → STOP + get
+Kaan's written "go". OPEN:
+- **MALI-DERYA-REVIZYON-01** — the shared revision-learning engine's field taxonomy is SOAP-named
+  (`subjektif/objektif/degerlendirme/plan/...`); map it onto mali note fields (fiş açıklaması, hesap
+  kodu, KDV oranı, beyan kalemi) so Derya learns from müşavir corrections in mali terms. Owner: Claude.
+- Surface the colleague memory (bildiklerim / ivme / rutin) in the mali console UI. Owner: Claude.
+
+## MALI-EXCELLENCE-10 (8-alan derinleştirme + TR-resident OCR — 2026-12-06, round 2)
+Owner Claude. Branch `feat/mali-excellence-trio` (PR #743, not merged). Türkiye-only; ses-kilit 42/unchanged.
+Strict re-score + what was built: `docs/MALI-EXCELLENCE-SCORECARD.md`. All engines pure + unit-tested
+(104 mali tests total in `npm test`), `tsc --noEmit` clean.
+
+DONE this round (new pure engines + tests, reuse not fork):
+- Bordro params **verified + cited** (`lib/mali/muhasebe/bordroParametreleri.ts`): 2026 asgari ücret
+  33.030/28.075,50 (alomaliye/ÇSGB), SPEK taban/tavan 33.030/297.270 (KPMG/İSMMMO — fixes the stale
+  247.725), ücret GV dilimleri 190k/400k/1.5M/5.3M (PwC/RG). `bordroEngine` now reads the dated registry.
+- Beyanname drafts (`beyanTaslak.ts` + `/api/mali/beyan-taslak`): KDV1 from period transactions + Muhtasar skeleton.
+- Banka: 15-bank profile pack (`bankaProfilleri.ts`) + persisted line store (migration 228) wired into `/api/mali/banka-eslesme`.
+- e-SMM / tevkifat (`serbestMeslek.ts`): GVK 94 stopaj + KDV tevkifat ratios → balanced 360/320 voucher.
+- Z bulk (`zRaporuToplu.ts`): per-mükellef month processing + per-rate aggregate + exception-only.
+- MASAK bildirim taslağı (`masakBildirim.ts`); mevzuat watch scaffold (`mevzuatTakip.ts`, source registry + diff + alert).
+- Portal reminder scheduler (`hatirlatmaPlani.ts`): deadline-anchored, approved templates.
+- Derya revision learning (`derya/revizyon.ts`): learns from müşavir corrections (same mechanism as doctor SOAP-revision); hesap-kodu correction → learned-account store.
+
+### MALI-OCR-KVKK-01 — UPDATED (code DONE; only hosting remains)
+The TR-resident OCR integration is BUILT and works on Vercel today. `lib/mali/ocr/paddleOcr.ts`
+(PP-OCRv5 REST adapter + tolerant pure parser) + `maliOcr.ts` (runtime selector), wired through
+`lib/ingestion/pipeline.ts` (`detectAndExtract(..., ocrMetin)`) + `app/api/mali/ingestion`. No native OCR
+binary in the bundle — all OCR is an outbound HTTP call (serverless-safe). Selector: `MALI_OCR_ENDPOINT`
+set → TR-resident PaddleOCR (image stays in-country, only text is structured); unset (today) → the
+existing overseas vision model stays the ACTIVE working path, so fiş/Z/fatura OCR works end-to-end on
+Vercel for Dr. Gökhan's test. Zero code change on the swap. **OPEN (owner: Kaan/infra, LAST):** host
+PaddleOCR on the Istanbul VPS + set `MALI_OCR_ENDPOINT`. KVKK: overseas is the interim for testing with
+Örnek docs; TR-resident PaddleOCR is the production target.
+
+### Migrations to apply (flag for Kaan — Supabase)
+- `227_mali_sihirli_uclu.sql` — learned-account store + fiş draft columns.
+- `228_mali_ekstre_satirlari.sql` — persisted bank/POS line store (idempotent on line_key).
+Both best-effort-safe: features work today; they persist once applied. Apply + verify via information_schema, then record.
+
+### OPEN depth (dated, owned — not inflated to 10)
+- Portal missing-doc/reminder UI + a cron that sends on the planned dates (engine ready). Owner: Claude.
+- Bordro APHB/e-bildirge XML export; confirm 2026 engellilik indirimi + kıdem tavanı (flagged `dogrulandi:false`). Owner: Claude + Kaan (source confirm).
+- Derya console colleague-memory UI ("I know you" by session 10). Owner: Claude.
+- External last-miles remain on MUST-GATE: MALI-ENTEGRATOR-01 (GİB push), MALI-ORKA-01 / MALI-DBS-01 (posting), MALI-MEVZUAT-FEED-01 (live feed), MASAK portal filing (manual, no API).
+
+## MALI-EXCELLENCE-10 (round 3 — buildable remainders closed, all 8 areas 10/10 built — 2026-12-06)
+Owner Claude. Branch `feat/mali-excellence-trio` (PR #743, not merged). Türkiye-only; ses-kilit 42/unchanged.
+110 mali tests pass; `tsc --noEmit` clean. Final scorecard: `docs/MALI-EXCELLENCE-SCORECARD.md`.
+
+DONE:
+- Portal 9→10: missing-docs in `/api/mali/portal` GET + token-scoped upload (`POST /api/mali/portal` → OCR+extraction, stored under the müşavir) + portal page upload UI; reminder cron `app/api/cron/mali-hatirlatma` (daily 06:00, CRON_SECRET) via `hatirlatmaPlani` + approved templates, WhatsApp send/link, deduped by `mali_hatirlatma_log`.
+- Bordro 9→10: `aphbXml.ts` (APHB/e-Bildirge XML export) + ALL 2026 params VERIFIED & cited (engellilik 12.000/7.000/3.000 GVGT 332; kıdem tavanı date-ranged 64.948,77 H1 / 73.729,87 H2); `dogrulanmamisParametreler()` now empty.
+- MASAK/mevzuat 9→10: `app/api/cron/mali-mevzuat` (daily 05:00) — fetch PUBLIC sources → `mevzuatHtmlCoz` → diff vs `mali_mevzuat_kayit` → Derya alert. Live feed wired (public HTTP, not gated).
+- Derya 9.5→10: `/api/mali/derya-hafiza` + `components/mali/DeryaHafiza.tsx` colleague-memory panel from the shared hafıza engine.
+- Vercel: two cron entries added (mali-hatirlatma, mali-mevzuat). OCR stays HTTP-only (no native binary). Stale "2026 asgari ücret 22.104,67" corrected to 33.030 in the static mevzuat list.
+
+### Migrations to apply (flag for Kaan — Supabase; all best-effort-safe, features work today)
+- `227_mali_sihirli_uclu.sql` — learned-account store + fiş draft columns.
+- `228_mali_ekstre_satirlari.sql` — persisted bank/POS line store.
+- `229_mali_mevzuat_hatirlatma.sql` — mevzuat snapshot (`mali_mevzuat_kayit`) + reminder log (`mali_hatirlatma_log`).
+Apply + verify via information_schema, then record the dated result.
+
+### The ONLY items now below 100% are EXTERNAL last-miles (each on MUST-GATE)
+- MALI-ENTEGRATOR-01 — GİB e-beyan submission/format push (özel entegratör + creds).
+- MALI-ORKA-01 / MALI-DBS-01 — posting drafted vouchers to Orka / Defter-Beyan.
+- MASAK portal filing — manual on MASAK's portal (no public API).
+- MALI-OCR-KVKK-01 — host PaddleOCR on the Istanbul VPS + set `MALI_OCR_ENDPOINT` (owner Kaan/infra; works on Vercel via the overseas model until then, zero code change on swap).
+
+## MALI-MUSTERI-DOSYASI-01 (Müşteri Dosyası + otomasyon kontrol düzlemi — 2026-12-06)
+
+Built ON TOP OF the existing müşteri dosyası (did NOT rebuild it): the `mali_musteriler` record +
+`/dashboard/mali/musteriler` list + the 3-step onboarding (`/dashboard/mali/musteri-ekle` →
+`/api/mali/musteri-intake`) are reused unchanged. Added the previously-missing per-client **Müşteri
+Dosyası detail page** (`/dashboard/mali/musteri/[id]`, tabs Bilgiler · Bağlantı · Onay Bekleyenler ·
+Geçmiş; linked from the list) and the whole automation LAYER: credential vault, muhasebe_sistemi +
+baglanti_tipi, yetki/KVKK consent, approval queue, sanitized audit log, IMuhasebeConnector binding,
+worker job model + results surfacing. Türkiye-only. Architecture: `docs/MALI-MUSTERI-DOSYASI-MIMARI.md`.
+Design doc is the source of truth. Voice/ses-kilit untouched (`--denetle` 42/unchanged).
+
+### Migrations to apply (flag for Kaan — Supabase; number after 229)
+- `230_mali_musteri_dosyasi.sql` — extends `mali_musteriler` (muhasebe_sistemi, baglanti_tipi,
+  son_baglanti_durumu/at, son_basarili_islem_at) + 6 new müşavir/mükellef-isolated tables
+  (`mali_musteri_kimlik` ciphertext-only, `mali_musteri_yetki`, `mali_worker_isleri`,
+  `mali_onay_kuyrugu`, `mali_is_sonuclari`, `mali_islem_log`). RLS enabled, no policy (094/227
+  pattern). **NOT YET APPLIED.** Apply via the documented Supabase path, verify via
+  information_schema, record the dated result here.
+
+### Deferred to the VPS-worker stage (Phase 2 live rollout — dated 2026-12-06, owner Kaan/infra)
+- **MALI-WORKER-DEPLOY-01** — stand up the dedicated worker on Kaan's İstanbul VPS (Playwright +
+  RDP client runtime; never in the Vercel app bundle). The control plane, job model, state machine,
+  recipe engine, element-resolution, canary, in-worker vault decrypt and result mapping are built +
+  unit-tested now; the worker runtime + claim loop deploy here.
+- **MALI-WORKER-LIVE-TEST-01** — live per-vendor testing with the office's AUTHORIZED test companies
+  (recipe anchors verified live only at this stage — NOT faked). Each vendor on a MUST-GATE.
+- **MALI-RECETE-ROLLOUT-01** — full vendor recipe rollout beyond the three reference adapters
+  (Paraşüt API, Bizim Hesap web, Logo RDP) — the remaining ~11 accounting systems added as recipes.
+- **MALI-API-LAYER-01** — concrete official-API adapters for the remaining API-capable vendors
+  (DİA, KolayBi, Logo İşbaşı, Orka #738) — each stays `baglanti_bekliyor` until its partnership/API
+  terms + a real test company are verified. No fabricated calls.
+- Hard safety (built + tested now, re-affirmed): no CAPTCHA/bot-detection defeat (engelKarari →
+  api_fallback / mudahale_gerekli); every run gated on `mali_musteri_yetki` consent; credentials
+  ciphertext-at-rest, decrypted only in-worker then zeroized, never in logs/audit.
+
+## MALI-FISILTI-01 + mali UI fixes (Asistan page, Derya avatar, doctor-asset leak — 2026-12-07)
+
+**Fısıltı ported to mali (one system, not a duplicate):** the doctor proactive "Fısıltı" layer is
+ported to the müşavir console. Reused the doctor engine's correctness-critical hide primitives
+(fact-bound sha256 + "7 gün" window, `lib/doktor/fisiltiGizle.ts` — imported, not re-implemented) and
+the one-card / oldest-most-urgent-first / self-clears-when-resolved pattern; injected the mali domain
+(`lib/mali/fisilti/*`). It UNIFIES the SAME facts the existing reminders already hold — beyan takvimi,
+eksikBelge (the hatırlatma cron's own engine), the onay queue, worker jobs, mevzuat snapshot — so one
+set of facts is sent outbound to the mükellef by the cron AND surfaced inbound to the müşavir here.
+Surfaces per mükellef: yaklaşan/geçmiş beyan son günleri, eksik belgeler, onay bekleyen işlemler, geç
+kalan/takılan işler, mevzuat uyarıları. Derya summarizes them (text only, `ozet.ts`). Mali-gated;
+doctor fısıltı unchanged (no doctor file edited). Console: `/api/mali/fisilti` + `MaliFisildiyor` on
+the mali dashboard.
+
+### Migration to apply (flag for Kaan — Supabase; after 230)
+- `231_mali_fisilti_gizlenen.sql` — mali-scoped whisper hide store (separate from doctor
+  `fisilti_gizlenen`). RLS enabled, no policy (094/227 pattern). **NOT YET APPLIED.** Apply, verify
+  via information_schema, record the dated result.
+
+### Mali UI fixes (same round)
+- Mali Asistan (Derya) page moved off the old dark theme to the shared cream/pine look
+  (CHROME_RENK/CHROME_FONT) + Derya avatar; DOUBLE greeting fixed to ONE (removed the client-injected
+  onConnect bubble — the agent speaks its own single greeting); "Uzm. Derya" → "Uzman Derya",
+  "Mali Musavir" → "Mali Müşavir" on screen + in the persona prompt (`maliPersonaEngine.ts`).
+- **Desktop Safari two-way-voice bug fixed at PAGE level (no locked change; manifest 42/unchanged):**
+  the AudioContext + mic are now unlocked synchronously inside the click gesture BEFORE the signed-url
+  `await` (the old order spent Safari's gesture token, leaving the SDK's AudioContext suspended → both
+  mic input and Derya playback dead). `app/asistan/mali/page.tsx::sesKilidiAc`.
+  - NOTE: the agent's SPOKEN greeting wording lives in the ElevenLabs agent config (agent_id), not in
+    code — cannot be changed from the repo; flag for Kaan if the spoken opening still needs wording.
+- Belge Yükle "Derya Hazır" banner: "AI" badge → Derya avatar (`/derya-avatar.png`).
+- **Doctor-image leak fixed:** the shared chrome showed `/doktor-chrome/plant.jpg` (a stethoscope +
+  medical leaves — doctor artwork) on EVERY mali console page via MaliChrome. Replaced with a
+  mali-appropriate decorative asset `public/mali/mali-bitki.svg` (pine/gold leaves + a ₺ coin). One
+  central fix covers all mali pages (dashboard, mali-tools, asistan, session). Doctor pages untouched.
+- Derya avatar assets already in repo: `public/derya-avatar.png` / `.jpg`, `public/doctors/dr_derya.jpg`
+  (no fabrication needed).

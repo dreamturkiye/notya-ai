@@ -50,6 +50,7 @@ export const TEK_DUZEN_VARSAYILAN: VarsayilanHesaplar = {
 export const HESAP_ADLARI: Record<string, string> = {
   '100': 'Kasa',
   '102': 'Bankalar',
+  '108': 'Diğer Hazır Değerler (Kredi Kartı Slipleri)',
   '120': 'Alıcılar',
   '136': 'Diğer Çeşitli Alacaklar',
   '153': 'Ticari Mallar',

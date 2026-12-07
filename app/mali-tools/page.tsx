@@ -5,7 +5,12 @@ import { getAccessToken } from '@/lib/portal/toolsUi'
 import { KonsolBaslik, AracIzgara, AracKart, KonsolKart, KonsolButon, CHROME_RENK } from '@/components/doktor/konsol/KonsolUI'
 
 
+// Mali-vertical BASE tiles (every müşavir sees them; this is a separate vertical from the doctor
+// app — no branş gating, no field leak into the 40 branches). Magic-trio tiles added 2026-12-06
+// (MALI-SIHIRLI-UCLU-01): Z Raporu/Fiş and Banka Mutabakatı were NOT tiles before — önce doğrula.
 const TOOLS = [
+  { letter: 'ZF', title: 'Z Raporu & Fiş', desc: 'Z raporu ve gider belgesi → dip-toplam doğrulama + otomatik fiş/yevmiye taslağı; Derya işler, siz onaylarsınız', color: '#0F766E', route: '/dashboard/mali/sihirli-uclu' },
+  { letter: 'BM', title: 'Banka Mutabakatı', desc: 'Banka/POS ekstresi satırlarını sınıflandırıp Z raporu, fatura ve fişle eşleştirir; farkları kırmızı gösterir', color: '#1e3a5f', route: '/dashboard/mali/sihirli-uclu' },
   { letter: 'TL', title: 'Bordro Hesaplayıcı', desc: '2026 parametreleriyle anında net maaş, SGK, kıdem ve işveren maliyeti hesabı', color: '#1B4332', route: '/mali-tools/bordro' },
   { letter: 'KD', title: 'Beyan Takvimi', desc: 'Tüm müşterileriniz için yaklaşan KDV, Muhtasar ve kurumlar vergisi tarihleri', color: '#1e3a5f', route: '/mali-tools/takvim' },
   { letter: 'MA', title: 'MASAK Analiz', desc: '30.000 TL nakit sınırı ve şüpheli işlem uyumluluk kontrolü, anlık risk analizi', color: '#7C2D12', route: '/mali-tools/masak' },

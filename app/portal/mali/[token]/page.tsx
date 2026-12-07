@@ -1,28 +1,50 @@
 'use client'
 export const dynamic = "force-dynamic"
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
 
 type BeyanItem = { id:string;beyan_turu:string;son_gun:string;tamamlandi:boolean;aciklama:string }
 type Musteri = { sirket_adi:string;yetkili_kisi:string;faaliyet_alani:string;sirket_turu:string }
+type Eksik = { turu:string;ad:string }
 
 export default function MusteriPortalPage() {
   const { token } = useParams() as { token: string }
   const [musteri, setMusteri] = useState<Musteri|null>(null)
   const [beyanlar, setBeyanlar] = useState<BeyanItem[]>([])
+  const [eksik, setEksik] = useState<Eksik[]>([])
+  const [donem, setDonem] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [uploadMsg, setUploadMsg] = useState('')
+  const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (!token) return
+  function portalYukle() {
     fetch('/api/mali/portal?token=' + token)
       .then(r => r.json())
       .then(d => {
-        if (d.success) { setMusteri(d.data.musteri); setBeyanlar(d.data.beyanlar || []) }
+        if (d.success) { setMusteri(d.data.musteri); setBeyanlar(d.data.beyanlar || []); setEksik(d.data.eksikBelgeler || []); setDonem(d.data.donem || '') }
         else setError(d.error || 'Gecersiz veya suresi dolmus link')
         setLoading(false)
       }).catch(() => { setError('Bağlantı hatası'); setLoading(false) })
-  }, [token])
+  }
+  useEffect(() => { if (token) portalYukle() /* eslint-disable-line react-hooks/exhaustive-deps */ }, [token])
+
+  async function belgeYukle() {
+    const files = fileRef.current?.files
+    if (!files || !files.length) { setUploadMsg('Lütfen en az bir belge seçin'); return }
+    setUploading(true); setUploadMsg('')
+    const form = new FormData()
+    form.append('token', token)
+    if (donem) form.append('donem', donem)
+    Array.from(files).forEach(f => form.append('files', f))
+    try {
+      const r = await fetch('/api/mali/portal', { method: 'POST', body: form })
+      const d = await r.json()
+      setUploadMsg(d.success ? d.message : (d.error || 'Yükleme başarısız'))
+      if (d.success) { if (fileRef.current) fileRef.current.value = ''; portalYukle() }
+    } catch { setUploadMsg('Bağlantı hatası') } finally { setUploading(false) }
+  }
 
   const today = new Date()
   const upcoming = beyanlar.filter(b => !b.tamamlandi && new Date(b.son_gun) >= today).sort((a,b) => new Date(a.son_gun).getTime()-new Date(b.son_gun).getTime())
@@ -58,6 +80,20 @@ export default function MusteriPortalPage() {
               <div style={{fontSize:12,color:'#64748B',marginTop:2}}>{String(l)}</div>
             </div>
           ))}
+        </div>
+        <div style={{background:'#fff',border:'1px solid #E2E8F0',borderRadius:10,padding:'16px',marginBottom:16}}>
+          <div style={{fontWeight:700,fontSize:15,color:'#1E293B',marginBottom:8}}>Belge Yükle{donem?` (${donem})`:''}</div>
+          {eksik.length > 0 ? (
+            <div style={{background:'#FFFBEB',border:'1px solid #FDE68A',borderRadius:8,padding:'10px 12px',marginBottom:10}}>
+              <div style={{fontSize:13,fontWeight:600,color:'#92400E',marginBottom:4}}>Bu dönem eksik görünen belgeler:</div>
+              {eksik.map((e,i)=><div key={i} style={{fontSize:13,color:'#92400E'}}>• {e.ad}</div>)}
+            </div>
+          ) : (
+            <div style={{fontSize:13,color:'#10B981',marginBottom:10}}>Bu dönem için eksik belge görünmüyor. Yine de yükleyebilirsiniz.</div>
+          )}
+          <input ref={fileRef} type="file" multiple accept="image/*,application/pdf,.xlsx,.xls,.xml" style={{fontSize:13}} />
+          <button onClick={belgeYukle} disabled={uploading} style={{marginInlineStart:8,padding:'8px 16px',background:'#0F766E',color:'#fff',border:'none',borderRadius:8,fontSize:13,cursor:'pointer'}}>{uploading?'Yükleniyor…':'Gönder'}</button>
+          {uploadMsg && <div style={{marginTop:8,fontSize:13,color:'#1E293B'}}>{uploadMsg}</div>}
         </div>
         {overdue.length > 0 && (
           <div style={{background:'#FEF2F2',border:'1px solid #FCA5A5',borderRadius:10,padding:'14px 16px',marginBottom:16}}>

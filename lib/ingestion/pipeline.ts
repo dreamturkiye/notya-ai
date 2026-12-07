@@ -219,7 +219,7 @@ export function scoreConfidence(analiz: Record<string, unknown>, belgeTuru: stri
   return Math.max(0, Math.min(100, base - (hatali ? 15 : 0)))
 }
 
-export async function detectType(b64: string, mime: string, filename: string): Promise<string> {
+export async function detectType(b64: string, mime: string, filename: string, ocrMetin?: string | null): Promise<string> {
   const hint = filename.toLowerCase()
   if (/z[_-]?rapor|zrapor/.test(hint))                   return "z_raporu"
   if (/puantaj/.test(hint))                               return "puantaj"
@@ -229,10 +229,19 @@ export async function detectType(b64: string, mime: string, filename: string): P
   if (/banka|ekstre|pos/.test(hint))                      return "banka"
   if (/fatur/.test(hint))                                 return "kagit_fatura"
   if (!mime.startsWith("image/") && mime !== "application/pdf") return "diger_belge"
+  const soru = "Bu Turkiye mali belgesi hangi tur? SADECE: z_raporu | efatura | kagit_fatura | banka | puantaj | kira | diger_belge"
   const content: unknown[] = []
+  // OCR-MALI-01: PaddleOCR (TR-resident) metni varsa görseli göndermeden metinle sınıflandır.
+  if (ocrMetin && ocrMetin.trim()) {
+    content.push({ type: "text", text: "OCR METNİ (PaddleOCR):\n" + ocrMetin + "\n\n" + soru })
+    const d0 = await aiCagir({ gorev: "siniflandirma", maxTokens: 20, messages: [{ role: "user", content }] }).catch(httpHatasiBos)
+    const t0 = (d0 ? yanitMetni(d0) : "").trim().toLowerCase().replace(/[^a-z_]/g, "")
+    const ok0 = ["z_raporu","efatura","kagit_fatura","banka","puantaj","kira","diger_belge"]
+    return ok0.includes(t0) ? t0 : "diger_belge"
+  }
   if (mime.startsWith("image/")) content.push({ type: "image", source: { type: "base64", media_type: mime, data: b64 } })
   else content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } })
-  content.push({ type: "text", text: "Bu Turkiye mali belgesi hangi tur? SADECE: z_raporu | efatura | kagit_fatura | banka | puantaj | kira | diger_belge" })
+  content.push({ type: "text", text: soru })
   // NOTYA-MALIYET-01: saf etiketleme (siniflandirma, 20 token). LUNAPRO-01: görsel/PDF de birincil Luna-Pro'ya gider
   // (GÖRSEL = GÜÇLÜ emekli). Eskisi gibi API hatasında "diger_belge".
   const d = await aiCagir({ gorev: "siniflandirma", maxTokens: 20, messages: [{ role: "user", content }] }).catch(httpHatasiBos)
@@ -241,7 +250,7 @@ export async function detectType(b64: string, mime: string, filename: string): P
   return ok.includes(t) ? t : "diger_belge"
 }
 
-async function extractWithDerya(b64: string, mime: string, belgeTuru: string, isletmeTipi: string, donem: string, notlar: string): Promise<Record<string, unknown>> {
+async function extractWithDerya(b64: string, mime: string, belgeTuru: string, isletmeTipi: string, donem: string, notlar: string, ocrMetin?: string | null): Promise<Record<string, unknown>> {
   const isImg = mime.startsWith("image/")
   const isPDF = mime === "application/pdf"
   const prompt = (EXTRACT_PROMPTS[belgeTuru] || EXTRACT_PROMPTS.diger_belge) +
@@ -249,9 +258,14 @@ async function extractWithDerya(b64: string, mime: string, belgeTuru: string, is
     ". Donem: " + donem + ". Not: " + (notlar || "yok") +
     ". guvenSkor 0-100 gercek alan doluluguna gore ver. SADECE JSON."
   const content: unknown[] = []
-  if (isImg)      content.push({ type: "image",    source: { type: "base64", media_type: mime,                data: b64 } })
-  else if (isPDF) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } })
-  content.push({ type: "text", text: prompt })
+  // OCR-MALI-01: PaddleOCR metni varsa alan çıkarımını metin üzerinden yap (görsel yurt dışına gitmez).
+  if (ocrMetin && ocrMetin.trim()) {
+    content.push({ type: "text", text: "OCR METNİ (PaddleOCR):\n" + ocrMetin + "\n\n" + prompt })
+  } else {
+    if (isImg)      content.push({ type: "image",    source: { type: "base64", media_type: mime,                data: b64 } })
+    else if (isPDF) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } })
+    content.push({ type: "text", text: prompt })
+  }
   // NOTYA-MALIYET-01: belge/görsel okuyup alan çıkarma (goruntu-inceleme; LUNAPRO-01: birincil Luna-Pro). API hatasında eskisi gibi "{}".
   const d   = await aiCagir({ gorev: "goruntu-inceleme", maxTokens: 2048, system: DERYA_SYSTEM, messages: [{ role: "user", content }] }).catch(httpHatasiBos)
   const txt = ((d ? yanitMetni(d) : "") || "{}").replace(/```json|```/g, "").trim()
@@ -259,7 +273,7 @@ async function extractWithDerya(b64: string, mime: string, belgeTuru: string, is
   catch { return { ozet: txt.substring(0,300), guvenSkor:15, islemTuru:"diger", uyarilar:["JSON parse hatasi"], duzeltmeler:[] } }
 }
 
-async function selfCorrect(b64: string, mime: string, belgeTuru: string, first: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function selfCorrect(b64: string, mime: string, belgeTuru: string, first: Record<string, unknown>, ocrMetin?: string | null): Promise<Record<string, unknown>> {
   const isImg = mime.startsWith("image/")
   const isPDF = mime === "application/pdf"
   const critMap: Record<string, string[]> = {
@@ -276,9 +290,13 @@ async function selfCorrect(b64: string, mime: string, belgeTuru: string, first: 
   if (!missing.length) return first
   const prompt = CORRECTION_PROMPT.replace("MISSING_FIELDS", missing.join(", ")) + " Mevcut: " + JSON.stringify(first).substring(0, 600)
   const content: unknown[] = []
-  if (isImg)      content.push({ type: "image",    source: { type: "base64", media_type: mime,                data: b64 } })
-  else if (isPDF) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } })
-  content.push({ type: "text", text: prompt })
+  if (ocrMetin && ocrMetin.trim()) {
+    content.push({ type: "text", text: "OCR METNİ (PaddleOCR):\n" + ocrMetin + "\n\n" + prompt })
+  } else {
+    if (isImg)      content.push({ type: "image",    source: { type: "base64", media_type: mime,                data: b64 } })
+    else if (isPDF) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } })
+    content.push({ type: "text", text: prompt })
+  }
   // NOTYA-MALIYET-01: eksik alanlar için ikinci geçiş (goruntu-inceleme; LUNAPRO-01: birincil Luna-Pro). API hatasında eskisi gibi "{}".
   const d   = await aiCagir({ gorev: "goruntu-inceleme", maxTokens: 1024, system: DERYA_SYSTEM, messages: [{ role: "user", content }] }).catch(httpHatasiBos)
   const txt = ((d ? yanitMetni(d) : "") || "{}").replace(/```json|```/g, "").trim()
@@ -297,7 +315,7 @@ async function selfCorrect(b64: string, mime: string, belgeTuru: string, first: 
   } catch { return first }
 }
 
-export async function detectAndExtract(b64: string, mime: string, filename: string, belgeTuru: string, isletmeTipi: string, donem: string, notlar: string): Promise<{ detectedTuru: string; data: Record<string, unknown> }> {
+export async function detectAndExtract(b64: string, mime: string, filename: string, belgeTuru: string, isletmeTipi: string, donem: string, notlar: string, ocrMetin?: string | null): Promise<{ detectedTuru: string; data: Record<string, unknown> }> {
   if (mime.includes("spreadsheet") || mime.includes("excel") || filename.endsWith(".xlsx") || filename.endsWith(".xls")) {
     return { detectedTuru: "puantaj", data: parseExcelPuantaj(b64) }
   }
@@ -305,14 +323,17 @@ export async function detectAndExtract(b64: string, mime: string, filename: stri
     const xml = Buffer.from(b64, "base64").toString("utf-8")
     if (/[Ii]nvoice/.test(xml)) return { detectedTuru: "efatura", data: parseEFaturaXML(xml) }
   }
-  const detectedTuru = belgeTuru || await detectType(b64, mime, filename)
-  let analiz = await extractWithDerya(b64, mime, detectedTuru, isletmeTipi, donem, notlar)
+  // OCR-MALI-01: ocrMetin verildiyse (yerel PaddleOCR) tüm geçişler metin üzerinden çalışır; verilmezse
+  // (yurt dışı vision aktif) eski görsel yolu aynen korunur. Kaynak izlenir.
+  const detectedTuru = belgeTuru || await detectType(b64, mime, filename, ocrMetin)
+  let analiz = await extractWithDerya(b64, mime, detectedTuru, isletmeTipi, donem, notlar, ocrMetin)
   const w = validateMali(analiz, detectedTuru)
   analiz.uyarilar = [...(Array.isArray(analiz.uyarilar) ? analiz.uyarilar as string[] : []), ...w]
   const preSkor = scoreConfidence(analiz, detectedTuru)
-  if (preSkor < 75 && (mime.startsWith("image/") || mime === "application/pdf")) {
-    analiz = await selfCorrect(b64, mime, detectedTuru, analiz)
+  if (preSkor < 75 && (ocrMetin?.trim() || mime.startsWith("image/") || mime === "application/pdf")) {
+    analiz = await selfCorrect(b64, mime, detectedTuru, analiz, ocrMetin)
   }
+  if (ocrMetin?.trim()) analiz.ocrKaynak = "paddleocr"
   analiz.guvenSkor = scoreConfidence(analiz, detectedTuru)
   return { detectedTuru, data: analiz }
 }

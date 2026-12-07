@@ -48,7 +48,7 @@ interface MaliNavItem {
 // Same destinations the old MaliNav carried — nothing that worked is allowed to quietly disappear — regrouped into the
 // shared sidebar's "Çalışma alanı" / "Diğer" sections, with the assistant pulled out as its own highlighted row.
 const navItems: MaliNavItem[] = [
-  { label: "Uzm. Derya'ya sor", route: '/asistan/mali', ikon: 'asistan', grup: 'asistan' },
+  { label: "Uzman Derya'ya sor", route: '/asistan/mali', ikon: 'asistan', grup: 'asistan' },
   { label: 'Ana Sayfa', route: '/dashboard/mali', ikon: 'anaSayfa', grup: 'calisma' },
   { label: 'Müşteriler', route: '/dashboard/mali/musteriler', ikon: 'hastalar', grup: 'calisma' },
   { label: 'Müşteri ekle', route: '/dashboard/mali/musteri-ekle', ikon: 'hastalar', grup: 'calisma' },
@@ -184,7 +184,7 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         marka="Notya Mali"
         markaMark="/mali/notya-mali-mark.png"
         kicker="MALİ MÜŞAVİR"
-        asistan={{ ...oge(asistanItem), label: "Uzm. Derya'ya sor" }}
+        asistan={{ ...oge(asistanItem), label: "Uzman Derya'ya sor" }}
         calisma={{ baslik: 'Çalışma alanı', ogeler: calismaItems.map(oge) }}
         diger={{ baslik: 'Diğer', ogeler: digerItems.map(oge) }}
         onGit={handleNav}
@@ -206,7 +206,7 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         }}
         sekme={sekmeItems.map(sekmeOge)}
         menu={{
-          asistan: menuItems.filter((i) => i.grup === 'asistan').map((i) => ({ ...oge(i), label: "Uzm. Derya'ya sor" })),
+          asistan: menuItems.filter((i) => i.grup === 'asistan').map((i) => ({ ...oge(i), label: "Uzman Derya'ya sor" })),
           ogeler: menuItems.filter((i) => i.grup !== 'asistan').map(oge),
         }}
         menuAktif={menuOpen || menuItems.some((i) => sekmeAktif(i.route, pathname))}
@@ -221,7 +221,7 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         anaSayfa={pathname === ANA_SAYFA}
         genis={false}
         kompakt={kompakt}
-        bitkiSrc="/doktor-chrome/plant.jpg"
+        bitkiSrc="/mali/mali-bitki.svg"
         altYazi={`© 2026 Notya AI. Tüm hakları saklıdır · ${persona.oda} · KVKK uyumlu · Saat dilimi: Türkiye (TRT)`}
       >
         {children}

@@ -1,8 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { verifyToken, hashPortalToken } from '@/lib/mali/musteriPortalEngine'
+import { eksikBelgeBul, isletmeTipiCoz, type BelgeTuru } from '@/lib/mali/muhasebe/eksikBelge'
+import { detectAndExtract } from '@/lib/ingestion/pipeline'
+import { belgeOcrMetni } from '@/lib/mali/ocr/maliOcr'
 
 const getSupabase = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
+
+/** Resolve the portal token → an active token row (+ expiry check). Shared by GET and POST. */
+async function tokenCoz(sb: SupabaseClient, token: string) {
+  const payload = verifyToken(token)
+  if (!payload) return { hata: 'Geçersiz veya süresi dolmuş link', kod: 401 as const }
+  const { data: pt } = await sb.from('mali_portal_tokens').select('*').eq('token_hash', hashPortalToken(token)).eq('is_active', true).single()
+  if (!pt) return { hata: 'Geçersiz veya iptal edilmiş link', kod: 404 as const }
+  if (pt.expires_at && new Date(pt.expires_at) < new Date()) return { hata: 'Bu linkin süresi dolmuş. Mali müşavirinizden yeni link isteyin.', kod: 410 as const }
+  return { pt }
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -39,12 +52,75 @@ export async function GET(req: NextRequest) {
       .eq('musteri_id', pt.musteri_id)
       .order('son_gun', { ascending: true })
 
+    // Missing-document detection for the current period (what the mükellef still needs to upload).
+    const donem = new Date().toISOString().slice(0, 7)
+    const { data: belgeler } = await sb.from('mali_belgeler').select('belge_turu').eq('musteri_id', pt.musteri_id).eq('donem', donem)
+    const gelenTurler = [...new Set((belgeler || []).map((b) => String(b.belge_turu)))] as BelgeTuru[]
+    const eksik = eksikBelgeBul(isletmeTipiCoz(musteri.faaliyet_alani), gelenTurler, musteri.yetkili_kisi || musteri.sirket_adi)
+
     await sb
       .from('mali_portal_tokens')
       .update({ last_accessed: new Date().toISOString(), access_count: (pt.access_count || 0) + 1 })
       .eq('id', pt.id)
 
-    return NextResponse.json({ success: true, data: { musteri, beyanlar: beyanlar || [] } })
+    return NextResponse.json({ success: true, data: { musteri, beyanlar: beyanlar || [], eksikBelgeler: eksik.eksikler, donem } })
+  } catch (e: unknown) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'Hata' }, { status: 500 })
+  }
+}
+
+/**
+ * Token-scoped document upload from the müşteri portal — NO app, NO login. The mükellef uploads a
+ * fiş / Z raporu / fatura via their secure link; it runs the same OCR + extraction pipeline and is
+ * stored under the owning müşavir (resolved from the token — strict isolation). kanal = 'portal'.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const sb = getSupabase()
+    const form = await req.formData()
+    const token = (form.get('token') as string) || ''
+    if (!token) return NextResponse.json({ error: 'Token gerekli' }, { status: 400 })
+    const t = await tokenCoz(sb, token)
+    if (t.hata) return NextResponse.json({ error: t.hata }, { status: t.kod })
+    const pt = t.pt!
+
+    const { data: musteri } = await sb.from('mali_musteriler').select('musavir_id,faaliyet_alani').eq('id', pt.musteri_id).single()
+    if (!musteri?.musavir_id) return NextResponse.json({ error: 'Müşteri bulunamadı' }, { status: 404 })
+
+    const files = form.getAll('files') as File[]
+    if (!files.length) return NextResponse.json({ error: 'Dosya gerekli' }, { status: 400 })
+    const donem = (form.get('donem') as string) || new Date().toISOString().slice(0, 7)
+
+    const results = []
+    for (const file of files.slice(0, 5)) {
+      const bytes = await file.arrayBuffer()
+      const b64 = Buffer.from(bytes).toString('base64')
+      const mime = file.type || 'application/octet-stream'
+      const fname = musteri.musavir_id + '/' + donem + '/portal_' + Date.now() + '_' + file.name
+      const { error: upErr } = await sb.storage.from('mali-belgeler').upload(fname, bytes, { contentType: mime })
+
+      let ocrMetin: string | undefined
+      if (mime.startsWith('image/') || mime === 'application/pdf') {
+        try { const o = await belgeOcrMetni(b64, mime); ocrMetin = o?.metin ?? undefined } catch { ocrMetin = undefined }
+      }
+      let detectedTuru = 'diger_belge'
+      let analiz: Record<string, unknown> = {}
+      try {
+        const r = await detectAndExtract(b64, mime, file.name, '', musteri.faaliyet_alani || '', donem, 'Portal yüklemesi', ocrMetin)
+        detectedTuru = r.detectedTuru; analiz = r.data
+      } catch (e) { analiz = { ozet: 'Analiz yapılamadı: ' + String(e), guvenSkor: 0, uyarilar: [String(e)] } }
+
+      const { data: belge } = await sb.from('mali_belgeler').insert({
+        musavir_id: musteri.musavir_id, musteri_id: pt.musteri_id, belge_turu: detectedTuru, auto_detected_turu: detectedTuru,
+        isletme_tipi: musteri.faaliyet_alani || '', donem, dosya_adi: file.name, storage_path: upErr ? null : fname,
+        kanal: 'portal', analiz_json: analiz, tarih: analiz.tarih || null, toplam_tutar: analiz.toplamTutar || null,
+        kdv_tutari: analiz.kdvTutari || null, firma_adi: String(analiz.firmaAdi || ''), belge_no: String(analiz.belgeNo || ''),
+        islem_turu: String(analiz.islemTuru || 'diger'), guven_skor: Number(analiz.guvenSkor) || 0, ozet: String(analiz.ozet || ''),
+        inceleme_bekliyor: (Number(analiz.guvenSkor) || 0) < 70,
+      }).select('id').single()
+      results.push({ dosya: file.name, detectedTuru, id: belge?.id })
+    }
+    return NextResponse.json({ success: true, message: results.length + ' belge yüklendi, müşaviriniz bilgilendirildi.', results })
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Hata' }, { status: 500 })
   }
