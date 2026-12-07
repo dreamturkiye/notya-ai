@@ -123,7 +123,7 @@ export default function BransDegistir({ mobil = false }: { mobil?: boolean }) {
       >
         {!brans && <option value="">Seçiniz</option>}
         {secenekler.map((g) => (
-          <optgroup key={g.baslik} label={g.baslik}>
+          <optgroup key={g.baslik} label={g.baslik.toLocaleUpperCase('tr-TR')} style={{ color: '#1E2A44', fontWeight: 700 }}>
             {g.secenekler.map((s) => (
               <option key={s.anahtar} value={s.anahtar} style={{ background: '#FFFFFF' }}>
                 {s.etiket}
