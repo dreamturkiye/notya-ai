@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
-import MaliNav from '@/components/mali/MaliNav'
 
 // sb initialized per-call
 
@@ -65,62 +64,61 @@ export default function MusteriYonetimi() {
     load(token)
   }
 
-  const inp: React.CSSProperties = { width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:7, fontSize:14, outline:'none', background:'#fff', boxSizing:'border-box' }
+  const inp: React.CSSProperties = { width:'100%', padding:'9px 12px', border:'1px solid #e7ddcb', borderRadius:7, fontSize:14, outline:'none', background:'#fff', boxSizing:'border-box' }
 
   return (
-    <div style={{ minHeight:'100vh', background:'#F8FAFC', fontFamily:'system-ui,sans-serif', padding:'24px' }}>
-      <MaliNav />
+    <div>
       <div style={{ maxWidth:900, margin:'0 auto' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:24 }}>
           <div>
-            <button onClick={() => router.push('/dashboard/mali')} style={{ background:'none', border:'none', color:'#475569', cursor:'pointer', fontSize:13, fontWeight:600, marginBottom:4 }}>← Panel</button>
+            <button onClick={() => router.push('/dashboard/mali')} style={{ background:'none', border:'none', color:'#5b4f42', cursor:'pointer', fontSize:13, fontWeight:600, marginBottom:4 }}>← Panel</button>
             <div style={{ fontSize:22, fontWeight:700, color:'#1E293B' }}>Müşteri Yönetimi</div>
-            <div style={{ fontSize:13, color:'#64748B' }}>{musteriler.length} müşteri kayıtlı</div>
+            <div style={{ fontSize:13, color:'#8b7d70' }}>{musteriler.length} müşteri kayıtlı</div>
           </div>
           <button onClick={() => router.push('/dashboard/mali/musteri-ekle')} style={{ background:'#10B981', border:'none', color:'#fff', padding:'10px 20px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>+ Yeni Müşteri</button>
         </div>
 
         {showForm && (
-          <div style={{ background:'#fff', borderRadius:12, padding:24, marginBottom:24, border:'1px solid #E2E8F0', boxShadow:'0 2px 8px rgba(0,0,0,.06)' }}>
+          <div style={{ background:'#fff', borderRadius:12, padding:24, marginBottom:24, border:'1px solid #e7ddcb', boxShadow:'0 2px 8px rgba(0,0,0,.06)' }}>
             <div style={{ fontWeight:700, fontSize:16, marginBottom:16, color:'#1E293B' }}>{editId ? 'Müşteri Düzenle' : 'Yeni Müşteri Ekle'}</div>
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:12 }}>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Şirket Adı *</label><input value={form.sirket_adi} onChange={e=>setForm(f=>({...f,sirket_adi:e.target.value}))} placeholder='ABC Ltd. Şti.' style={inp} /></div>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Vergi No</label><input value={form.vergi_no} onChange={e=>setForm(f=>({...f,vergi_no:e.target.value}))} placeholder='1234567890' style={inp} /></div>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Yetkili Kişi</label><input value={form.yetkili_kisi} onChange={e=>setForm(f=>({...f,yetkili_kisi:e.target.value}))} placeholder='Ahmet Yılmaz' style={inp} /></div>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Telefon</label><input value={form.telefon} onChange={e=>setForm(f=>({...f,telefon:e.target.value}))} placeholder='0532 000 0000' style={inp} /></div>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>E-posta</label><input type='text' value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder='info@sirket.com' style={inp} /></div>
-              <div><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Şirket Türü</label><select value={form.sirket_turu} onChange={e=>setForm(f=>({...f,sirket_turu:e.target.value}))} style={{...inp,cursor:'pointer'}}><option value='limited'>Limited Şirketi</option><option value='anonim'>Anonim Şirketi</option><option value='sahis'>Şahıs İşletmesi</option><option value='koop'>Kooperatif</option></select></div>
-              <div style={{ gridColumn:'1/-1' }}><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Faaliyet Alanı</label><input value={form.faaliyet_alani} onChange={e=>setForm(f=>({...f,faaliyet_alani:e.target.value}))} placeholder='Ticaret, inşaat, hizmet...' style={inp} /></div>
-              <div style={{ gridColumn:'1/-1' }}><label style={{ fontSize:12, color:'#64748B', display:'block', marginBottom:4 }}>Notlar</label><textarea value={form.notlar} onChange={e=>setForm(f=>({...f,notlar:e.target.value}))} rows={3} placeholder='Ek notlar...' style={{...inp,resize:'vertical'}} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Şirket Adı *</label><input value={form.sirket_adi} onChange={e=>setForm(f=>({...f,sirket_adi:e.target.value}))} placeholder='ABC Ltd. Şti.' style={inp} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Vergi No</label><input value={form.vergi_no} onChange={e=>setForm(f=>({...f,vergi_no:e.target.value}))} placeholder='1234567890' style={inp} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Yetkili Kişi</label><input value={form.yetkili_kisi} onChange={e=>setForm(f=>({...f,yetkili_kisi:e.target.value}))} placeholder='Ahmet Yılmaz' style={inp} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Telefon</label><input value={form.telefon} onChange={e=>setForm(f=>({...f,telefon:e.target.value}))} placeholder='0532 000 0000' style={inp} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>E-posta</label><input type='text' value={form.email} onChange={e=>setForm(f=>({...f,email:e.target.value}))} placeholder='info@sirket.com' style={inp} /></div>
+              <div><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Şirket Türü</label><select value={form.sirket_turu} onChange={e=>setForm(f=>({...f,sirket_turu:e.target.value}))} style={{...inp,cursor:'pointer'}}><option value='limited'>Limited Şirketi</option><option value='anonim'>Anonim Şirketi</option><option value='sahis'>Şahıs İşletmesi</option><option value='koop'>Kooperatif</option></select></div>
+              <div style={{ gridColumn:'1/-1' }}><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Faaliyet Alanı</label><input value={form.faaliyet_alani} onChange={e=>setForm(f=>({...f,faaliyet_alani:e.target.value}))} placeholder='Ticaret, inşaat, hizmet...' style={inp} /></div>
+              <div style={{ gridColumn:'1/-1' }}><label style={{ fontSize:12, color:'#8b7d70', display:'block', marginBottom:4 }}>Notlar</label><textarea value={form.notlar} onChange={e=>setForm(f=>({...f,notlar:e.target.value}))} rows={3} placeholder='Ek notlar...' style={{...inp,resize:'vertical'}} /></div>
             </div>
             {error && <div style={{ color:'#DC2626', fontSize:13, marginBottom:10 }}>{error}</div>}
             <div style={{ display:'flex', gap:10 }}>
               <button onClick={save} disabled={saving} style={{ background:'#10B981', border:'none', color:'#fff', padding:'10px 24px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>{saving?'Kaydediliyor...':'Kaydet'}</button>
-              <button onClick={resetForm} style={{ background:'#F1F5F9', border:'none', color:'#64748B', padding:'10px 20px', borderRadius:8, cursor:'pointer', fontSize:14 }}>İptal</button>
+              <button onClick={resetForm} style={{ background:'#EFE9DC', border:'none', color:'#8b7d70', padding:'10px 20px', borderRadius:8, cursor:'pointer', fontSize:14 }}>İptal</button>
             </div>
           </div>
         )}
 
         {loading ? (
-          <div style={{ textAlign:'center', padding:60, color:'#64748B' }}>Yükleniyor...</div>
+          <div style={{ textAlign:'center', padding:60, color:'#8b7d70' }}>Yükleniyor...</div>
         ) : musteriler.length === 0 ? (
-          <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:12, border:'1px solid #E2E8F0' }}>
+          <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:12, border:'1px solid #e7ddcb' }}>
             <div style={{ fontSize:40, marginBottom:12 }}>?</div>
             <div style={{ fontWeight:600, fontSize:16, color:'#1E293B', marginBottom:8 }}>Henüz müşteri eklenmedi</div>
-            <div style={{ color:'#64748B', fontSize:14 }}>Yukarıdaki butona tiklayarak ilk müşterinizi ekleyin</div>
+            <div style={{ color:'#8b7d70', fontSize:14 }}>Yukarıdaki butona tiklayarak ilk müşterinizi ekleyin</div>
           </div>
         ) : (
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {musteriler.map(m => (
-              <div key={m.id} style={{ background:'#fff', borderRadius:12, padding:'16px 20px', border:'1px solid #E2E8F0', display:'flex', justifyContent:'space-between', alignItems:'center', boxShadow:'0 1px 4px rgba(0,0,0,.04)' }}>
+              <div key={m.id} style={{ background:'#fff', borderRadius:12, padding:'16px 20px', border:'1px solid #e7ddcb', display:'flex', justifyContent:'space-between', alignItems:'center', boxShadow:'0 1px 4px rgba(0,0,0,.04)' }}>
                 <div>
                   <div style={{ fontWeight:600, fontSize:15, color:'#1E293B' }}>{m.sirket_adi}</div>
-                  <div style={{ fontSize:13, color:'#64748B', marginTop:2 }}>{m.yetkili_kisi} {m.telefon ? '| ' + m.telefon : ''} {m.vergi_no ? '| VN: ' + m.vergi_no : ''}</div>
-                  {m.faaliyet_alani && <div style={{ fontSize:12, color:'#94A3B8', marginTop:2 }}>{m.faaliyet_alani}</div>}
+                  <div style={{ fontSize:13, color:'#8b7d70', marginTop:2 }}>{m.yetkili_kisi} {m.telefon ? '| ' + m.telefon : ''} {m.vergi_no ? '| VN: ' + m.vergi_no : ''}</div>
+                  {m.faaliyet_alani && <div style={{ fontSize:12, color:'#a99e90', marginTop:2 }}>{m.faaliyet_alani}</div>}
                 </div>
                 <div style={{ display:'flex', gap:8 }}>
-                  <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#1D4ED8':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{m.sirket_turu.toUpperCase()}</span>
-                  <button onClick={() => startEdit(m)} style={{ background:'#F1F5F9', border:'none', color:'#374151', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Düzenle</button>
+                  <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{m.sirket_turu.toUpperCase()}</span>
+                  <button onClick={() => startEdit(m)} style={{ background:'#EFE9DC', border:'none', color:'#3b2e24', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Düzenle</button>
                   <button onClick={() => sil(m.id)} style={{ background:'#FEF2F2', border:'none', color:'#DC2626', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Sil</button>
                 </div>
               </div>

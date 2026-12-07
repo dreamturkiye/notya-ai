@@ -2,9 +2,8 @@
 export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 
-const G='#0A1628'; const BLUE='#2563EB'; const GREEN='#10B981'; const AMBER='#F59E0B'; const RED='#DC2626'
+const G='#3b2e24'; const BLUE='#2f4334'; const GREEN='#10B981'; const AMBER='#F59E0B'; const RED='#DC2626'
 
 type KdvOzet = {
   satisToplami:number; giderToplami:number; kdvTahsilat:number
@@ -62,15 +61,14 @@ export default function AylikRaporPage() {
 
   if (loading) return (
     <div style={{display:'flex',alignItems:'center',justifyContent:'center',
-      height:'100vh',fontFamily:'system-ui',flexDirection:'column',gap:12}}>
+      padding:'64px 0',flexDirection:'column',gap:12}}>
       <div style={{fontSize:28}}>⏳</div>
-      <div style={{fontSize:14,color:'#64748B'}}>Yükleniyor...</div>
+      <div style={{fontSize:14,color:'#8b7d70'}}>Yükleniyor...</div>
     </div>
   )
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
 
       {/* HEADER BAR */}
       <div style={{
@@ -81,7 +79,7 @@ export default function AylikRaporPage() {
         <button
           onClick={()=>router.push('/dashboard/mali')}
           style={{
-            background:'none',border:'none',color:'#94a3b8',
+            background:'none',border:'none',color:'#a99e90',
             cursor:'pointer',fontSize:22,padding:'0 6px',
             lineHeight:1,flexShrink:0
           }}
@@ -92,7 +90,7 @@ export default function AylikRaporPage() {
           value={donem}
           onChange={e=>setDonem(e.target.value)}
           style={{
-            background:'#1e3a5f',border:'none',color:'white',
+            background:'#2f4334',border:'none',color:'white',
             padding:'5px 8px',borderRadius:6,fontSize:13,
             flexShrink:0,maxWidth:140
           }}
@@ -118,10 +116,10 @@ export default function AylikRaporPage() {
                 <div key={lbl} style={{
                   background:'#fff',borderRadius:10,
                   padding:'12px 10px',textAlign:'center',
-                  border:'1px solid #E2E8F0'
+                  border:'1px solid #e7ddcb'
                 }}>
                   <div style={{fontSize:22,fontWeight:800,color:clrs[i],lineHeight:1}}>{vals[i]}</div>
-                  <div style={{fontSize:11,color:'#64748B',marginTop:4}}>{lbl}</div>
+                  <div style={{fontSize:11,color:'#8b7d70',marginTop:4}}>{lbl}</div>
                 </div>
               )
             })}
@@ -130,7 +128,7 @@ export default function AylikRaporPage() {
 
         {/* FINANSAL ÖZET */}
         {kdv ? (
-          <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #E2E8F0',marginBottom:12}}>
+          <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #e7ddcb',marginBottom:12}}>
             <div style={{fontWeight:700,fontSize:14,color:G,marginBottom:12}}>
               Finansal Özet — {donem}
             </div>
@@ -146,9 +144,9 @@ export default function AylikRaporPage() {
             ] as [string,number,string][]).map(([l,v,c])=>(
               <div key={l} style={{
                 display:'flex',justifyContent:'space-between',alignItems:'center',
-                padding:'8px 10px',background:'#F8FAFC',borderRadius:7,marginBottom:5
+                padding:'8px 10px',background:'#EFE9DC',borderRadius:7,marginBottom:5
               }}>
-                <span style={{fontSize:13,color:'#475569'}}>{l}</span>
+                <span style={{fontSize:13,color:'#5b4f42'}}>{l}</span>
                 <span style={{fontWeight:700,fontSize:13,color:c,flexShrink:0,marginLeft:8}}>
                   {fmt(v)} TL
                 </span>
@@ -176,7 +174,7 @@ export default function AylikRaporPage() {
             )}
 
             {(kdv.uyarilar || []).length>0 && (
-              <div style={{borderTop:'1px solid #F1F5F9',marginTop:8,paddingTop:6}}>
+              <div style={{borderTop:'1px solid #EFE9DC',marginTop:8,paddingTop:6}}>
                 {(kdv.uyarilar || []).map((u,i)=>(
                   <div key={i} style={{fontSize:12,color:'#92400E',padding:'2px 0'}}>⚠️ {u}</div>
                 ))}
@@ -196,9 +194,9 @@ export default function AylikRaporPage() {
           </div>
         ) : (
           <div style={{
-            background:'#F8FAFC',borderRadius:12,padding:20,
-            border:'1px solid #E2E8F0',marginBottom:12,
-            textAlign:'center',color:'#94A3B8',fontSize:13
+            background:'#EFE9DC',borderRadius:12,padding:20,
+            border:'1px solid #e7ddcb',marginBottom:12,
+            textAlign:'center',color:'#a99e90',fontSize:13
           }}>
             Bu dönem için finansal veri bulunamadı. Belge yükleyin.
           </div>
@@ -206,7 +204,7 @@ export default function AylikRaporPage() {
 
         {/* WHATSAPP LINKS */}
         {waLinks.length > 0 && (
-          <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #E2E8F0',marginBottom:12}}>
+          <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #e7ddcb',marginBottom:12}}>
             <div style={{fontWeight:700,fontSize:13,color:G,marginBottom:10}}>
               📱 WhatsApp Hatırlatma Gönder
             </div>
@@ -214,8 +212,8 @@ export default function AylikRaporPage() {
               {waLinks.map((w,i)=>(
                 <div key={i} style={{
                   display:'flex',justifyContent:'space-between',alignItems:'center',
-                  padding:'9px 10px',background:'#F8FAFC',
-                  borderRadius:8,border:'1px solid #E2E8F0',gap:8
+                  padding:'9px 10px',background:'#EFE9DC',
+                  borderRadius:8,border:'1px solid #e7ddcb',gap:8
                 }}>
                   <span style={{
                     fontSize:13,fontWeight:600,color:G,
@@ -239,7 +237,7 @@ export default function AylikRaporPage() {
                       WhatsApp
                     </a>
                   ) : (
-                    <span style={{fontSize:11,color:'#94A3B8',flexShrink:0}}>Telefon yok</span>
+                    <span style={{fontSize:11,color:'#a99e90',flexShrink:0}}>Telefon yok</span>
                   )}
                 </div>
               ))}
@@ -248,12 +246,12 @@ export default function AylikRaporPage() {
         )}
 
         {/* BEYANLAR */}
-        <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #E2E8F0'}}>
+        <div style={{background:'#fff',borderRadius:12,padding:14,border:'1px solid #e7ddcb'}}>
           <div style={{fontWeight:700,fontSize:13,color:G,marginBottom:10}}>
             Bu Ayın Beyanları
           </div>
           {beyanlar.length === 0 ? (
-            <div style={{textAlign:'center',padding:20,color:'#64748B',fontSize:13}}>
+            <div style={{textAlign:'center',padding:20,color:'#8b7d70',fontSize:13}}>
               Bu ay için beyan bulunmuyor
             </div>
           ) : (
@@ -272,7 +270,7 @@ export default function AylikRaporPage() {
                     </div>
                     {!!b.sirket_adi && (
                       <div style={{
-                        fontSize:11,color:'#64748B',marginTop:2,
+                        fontSize:11,color:'#8b7d70',marginTop:2,
                         overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'
                       }}>
                         {String(b.sirket_adi)}

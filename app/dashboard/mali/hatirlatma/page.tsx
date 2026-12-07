@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 
 type HatırlatmaItem = {
   id: string; sirketAdi?: string; 'şirketAdi'?: string
@@ -61,33 +60,32 @@ export default function HatırlatmaPage() {
   const bg = (a: string) => a==='kritik' ? '#FEF2F2' : a==='acil' ? '#FFFBEB' : '#F0FDF4'
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:680,margin:'0 auto',padding:'20px 16px'}}>
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}>
-          <button onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Panel</button>
-          <span style={{fontWeight:800,fontSize:18,color:'#0A1628'}}>WhatsApp Hatırlatma</span>
+          <button onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #e7ddcb',color:'#5b4f42',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Panel</button>
+          <span style={{fontWeight:800,fontSize:18,color:'#3b2e24'}}>WhatsApp Hatırlatma</span>
           <span style={{background:'#25D366',color:'#fff',borderRadius:12,padding:'2px 10px',fontSize:12,fontWeight:600}}>WhatsApp</span>
         </div>
-        <div style={{fontSize:13,color:'#64748B',marginBottom:20}}>Önümüzdeki 7 gün içinde son günü gelen beyanlar</div>
+        <div style={{fontSize:13,color:'#8b7d70',marginBottom:20}}>Önümüzdeki 7 gün içinde son günü gelen beyanlar</div>
         {loading ? (
-          <div style={{textAlign:'center',padding:60,color:'#64748B'}}>Yükleniyor...</div>
+          <div style={{textAlign:'center',padding:60,color:'#8b7d70'}}>Yükleniyor...</div>
         ) : items.length === 0 ? (
-          <div style={{textAlign:'center',padding:60,background:'#fff',borderRadius:12,border:'1px solid #E2E8F0'}}>
+          <div style={{textAlign:'center',padding:60,background:'#fff',borderRadius:12,border:'1px solid #e7ddcb'}}>
             <div style={{fontWeight:600,color:'#1E293B'}}>Önümüzdeki 7 gün içinde beyan yok</div>
           </div>
         ) : (
           <div style={{display:'flex',flexDirection:'column',gap:10}}>
             {items.map(item => (
-              <div key={item.id} style={{background:'#fff',borderRadius:12,padding:'16px 18px',border:'1px solid #E2E8F0',borderLeft:'4px solid '+renk(item.aciliyet)}}>
+              <div key={item.id} style={{background:'#fff',borderRadius:12,padding:'16px 18px',border:'1px solid #e7ddcb',borderLeft:'4px solid '+renk(item.aciliyet)}}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:10}}>
                   <div>
                     <div style={{fontWeight:700,fontSize:15,color:'#1E293B'}}>{adiniAl(item)}</div>
-                    <div style={{fontSize:13,color:'#64748B',marginTop:2}}>{String(item.beyanTuru)}</div>
+                    <div style={{fontSize:13,color:'#8b7d70',marginTop:2}}>{String(item.beyanTuru)}</div>
                   </div>
                   <div style={{textAlign:'right'}}>
                     <div style={{fontSize:13,fontWeight:700,color:renk(item.aciliyet)}}>{item.gunKaldi === 0 ? 'BUGÜN' : item.gunKaldi === 1 ? 'YARIN' : item.gunKaldi + ' GÜN'}</div>
-                    <div style={{fontSize:11,color:'#94A3B8',marginTop:1}}>Son: {new Date(item.sonGun).toLocaleDateString('tr-TR')}</div>
+                    <div style={{fontSize:11,color:'#a99e90',marginTop:1}}>Son: {new Date(item.sonGun).toLocaleDateString('tr-TR')}</div>
                   </div>
                 </div>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
