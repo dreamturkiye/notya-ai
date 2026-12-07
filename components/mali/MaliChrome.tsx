@@ -138,8 +138,25 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         const isim = String((u?.full_name || u?.first_name || '') as string).trim();
         if (isim) setAd(isim);
         if (u?.avatar_url) setAvatarUrl(String(u.avatar_url));
+        // MALI-AYARLAR-PARITE-01: müşavirin kendi profil fotoğrafı (şifreli data URL) — doktor
+        // DoktorChrome ile aynı desen; üst çubukta "M" baş harfinin yerine geçer. users.avatar_url
+        // yedek kalır.
+        try {
+          const r = await fetch('/api/mali/profil/avatar', { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' });
+          if (r.ok) { const d = await r.json(); if (d?.avatar?.dataUrl) setAvatarUrl(d.avatar.dataUrl); }
+        } catch { /* baş harf avatarı geçerli son durum */ }
       } catch { /* cluster just shows less */ }
     })();
+  }, []);
+
+  // Hesabım'dan fotoğraf değişince üst çubuk anında güncellensin (doktor 'notya-avatar-guncellendi' deseni).
+  useEffect(() => {
+    const yenile = (e: Event) => {
+      const detail = (e as CustomEvent<{ dataUrl?: string | null }>).detail;
+      if (detail && 'dataUrl' in detail) setAvatarUrl(detail.dataUrl || null);
+    };
+    window.addEventListener('notya-mali-avatar-guncellendi', yenile as EventListener);
+    return () => window.removeEventListener('notya-mali-avatar-guncellendi', yenile as EventListener);
   }, []);
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
@@ -199,13 +216,13 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
           ad: ad || ' ',
           alt: 'Mali Müşavir · SMMM',
           avatarAd: ad,
-          avatarBasligi: ad ? `${ad} — profil` : 'Hesabım',
-          avatarEtiketi: 'Hesabım',
+          avatarBasligi: ad ? `${ad} — profil fotoğrafı` : 'Hesabım',
+          avatarEtiketi: 'Profil fotoğrafını düzenle',
           saat,
           hava,
           havaIste: havaIstenebilir ? { etiket: 'Hava durumu', onIste: havaIste } : null,
           cikis: 'Çıkış Yap',
-          onHesap: () => handleNav('/dashboard/mali'),
+          onHesap: () => handleNav('/dashboard/mali/ayarlar/hesap'),
           onCikis: () => { void handleCikis(); },
         }}
         sekme={sekmeItems.map(sekmeOge)}

@@ -7,12 +7,17 @@ export const dynamic = 'force-dynamic'
 import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 
 const BOLUMLER = [
+  { baslik: 'Hesabım', aciklama: 'Profil fotoğrafı, e-posta ve şifre', rota: '/dashboard/mali/ayarlar/hesap', ikon: '🔑' },
   { baslik: 'Müşavir profili', aciklama: 'Ünvan, SMMM/YMM, büro bilgileri, oda ve ruhsat', rota: '/dashboard/mali/ayarlar/profil', ikon: '🪪' },
   { baslik: 'Derya / asistan ayarları', aciklama: 'Ses aç/kapa, tek beyin, proaktif fısıltı', rota: '/dashboard/mali/ayarlar/asistan', ikon: '✦' },
+  { baslik: 'Derya öğrenme & hafıza', aciklama: 'Öğrenmeyi aç/kapat, meslektaş durumu, Derya’nın öğrendikleri — görünür, unutulur', rota: '/dashboard/mali/ayarlar/ogrenme', ikon: '✦' },
   { baslik: 'Bildirim ve hatırlatma', aciklama: 'Beyan son günü hatırlatma aralığı, kanal, günlük özet', rota: '/dashboard/mali/ayarlar/bildirimler', ikon: '🔔' },
+  { baslik: 'İletişim', aciklama: 'Mükelleflerinize WhatsApp ve e-posta ile ulaşın', rota: '/dashboard/mali/ayarlar/iletisim', ikon: '💬' },
   { baslik: 'Bağlantılar & Kimlik Kasası', aciklama: 'e-belge/entegratör/banka/Orka bağlantıları ve mükellef kimlik kasası — Müşteri Dosyası’na bağlı', rota: '/dashboard/mali/ayarlar/baglantilar', ikon: '🔌' },
   { baslik: 'Veri & KVKK', aciklama: 'Veri saklama, aydınlatma metni onayı ve mükellef verisinin korunması', rota: '/dashboard/mali/ayarlar/veri-kvkk', ikon: '🛡️' },
   { baslik: 'Büro kullanıcıları (ekip)', aciklama: 'Büro çalışanlarının hesapları ve erişim yetkileri', rota: '/dashboard/mali/ayarlar/ekip', ikon: '👥' },
+  { baslik: 'Mükellef kaydını dışa aktar', aciklama: 'Bir mükellefin belgelerini ve kayıtlarını dışa aktarın', rota: '/dashboard/mali/ayarlar/disa-aktar', ikon: '📦' },
+  { baslik: 'Müşavir davet programı', aciklama: 'Bir meslektaşınızı davet edin', rota: '/dashboard/mali/ayarlar/davet', ikon: '🤝' },
   { baslik: 'Plan & abonelik', aciklama: 'Notya Mali aboneliğiniz ve faturalandırma', rota: '/dashboard/mali/ayarlar/plan', ikon: '💳' },
   { baslik: 'Yasal metinler', aciklama: 'Kullanım koşulları, gizlilik, KVKK, iade ve iptal', rota: '/yasal', ikon: '📜' },
 ]
