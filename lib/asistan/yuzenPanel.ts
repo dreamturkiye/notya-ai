@@ -45,6 +45,27 @@ export function yuzenPanelGorunur(g: YuzenPanelGirdisi): boolean {
   return asistanOturumuSuruyor(g)
 }
 
+/**
+ * NOTYA-ASISTAN-YUZEN-02 (Kaan, 2026-12-07): the always-on "A — Ayşe'ye sor" launcher lives on the doctor
+ * pages below. /asistan is the surface itself (no launcher there); every other doctor route shows it.
+ */
+const DOKTOR_YOL = /^\/(dashboard\/doktor|doktor-tools)(\/|$)/
+export function doktorSayfasiMi(pathname: string | null | undefined): boolean {
+  return DOKTOR_YOL.test(pathname || '')
+}
+
+/**
+ * Always-on launcher bubble ("A", Ayşe'ye sor) visibility: a doctor page, not /asistan, and NO live
+ * session. When a session is live `yuzenPanelGorunur` takes over (the expandable panel) so the two never
+ * show together. This restores the bottom-right "A" button on every doctor page — tapping it opens the
+ * existing Ayşe surface (/asistan) and, for beta doctors, the explicit "Geri bildirim" affordance.
+ */
+export function yuzenBaslaticiGorunur(g: YuzenPanelGirdisi): boolean {
+  if (!g.pathname || asistanSayfasiMi(g.pathname)) return false
+  if (asistanOturumuSuruyor(g)) return false
+  return doktorSayfasiMi(g.pathname)
+}
+
 /** Balon ve panel başlığındaki mikrofon durumu. */
 export function mikrofonEtiketi(sesDurumu: SesDurumu, yaziliDinliyor: boolean): string {
   if (sesDurumu === 'connecting') return 'Bağlanıyor…'
