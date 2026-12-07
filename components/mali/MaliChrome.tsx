@@ -246,6 +246,12 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         altYazi={`© 2026 Notya AI. Tüm hakları saklıdır · ${persona.oda} · KVKK uyumlu · Saat dilimi: Türkiye (TRT)`}
       >
         {children}
+        {/* NOTYA-MALI-ARKAPLAN-02 — mali-only: terazi arka planini sola al (sagda kesilmesin); icerikte render oldugu icin kaynak sirasiyla kazanir, paylasilan chrome/doktor dokunulmaz */}
+        <style>{`
+          .notya-bitki-asagi { right: 2% !important; object-position: 48% 28% !important; }
+          @media (max-width: 899px){ .notya-bitki-asagi { right: -6% !important; object-position: 48% 32% !important; } }
+          .notya-bitki { object-position: 46% 12% !important; }
+        `}</style>
       </KabukGorunumu>
     </MaliKompaktContext.Provider>
   );

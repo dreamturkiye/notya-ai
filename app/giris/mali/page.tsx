@@ -55,7 +55,7 @@ export default function MaliGiris() {
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel='stylesheet' href={CHROME_FONT_HREF} />
       {/* NOTYA-MALI-ARKAPLAN-01 — papercraft terazi motif, same faded look as the doctor chrome */}
-      <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'url(/mali/mali-arkaplan.jpg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right top', backgroundSize: 'min(560px, 58%) auto', opacity: 0.3, pointerEvents: 'none', zIndex: 0 }} />
+      <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: 'url(/mali/mali-arkaplan.jpg)', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 40px top 0', backgroundSize: 'min(520px, 52%) auto', opacity: 0.3, pointerEvents: 'none', zIndex: 0 }} />
       <ZiyaretSayaci />
       <div style={{ background: R.paper, borderRadius: 24, padding: 'clamp(28px, 6vw, 44px)', maxWidth: 420, width: '100%', border: `1px solid ${R.border}`, boxSizing: 'border-box', boxShadow: '0 18px 50px rgba(58,44,34,0.08)', position: 'relative', zIndex: 1 }}>
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
