@@ -64,7 +64,7 @@ export function AracIzgara({ children, min = 260 }: { children: React.ReactNode;
 }
 
 /** A tool tile — exactly the doctor tools-page card (white, left accent bar, circle badge, title, desc, arrow, hover lift). */
-export function AracKart({ baslik, aciklama, kisa, renk, onClick }: { baslik: string; aciklama?: string; kisa: string; renk: string; onClick: () => void }) {
+export function AracKart({ baslik, aciklama, kisa, renk, ikon, onClick }: { baslik: string; aciklama?: string; kisa: string; renk: string; ikon?: React.ReactNode; onClick: () => void }) {
   const [acik, setAcik] = useState(false);
   return (
     <div
@@ -86,7 +86,7 @@ export function AracKart({ baslik, aciklama, kisa, renk, onClick }: { baslik: st
     >
       <span aria-hidden="true" style={S({ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: renk })} />
       <div style={S({ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 7 })}>
-        <span style={S({ width: 28, height: 28, minWidth: 28, borderRadius: '9999px', backgroundColor: renk, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 11.5, fontWeight: 700, color: '#fff' })}>{kisa}</span>
+        <span style={S({ width: 28, height: 28, minWidth: 28, borderRadius: '9999px', backgroundColor: ikon ? `${renk}1A` : renk, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: ikon ? 16 : 11.5, fontWeight: 700, color: '#fff' })}>{ikon ?? kisa}</span>
         <span style={S({ fontSize: 15, fontWeight: 600, color: CHROME_RENK.ink, minWidth: 0 })}>{baslik}</span>
         <span style={S({ marginLeft: 'auto', color: acik ? CHROME_RENK.pine : '#C9BEA9', fontSize: 15, flexShrink: 0, transition: 'color .15s ease' })}>→</span>
       </div>

@@ -142,7 +142,7 @@ export default function MaliAsistanPage() {
       <div style={{flex:1,overflowY:'auto',padding:'16px',display:'flex',flexDirection:'column',gap:'10px'}}>
         {messages.length===0 && status==='idle' && (
           <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'12px'}}>
-            <Avatar size={72} />
+            <Avatar size={288} />
             <div style={{fontSize:'17px',fontWeight:600,color:R.ink,fontFamily:CHROME_FONT.serif}}>{DERYA.name}</div>
             <div style={{fontSize:'13px',color:R.muted}}>{DERYA.title}</div>
             <div style={{fontSize:'12px',color:R.muted,marginTop:'8px',textAlign:'center',maxWidth:'280px',lineHeight:'1.6'}}>Sesli görüşme — beyan takvimi, eksik belgeler ve mükellefleriniz için Uzman Derya'ya sorun.</div>

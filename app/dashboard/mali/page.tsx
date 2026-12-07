@@ -134,12 +134,12 @@ export default function MaliDashboard() {
         <div style={{marginBottom:28}}>
           <KonsolBolum baslik="Hızlı Erişim" />
           <AracIzgara min={180}>
-            <AracKart baslik="Belge Yükle"      kisa="BY" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/ingestion')} />
-            <AracKart baslik="İnceleme Kuyruğu" kisa="İK" renk={stats.incelemeBekleyen>0?RED:CHROME_RENK.pine} aciklama={stats.incelemeBekleyen>0?`${stats.incelemeBekleyen} belge onay bekliyor`:undefined} onClick={()=>router.push('/dashboard/mali/review')} />
-            <AracKart baslik="Belge Arşivi"     kisa="AR" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/belgeler')} />
-            <AracKart baslik="Mutabakat"        kisa="MT" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/mutabakat')} />
-            <AracKart baslik="Müşteriler"       kisa="MÜ" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/musteriler')} />
-            <AracKart baslik="Araçlar"          kisa="AÇ" renk={CHROME_RENK.pine} onClick={()=>router.push('/mali-tools')} />
+            <AracKart baslik="Belge Yükle"      kisa="BY" ikon="📤" renk="#2E7D8A" onClick={()=>router.push('/dashboard/mali/ingestion')} />
+            <AracKart baslik="İnceleme Kuyruğu" kisa="İK" ikon="🔍" renk={stats.incelemeBekleyen>0?RED:'#B4832F'} aciklama={stats.incelemeBekleyen>0?`${stats.incelemeBekleyen} belge onay bekliyor`:undefined} onClick={()=>router.push('/dashboard/mali/review')} />
+            <AracKart baslik="Belge Arşivi"     kisa="AR" ikon="🗂️" renk="#6D4C7D" onClick={()=>router.push('/dashboard/mali/belgeler')} />
+            <AracKart baslik="Mutabakat"        kisa="MT" ikon="⚖️" renk="#2F4334" onClick={()=>router.push('/dashboard/mali/mutabakat')} />
+            <AracKart baslik="Müşteriler"       kisa="MÜ" ikon="👥" renk="#30557A" onClick={()=>router.push('/dashboard/mali/musteriler')} />
+            <AracKart baslik="Araçlar"          kisa="AÇ" ikon="🧰" renk="#A45B3E" onClick={()=>router.push('/mali-tools')} />
           </AracIzgara>
         </div>
 
