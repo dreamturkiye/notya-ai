@@ -6184,3 +6184,54 @@ Shipped on `main` (Türkiye): (TASK 1) deterministic diagnosis⇄ICD reconciliat
 | 2026-12-04 | AYSE-DUZELT-VOICE | **Voice reachability of the note-edit tool is a SEPARATE founder-gated item.** `icd_ekle` is intentionally NOT wired into the locked `ses`/`sohbet` assistant (`lib/asistan/ayseCevapla.ts`, in `ses-kilit.json`). Wiring it there (pass `yuzey` into its `AracSuzgeci`) needs Kaan's explicit written "go" to touch a locked file. | Kaan (founder go) + Claude | OPEN |
 | 2026-12-04 | AYSE-DUZELT-METIN | **Broader §3 note text-editing via Ayşe** — fix a typo/terminology in a SOAP section, add a doctor-specified missing exam finding, and free-text edit of the Tanı section — was NOT built in v1. Only ICD add/correct (`icd_ekle`) shipped, as the concrete capability the headline + acceptance tests (D–G) require. A safe general note-text addendum action (which section, replace vs append, exact old→new shown on the card, approved-note addendum preserving prior text) is a larger, higher-risk surface; the eylem infra (surface scoping + approved-note icd correction with audit) is now in place to add it with minimal work. Build it as a `not_metin_duzelt` T2 action reusing the same addendum/audit path. | Claude (needs Dr. Gökhan confirm on exact scope of allowed text edits) | OPEN |
 | 2026-12-04 | ICD-ILK-REV-QA | **Dr. Gökhan live re-test of the original Arda Güler scenario** (otitis dictation → first revision adds "Pnömoni" in Tanı → ICD appears same session; "Yeniden Değerlendir" fills it; approve shows both codes) on live `main`. Unit tests (icdTani 17, notDuzeltme 12) + typecheck green; needs human clinical confirmation. | Dr. Gökhan / Kaan | OPEN |
+| 2026-12-06 | MALI-GORUNUM-01 | **/mali landing modernised onto the shared Türkiye landing components** (branch `feat/mali-modern-template`, NOT merged or deployed). The old single-file inline-styled `/mali` template was removed; `/mali` now renders the same `components/doktor-landing/*` (SiteNav, Hero, Conversation, FeatureSection/TypeCard, Learning, Safety, Pricing, SSS, FinalCta, SiteFooter) under the shared `doktor-lp` scope + compiled utilities, with finance copy/persona (Uzm. Derya Yılmaz) in `lib/mali/landingIcerik.ts`. Those 8 shared components are now content-driven with the doctor content as the default, so `/doktor`, `/demo`, `/notya-klinik` and `(pazarlama)` render byte-identically (verified: `lib/pazarlama/pazarlama.test.ts` + `lib/demo/demoBaglantisi.test.ts` 39/39 green, typecheck clean). Türkiye-only vertical (mali müşavir = Turkish accounting law) → no 6-country port. **CLOSED 2026-12-06:** Kaan reviewed and gave go; merged to `main` (template commit `2cc41ed7`) and pushed for Vercel production deploy. Carry-over queue entry (`docs/ULKE-TASIMA-KUYRUGU.md`) marked shipped (Turkey-only, no country port). | — | CLOSED |
+| 2026-12-06 | MALI-SES-OMURGA-PARITE | **Mali assistant voice already matches Dr. Ayşe on the named dimensions** — model `eleven_flash_v2_5`, stability 0.55, similarity_boost 0.75, speed 1, expressive off (pinned on the mali ConvAI agent by `sesMotorunuSabitle` in `app/api/asistan/mali-signed-url/route.ts`), a distinct Turkish-native İstanbul voice via `voiceIdForMali()`, and the shared `SES_CALAR` NOTYA-SES-KILIT playback. The ONE remaining delta to full Ayşe parity is the SES-OMURGA-V2 **conversation** config (turn_v3, asr quality:high, skip_turn, Turkish soft-timeout filler), which the mali — and likewise the avukat and klinik — signed-url routes do NOT pass (they call `sesMotorunuSabitle` without the `konusma` arg; only the doctor route passes it). Applying it means changing those non-locked callers so the **FOUNDER-LOCKED** `lib/asistan/sesMotoru.ts` runs its v2 branch → needs Kaan's explicit written "go" per `.cursor/rules/ses-omurga-kilidi.mdc`. **CLOSED 2026-12-06:** Kaan gave explicit written go; the v2 `konusma` config (turn_v3, ASR quality:high, skip_turn, Turkish soft-timeout filler, language tr) is now applied to the mali, avukat and klinik routes (commit `d2dc6197`), klinik gated on `tekBeyin` exactly like the doctor route; the three routes were added to the founder-lock manifest (`lib/asistan/ses-kilit.json`, 42 files, re-sealed via `--onayla`, recorded in `docs/SES-KILIT-ONAYLARI.md`); `--denetle` 42/42 + `test:ses` 292/292 + `tsc` green; merged to `main`. Doctor route unchanged. | — | CLOSED |
+
+## MALI-GAP (Erguvan requirements → Notya mali vertical) — logged 2026-12-06
+
+Gap analysis: `docs/MALI-GAP-ANALIZI.md`. This job closed the P0 + self-contained P1 domain
+foundation on branch `feat/mali-gap-kapatma` (validators, Tek Düzen chart defaults, voucher/fiş
+engine, binek-araç KKEG + `/mali-tools/kkeg`, bank-statement parser, analiz-robotu detectors, Orka
+connector scaffold). All items below are dated, owned deferrals — Türkiye-only regulatory mechanics,
+so none ports to the six country builds.
+
+### Waiting on Kaan (external dependencies — cannot be built honestly without these)
+- **MALI-ORKA-01** — owner **Kaan** — the Orka connector is a typed scaffold in a `baglanti_bekliyor`
+  state (`lib/mali/connectors/orka.ts`) and makes NO network call. To turn it live, Kaan must supply:
+  (O1) Orka API license / partnership terms for a third-party product and whether Notya/Erguvan must
+  register with Orka for the `Login` `EntegreApp`/`EntegreUserName` fields; (O2/O4) a real Orka
+  installation + test company to test end to end; the network path from Notya's servers to an
+  office-LAN Orka API (Notya has no desktop agent); (O9) whether mizan/balances/ledger can be read
+  (gates financial-statement work). Do NOT guess endpoints/fields beyond the documented list.
+- **MALI-DBS-01** — owner **Kaan** — Defter-Beyan transfer needs the DBS "Sistem Yönetimi > Dış Sistem
+  Kullanıcısı" API KEY / API SECRET and software-firm registration terms. Official API only; no
+  auto-solving of login verification codes. Not scaffolded yet.
+- **MALI-ENTEGRATOR-01** — owner **Kaan/Claude** — özel entegratör (e-Fatura) collection adapters are
+  written only on each vendor's verified official API doc + partnership terms (GİB list, by market
+  share). The `IInvoiceSourceConnector` interface exists; no concrete adapter yet.
+- **MALI-OCR-KVKK-01** — owner **Kaan** — the AI document extractor (`lib/ingestion/pipeline.ts`) sends
+  documents to an overseas AI provider; a Türkiye-resident option + per-office KVKK consent/aydınlatma
+  is a spec requirement (§14.2, Faz 4) still open.
+
+### P2 build backlog (owner Claude, when scheduled)
+- **MALI-FIS-UI-01** — the fişleştirme (invoice-processing) screen: left invoice view + right voucher
+  form over `fisUret`, F8/F9 prev/next, Kaid et & Onayla (F2). Engine exists; UI not built.
+- **MALI-FIS-TEVKIFAT-01** — the detailed tevkifat scenarios the spec itself leaves open: ihraç
+  kayıtlı KDV counter-account (§15.2 M2, 360?), satışta tevkifat 136 (§15.2 M3), e-SMM stopaj code
+  0003 (§15.2 M4). The foundation engine handles only the simple payable split; these need Kaan's
+  confirmation of the accounting treatment before coding (spec rule 1).
+- **MALI-UBL-01** — harden UBL-TR handling: GİB XSD + schematron validation, ZIP batch upload, ETTN
+  duplicate guard, confirmed ProfileID→belge-türü mapping (G1/G2). Today only a regex extractor.
+- **MALI-HESAPPLANI-IMPORT-01** — chart-of-accounts Excel/CSV import + per-taxpayer override storage
+  (defaults exist in `hesapPlani.ts`); cari (current-account) selection order (§6.2).
+- **MALI-ARAC-KAYIT-01** — per-taxpayer vehicle registry + binek-plate flag so KKEG auto-detection
+  (`faturadaBinekPlakaBul`) runs over real registered plates in the ingest pipeline.
+- **MALI-BANKA-WIRING-01** — wire `ekstre.ts` into a bank-statement upload screen + counter-account
+  suggestion/open-invoice matching (§10.3) + file/line idempotency persistence.
+- **MALI-TRANSFER-QUEUE-01** — idempotent transfer queue (TransferKey) + Yevmiye Excel export for mali
+  vouchers, once a live accounting-program connector exists.
+- **MALI-DETEKTOR-WIRING-01** — surface `analizRobotu` detectors in an Analiz Robotu screen over
+  `normalized_transactions` with the open→onaylandı/görmezden/yanlış-tespit lifecycle (§11.3).
+- **MALI-KDV-TABLO-01** — move the hard-coded KDV/tevkifat/stopaj rates (prose in `pipeline.ts`,
+  `lib/accounting/stopaj.ts`) into date-ranged reference tables for the voucher engine (§15.1; M1
+  historical 6xx tevkifat codes to confirm against GİB's current list).

@@ -14,6 +14,7 @@ const TOOLS = [
   { letter: 'MP', title: 'Müşteri Portalı', desc: 'Müşterilerinize özel Derya Yılmaz - 7/24 soru cevap, sizi aramadan', color: '#4C1D95', bg: '#ede9fe', route: '/mali-tools/portal' },
   { route: '/mali-tools/enflasyon', letter: 'EF', color: '#8B5CF6', bg: '#F5F3FF', title: 'Enflasyon Muhasebesi', desc: 'VUK 555 TUFE bazli enflasyon duzeltme hesabi. Buyuksehir esnafi icin zorunlu.' },
   { route: '/mali-tools/vergi-cezasi', letter: 'VC', color: '#DC2626', bg: '#FEF2F2', title: 'Vergi Cezasi Hesaplayici', desc: 'Gecikme faizi, vergi ziyai cezasi, usulsuzluk. 2026 oranlari.' },
+  { route: '/mali-tools/kkeg', letter: 'KG', color: '#065F46', bg: '#d1fae5', title: 'Binek Araç KKEG', desc: 'Binek otomobil giderinde %70 indirim / %30 KKEG ayrımı; KKEG kısmına düşen KDV dahil. 7194 s.K.' },
 ]
 
 export default function MaliToolsPage() {
