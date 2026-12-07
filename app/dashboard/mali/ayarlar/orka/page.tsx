@@ -7,30 +7,13 @@ export const dynamic = 'force-dynamic'
  * - Yerel Orka (SQL Server) → Local Agent
  * - Resmi Orka API → baseUrl + ApiKey + ProtectString
  */
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { MaliAyarForm, type AyarAlan } from '@/components/mali/MaliAyarForm'
 
-const TIP_SECENEK = [
-  { deger: 'local', etiket: 'Yerel Orka (SQL Server + Agent)' },
-  { deger: 'api', etiket: 'Resmi Orka API' },
-]
-
 export default function OrkaBaglantiPage() {
-  const [baglantiTipi, setBaglantiTipi] = useState<'local' | 'api' | ''>('')
-
-  // Mevcut kayıtlı tipi yükle (opsiyonel, form kendi yükler)
-  useEffect(() => {
-    // Form içinden yüklenecek, burada sadece UI state
-  }, [])
+  const [baglantiTipi, setBaglantiTipi] = useState<'local' | 'api'>('local')
 
   const localAlanlar: AyarAlan[] = [
-    {
-      anahtar: 'baglantiTipi',
-      etiket: 'Bağlantı tipi',
-      tip: 'secim',
-      secenekler: TIP_SECENEK,
-      aciklama: 'Orka'ı ofisinizde SQL Server üzerinde mi çalıştırıyorsunuz, yoksa resmi API'’si olan bir kurulumunuz mu var?',
-    },
     {
       anahtar: 'sqlHost',
       etiket: 'SQL Server adresi',
@@ -74,13 +57,6 @@ export default function OrkaBaglantiPage() {
 
   const apiAlanlar: AyarAlan[] = [
     {
-      anahtar: 'baglantiTipi',
-      etiket: 'Bağlantı tipi',
-      tip: 'secim',
-      secenekler: TIP_SECENEK,
-      aciklama: 'Resmi Orka API lisansınız varsa bu yolu kullanın.',
-    },
-    {
       anahtar: 'baseUrl',
       etiket: 'Orka API adresi (Base URL)',
       tip: 'metin',
@@ -113,14 +89,61 @@ export default function OrkaBaglantiPage() {
 
   return (
     <div>
+      <div style={{ marginBottom: 20, maxWidth: 560 }}>
+        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+          Orka’yı nasıl kullanıyorsunuz?
+        </label>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => setBaglantiTipi('local')}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: 12,
+              border: baglantiTipi === 'local' ? '2px solid #2e251d' : '1px solid #e5e0d8',
+              background: baglantiTipi === 'local' ? '#2e251d' : '#fff',
+              color: baglantiTipi === 'local' ? '#fff' : '#2e251d',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Yerel Orka (Agent)
+          </button>
+          <button
+            type="button"
+            onClick={() => setBaglantiTipi('api')}
+            style={{
+              flex: 1,
+              padding: '12px 16px',
+              borderRadius: 12,
+              border: baglantiTipi === 'api' ? '2px solid #2e251d' : '1px solid #e5e0d8',
+              background: baglantiTipi === 'api' ? '#2e251d' : '#fff',
+              color: baglantiTipi === 'api' ? '#fff' : '#2e251d',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Resmi Orka API
+          </button>
+        </div>
+        <p style={{ fontSize: 12, color: '#6d6055', marginTop: 8 }}>
+          {baglantiTipi === 'local'
+            ? 'Ofisinizde SQL Server üzerinde çalışan Orka için. Agent ofiste çalışır.'
+            : 'Orka’nın resmi API lisansı olan kurulumlar için.'}
+        </p>
+      </div>
+
       <MaliAyarForm
         bolum="localOrka"
         baslik="Orka Bağlantısı"
-        aciklama="Orka’yı nasıl kullanıyorsanız ona göre kurulum yapın. Yerel SQL kurulumları için Agent, resmi API’si olanlar için doğrudan bağlantı."
+        aciklama={baglantiTipi === 'local'
+          ? 'Yerel Orka SQL Server kurulumunuz ile Notya arasında çift yönlü veri aktarımı için ofiste çalışan küçük bir agent kurulumu.'
+          : 'Resmi Orka API bilgilerinizi girin. Notya doğrudan API üzerinden senkron yapar.'}
         alanlar={alanlar}
       />
 
-      {baglantiTipi !== 'api' && (
+      {baglantiTipi === 'local' && (
         <div style={{ marginTop: 28, maxWidth: 560, fontSize: 14, lineHeight: 1.6 }}>
           <h2 style={{ fontSize: 18, marginBottom: 8 }}>Yerel Orka Agent nasıl çalışır?</h2>
           <ol style={{ paddingLeft: 20 }}>
