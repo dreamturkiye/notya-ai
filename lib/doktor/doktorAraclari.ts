@@ -230,6 +230,11 @@ export const BRANS_DOKTOR_ARACLARI: readonly DoktorArac[] = [
   { circleColor: '#DB2777', icon: 'YG', title: 'Yara / greft izlem', desc: 'Bölge · pansuman · dikiş alma tarihleri · tanı ve doz yazılmaz · ameliyathane planı yok', route: '/doktor-tools/plastik-yara', branslar: ['plastik-cerrahi'] },
   { circleColor: '#EC4899', icon: 'On', title: 'Onam taslağı kontrol listesi', desc: 'Bilgilendirilmiş onam maddeleri · tanı otomatik kilitlenmez · canlı e-imza yok', route: '/doktor-tools/plastik-onam', branslar: ['plastik-cerrahi'] },
   { circleColor: '#9D174D', icon: 'PK', title: 'Plastik kohort paneli', desc: 'Geciken kontrol · yara/greft · foto · açık acil · onam · tek dokunuşla hatırlatma', route: '/doktor-tools/plastik-kohort', branslar: ['plastik-cerrahi'] },
+  // CERRAHI-GORSEL — görsel iş akışı araçları. İki cerrahi branşta ortak yetenek; burada plastik-cerrahi'ye kapalı.
+  // (estetik-cerrahi Özel Branş tarafı lib/klinik/klinikAraclari.ts'te.) Başka branşa sızmaz.
+  { circleColor: '#9F1239', icon: 'CP', title: 'Cerrahi planlama · çizim', desc: 'Ameliyat öncesi fotoğraf üzerine kesi, bölge, ölçüm ve not · karar desteği', route: '/doktor-tools/plastik-planlama', branslar: ['plastik-cerrahi'] },
+  { circleColor: '#DB2777', icon: 'OS', title: 'Önce · sonra galeri', desc: 'Açıya göre önce/sonra çiftleri · yan yana ve sürgülü karşılaştırma · KVKK rızası', route: '/doktor-tools/plastik-once-sonra', branslar: ['plastik-cerrahi'] },
+  { circleColor: '#BE185D', icon: 'OP', title: 'Onam · ameliyat planı', desc: 'İşleme özel onam listesi ve ameliyat planı notu · TPRECD / SB çerçevesi', route: '/doktor-tools/plastik-onam-plan', branslar: ['plastik-cerrahi'] },
 
   // ACIL-TIP-EXCEPTIONAL-01 — specialty-only (not kardiyoloji / noroloji / anestezi / pediatri / dahiliye).
   // Chapter engines: specialties/acil-tip/engines. ESI / kritik yol / sevk karar desteği; tanı/doz hekimde.

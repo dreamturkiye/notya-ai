@@ -31,6 +31,7 @@ import {
 } from '../engines/planlama'
 import { ONAM_ISLEMLERI, planlamaNotu, type OnamIslem } from '../engines/onam'
 import { ORNEK_FOTOLAR, ORNEK_PLAN, DEMO_UYARI } from '../demo/ornek'
+import type { GaleriFoto } from '../engines/galeri'
 
 const RENKLER = ['#b4182d', '#1d4ed8', '#047857', '#9333ea', '#f59e0b', '#111827']
 
@@ -38,9 +39,9 @@ function kimlik(): string {
   return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-const onceFotolar = ORNEK_FOTOLAR.filter((f) => f.faz === 'once')
-
-export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }) {
+// İki cerrahi branşta da kullanılır (estetik-cerrahi + plastik-cerrahi); örnek set props ile gelir.
+export function CerrahiPlanlamaTuvali({ patientId = '', ornekFotolar = ORNEK_FOTOLAR, ornekPlan = ORNEK_PLAN }: { patientId?: string; ornekFotolar?: GaleriFoto[]; ornekPlan?: PlanlamaKatmani }) {
+  const onceFotolar = useMemo(() => ornekFotolar.filter((f) => f.faz === 'once'), [ornekFotolar])
   const [fotoKaynak, setFotoKaynak] = useState<string>(onceFotolar[0]?.kaynak || '')
   const [fotoEtiket, setFotoEtiket] = useState<string>(onceFotolar[0] ? `${onceFotolar[0].islem} (ÖRNEK)` : '')
   const [tur, setTur] = useState<CizimTuru>('cizgi')
@@ -163,7 +164,7 @@ export function CerrahiPlanlamaTuvali({ patientId = '' }: { patientId?: string }
   function ornekPlanYukle() {
     setFotoKaynak(onceFotolar[0]?.kaynak || '')
     setFotoEtiket(`${onceFotolar[0]?.islem || 'Örnek'} (ÖRNEK)`)
-    setKatman({ ...ORNEK_PLAN })
+    setKatman({ ...ornekPlan })
     setDurum('Örnek plan yüklendi.')
   }
 

@@ -1542,6 +1542,9 @@ const PLASTIK_ROTALARI = [
   '/doktor-tools/plastik-yara',
   '/doktor-tools/plastik-onam',
   '/doktor-tools/plastik-kohort',
+  '/doktor-tools/plastik-planlama',
+  '/doktor-tools/plastik-once-sonra',
+  '/doktor-tools/plastik-onam-plan',
 ] as const
 
 test('Plastik-only Araçlar: plastik-cerrahi sees all four; dermatoloji/genel-cerrahi and foreign never', () => {
