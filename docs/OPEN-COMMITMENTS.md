@@ -6268,3 +6268,17 @@ Open items (do NOT block the demo — demo runs client-side on sample + localSto
   richer Ayşe clinical-answer corpus (İlk 10 → audit), hasta portalı "Ameliyatım" chapter deepening
   beyond the shared Takip bolt-on, procedure-specific postop timelines beyond the 1/7/14/42 base,
   and a shareable audit HTML. Finish post-demo; none are Turkey-only regulatory.
+### Mali console look (owner Claude)
+- **MALI-KONSOL-ICERIK-TEMA-01** — 2026-12-06 — owner **Claude** — **DONE 2026-12-06.** The mali console's
+  INNER page content was migrated onto the doctor design tokens/components so it matches the doctor console
+  1:1, not just the chrome. New shared, word-free primitives `components/doktor/konsol/KonsolUI.tsx`
+  (`KonsolBaslik`, `KonsolBolum`, `KonsolKart`, `KonsolButon`, `IstatKart`/`IstatIzgara`, `AracKart`/
+  `AracIzgara`) lifted verbatim from the doctor pages' own inner-content design (CHROME_RENK cream/paper/
+  ink/pine/gold/warn, Fraunces + Source Sans). `/mali-tools` tool tiles and `/dashboard/mali` stat cards +
+  quick-access now render through these shared components (mali words/data injected). Every other mali page
+  (Müşteriler, Rapor, Hatırlatma, Müşteri ekle, İnceleme, Arşiv, Belge Yükle, Mutabakat, Görüşme, + the 8
+  mali-tools tool pages) had its palette normalized to the doctor tokens (navy→ink, blues→pine, off-white
+  fills→soft cream, cool borders/greys→warm, `system-ui`→inherit; white cards kept, as the doctor tool
+  tiles are also white; per-tile accent colours kept, as the doctor keeps per-tool accents). `/session/mali`
+  step cards re-centred. Türkiye only. Shipped on branch `feat/mali-konsol-ortak-kabuk` (PR #739).
+  tsc --noEmit: 0 errors; ses-kilit: 42/42 intact. Status: DONE.

@@ -50,20 +50,16 @@ export default function VergiCezasiPage() {
   }
 
   const fmt = (n:number) => n.toLocaleString('tr-TR',{minimumFractionDigits:2})
-  const inp: React.CSSProperties = { width:'100%',padding:'10px 12px',border:'1px solid #E2E8F0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box' }
+  const inp: React.CSSProperties = { width:'100%',padding:'10px 12px',border:'1px solid #e7ddcb',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box' }
   const needsAmount = ['vergi_ziyai','gec_beyanname','gec_kdv'].includes(cezaTuru)
   const needsDays = ['vergi_ziyai','gec_beyanname','gec_kdv'].includes(cezaTuru)
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <nav style={{background:'#0A1628',padding:'0 20px',height:56,display:'flex',alignItems:'center',gap:12}}>
-        <button onClick={()=>router.push('/mali-tools')} style={{background:'none',border:'none',color:'#94a3b8',cursor:'pointer',fontSize:20}}>{'<'}</button>
-        <span style={{color:'#fff',fontWeight:700}}>Vergi Cezasi Hesaplayici</span>
-      </nav>
+    <div>
       <div style={{maxWidth:520,margin:'0 auto',padding:'24px 16px'}}>
-        <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #E2E8F0',marginBottom:20}}>
+        <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #e7ddcb',marginBottom:20}}>
           <div style={{marginBottom:14}}>
-            <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Ceza Turu</label>
+            <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Ceza Turu</label>
             <select value={cezaTuru} onChange={e=>{ setCezaTuru(e.target.value as CezaTuru); setResult(null) }} style={{...inp,cursor:'pointer'}}>
               <option value='vergi_ziyai'>Vergi Ziyai Cezasi (%100)</option>
               <option value='gec_beyanname'>Gec Beyanname (VUK Md.352)</option>
@@ -74,20 +70,20 @@ export default function VergiCezasiPage() {
           </div>
           {needsAmount && (
             <div style={{marginBottom:14}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Vergi Asli (TL)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Vergi Asli (TL)</label>
               <input type='number' value={vergiAsli} onChange={e=>setVergiAsli(e.target.value)} placeholder='ornek: 50000' style={inp} />
             </div>
           )}
           {needsDays && (
             <div style={{marginBottom:14}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Gecikme Suresi (Gun)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Gecikme Suresi (Gun)</label>
               <input type='number' value={gecGun} onChange={e=>setGecGun(e.target.value)} placeholder='ornek: 45' style={inp} />
             </div>
           )}
           <button onClick={hesapla} style={{width:'100%',background:'#DC2626',border:'none',color:'#fff',padding:'13px',borderRadius:9,cursor:'pointer',fontWeight:700,fontSize:15}}>Hesapla</button>
         </div>
         {result && (
-          <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #E2E8F0'}}>
+          <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #e7ddcb'}}>
             <div style={{fontWeight:700,fontSize:16,marginBottom:16,color:'#1E293B'}}>Hesaplama Sonucu</div>
             {[
               Number(result.asl) > 0 && ['Vergi Asli', fmt(Number(result.asl)) + ' TL', false],
@@ -97,8 +93,8 @@ export default function VergiCezasiPage() {
             ].filter(Boolean).map((row) => {
               const [l,v,bold] = row as [string,string,boolean]
               return (
-                <div key={l} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #F1F5F9'}}>
-                  <span style={{fontSize:13,color:'#374151'}}>{l}</span>
+                <div key={l} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #EFE9DC'}}>
+                  <span style={{fontSize:13,color:'#3b2e24'}}>{l}</span>
                   <span style={{fontSize:14,fontWeight:bold?700:600,color:bold?'#DC2626':'#1E293B'}}>{v}</span>
                 </div>
               )

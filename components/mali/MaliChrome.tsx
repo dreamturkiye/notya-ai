@@ -1,0 +1,230 @@
+'use client';
+
+/**
+ * NOTYA-MALI-KABUK-01 (Kaan, 2026-12-06) — the müşavir (mali) application now wears the SAME chrome as the doctor app.
+ *
+ * Before this, every /dashboard/mali/*, /mali-tools/*, /asistan/mali and /session/mali page drew its own dark-navy top
+ * bar (components/mali/MaliNav.tsx, plus hand-copied navy <nav> blocks inside the tool pages) over a slate-grey
+ * (#F1F5F9) body — a second, forked design that no longer matched the doctor console's warm cream/pine look. That is a
+ * görünüm-paritesi defect (gorunum-paritesi-ulke.mdc: "one look", share the component + inject words/data).
+ *
+ * This wrapper is the mali analogue of components/doktor/DoktorChrome.tsx: it renders the SHARED, word-free shell
+ * (components/doktor/KabukGorunumu.tsx — the exact same left sidebar, account/clock/weather cluster, plant, phone
+ * header, bottom tab bar and menu the doctor app uses) and injects only the mali words, routes and persona. Nothing
+ * mali-specific is drawn here that the doctor app does not also draw; the two cannot drift apart because they are one
+ * component. Türkiye only — mali is not in the country builds (docs/ULKE-TASIMA-KUYRUGU.md).
+ *
+ * This is a UI/template wrapper. It touches NO voice/ses-omurga code (SES-OMURGA-V2 founder lock): /asistan/mali and
+ * /session/mali keep their own bodies; this only gives them the shared sidebar via the kompakt context below.
+ */
+
+import React, { useEffect, useState, createContext, useContext } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { createClient } from '@supabase/supabase-js';
+import KabukGorunumu, { type KabukOge } from '@/components/doktor/KabukGorunumu';
+import { saatTRT } from '@/lib/doktor/chromeTheme';
+import { SAAT_DILIMI_CEREZ, tarayiciSaatDilimi } from '@/lib/doktor/selam';
+import { useHavaKonum } from '@/lib/doktor/havaKonum';
+import { MALI_PERSONAS } from '@/lib/mali/maliPersonaEngine';
+
+/**
+ * A full-height mali page (the voice assistant /asistan/mali, the Görüşme workspace /session/mali) keeps the sidebar but
+ * manages its own body — the same deal DoktorChrome gives /asistan via useChromeKompakt. It drops the header row, the
+ * footer and the max-width content wrapper, leaving the page free to size itself to the remaining space.
+ */
+const MaliKompaktContext = createContext<(kompakt: boolean) => void>(() => {});
+export function useMaliKompakt(kompakt: boolean) {
+  const setKompakt = useContext(MaliKompaktContext);
+  useEffect(() => { setKompakt(kompakt); return () => setKompakt(false); }, [kompakt, setKompakt]);
+}
+
+interface MaliNavItem {
+  label: string;
+  route: string;
+  ikon: string;
+  grup: 'asistan' | 'calisma' | 'diger';
+}
+
+// Same destinations the old MaliNav carried — nothing that worked is allowed to quietly disappear — regrouped into the
+// shared sidebar's "Çalışma alanı" / "Diğer" sections, with the assistant pulled out as its own highlighted row.
+const navItems: MaliNavItem[] = [
+  { label: "Uzm. Derya'ya sor", route: '/asistan/mali', ikon: 'asistan', grup: 'asistan' },
+  { label: 'Ana Sayfa', route: '/dashboard/mali', ikon: 'anaSayfa', grup: 'calisma' },
+  { label: 'Müşteriler', route: '/dashboard/mali/musteriler', ikon: 'hastalar', grup: 'calisma' },
+  { label: 'Müşteri ekle', route: '/dashboard/mali/musteri-ekle', ikon: 'hastalar', grup: 'calisma' },
+  { label: 'Görüşme', route: '/session/mali', ikon: 'mesajlar', grup: 'calisma' },
+  { label: 'Belge Yükle', route: '/dashboard/mali/ingestion', ikon: 'gelenBelgeler', grup: 'calisma' },
+  { label: 'Hatırlatma', route: '/dashboard/mali/hatirlatma', ikon: 'randevular', grup: 'calisma' },
+  { label: 'Rapor', route: '/dashboard/mali/aylik-rapor', ikon: 'raporlar', grup: 'diger' },
+  { label: 'Araçlar', route: '/mali-tools', ikon: 'araclar', grup: 'diger' },
+  { label: 'Arşiv', route: '/dashboard/mali/belgeler', ikon: 'belge', grup: 'diger' },
+  { label: 'İnceleme', route: '/dashboard/mali/review', ikon: 'gelenBelgeler', grup: 'diger' },
+  { label: 'Mutabakat', route: '/dashboard/mali/mutabakat', ikon: 'belge', grup: 'diger' },
+];
+
+const ANA_SAYFA = '/dashboard/mali';
+
+/** Phone tab bar: four daily destinations; everything else opens from Menü. Desktop keeps the sidebar. */
+const SEKME_YOLLARI = [
+  '/dashboard/mali',
+  '/dashboard/mali/musteriler',
+  '/dashboard/mali/ingestion',
+  '/mali-tools',
+] as const;
+
+function yolAktif(route: string, pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (route === ANA_SAYFA) return pathname === ANA_SAYFA;
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+function sekmeAktif(route: string, pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (route === ANA_SAYFA) {
+    if (pathname === ANA_SAYFA) return true;
+    if (!pathname.startsWith('/dashboard/mali/')) return false;
+    return !SEKME_YOLLARI.some((r) => r !== ANA_SAYFA && (pathname === r || pathname.startsWith(`${r}/`)));
+  }
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+/** Phone back target. Ana Sayfa has none; a page inside a section returns that section; anything else returns home. */
+function mobilGeri(pathname: string | null): { yol: string; etiket: string } | null {
+  if (!pathname) return null;
+  const temiz = pathname.replace(/\/$/, '') || '/';
+  if (temiz === ANA_SAYFA) return null;
+  const sahip = [...navItems]
+    .filter((i) => i.route !== ANA_SAYFA)
+    .sort((a, b) => b.route.length - a.route.length)
+    .find((i) => temiz === i.route || temiz.startsWith(`${i.route}/`));
+  if (sahip && temiz !== sahip.route) return { yol: sahip.route, etiket: sahip.label };
+  return { yol: ANA_SAYFA, etiket: 'Ana Sayfa' };
+}
+
+export default function MaliChrome({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [ad, setAd] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [saat, setSaat] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [kompakt, setKompakt] = useState(false);
+
+  const { hava, istenebilir: havaIstenebilir, iste: havaIste } = useHavaKonum();
+
+  // NOTYA-SELAM-SAAT-01: clock in the müşavir's own time zone (TRT fallback); the zone is written to the cookie the
+  // server greetings read, exactly as the doctor chrome does.
+  useEffect(() => {
+    const tz = tarayiciSaatDilimi();
+    try { document.cookie = `${SAAT_DILIMI_CEREZ}=${encodeURIComponent(tz)}; path=/; max-age=31536000; samesite=lax`; } catch { /* yok */ }
+    setSaat(saatTRT(new Date(), tz));
+    const t = setInterval(() => setSaat(saatTRT(new Date(), tz)), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // The müşavir's name for the account cluster. Same Supabase session the mali pages already use; the pages own the
+  // auth gate (they redirect to /giris/mali), so this only reads a name and never redirects.
+  useEffect(() => {
+    (async () => {
+      try {
+        const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) return;
+        const { data: u } = await sb.from('users').select('first_name,full_name,avatar_url').eq('id', session.user.id).single();
+        const isim = String((u?.full_name || u?.first_name || '') as string).trim();
+        if (isim) setAd(isim);
+        if (u?.avatar_url) setAvatarUrl(String(u.avatar_url));
+      } catch { /* cluster just shows less */ }
+    })();
+  }, []);
+
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+
+  function handleNav(route: string) {
+    router.push(route);
+    setMenuOpen(false);
+  }
+
+  async function handleCikis() {
+    try {
+      const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+      await sb.auth.signOut();
+    } catch { /* fall through to the redirect */ }
+    if (typeof window !== 'undefined') {
+      try {
+        Object.keys(localStorage)
+          .filter((k) => k.includes('auth-token') || k.includes('supabase'))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch { /* yok */ }
+      window.location.href = '/giris/mali';
+    }
+  }
+
+  const oge = (item: MaliNavItem): KabukOge => ({
+    id: item.route,
+    label: item.label,
+    ikon: item.ikon,
+    aktif: yolAktif(item.route, pathname),
+  });
+  const sekmeOge = (item: MaliNavItem): KabukOge => ({ ...oge(item), aktif: sekmeAktif(item.route, pathname) });
+
+  const asistanItem = navItems.find((i) => i.grup === 'asistan')!;
+  const calismaItems = navItems.filter((i) => i.grup === 'calisma');
+  const digerItems = navItems.filter((i) => i.grup === 'diger');
+  const sekmeItems = SEKME_YOLLARI.map((route) => navItems.find((i) => i.route === route)).filter((i): i is MaliNavItem => Boolean(i));
+  const menuItems = navItems.filter((i) => !(SEKME_YOLLARI as readonly string[]).includes(i.route));
+  const geri = mobilGeri(pathname);
+
+  const initials = ad.split(' ').filter(Boolean).slice(-2).map((s) => s[0]).join('').toUpperCase() || 'M';
+  const persona = MALI_PERSONAS.deryayılmaz;
+
+  return (
+    <MaliKompaktContext.Provider value={setKompakt}>
+      <KabukGorunumu
+        marka="Notya"
+        kicker="MALİ MÜŞAVİR"
+        asistan={{ ...oge(asistanItem), label: "Uzm. Derya'ya sor" }}
+        calisma={{ baslik: 'Çalışma alanı', ogeler: calismaItems.map(oge) }}
+        diger={{ baslik: 'Diğer', ogeler: digerItems.map(oge) }}
+        onGit={handleNav}
+        zarf={null}
+        hesap={{
+          harfler: initials,
+          avatarUrl,
+          ad: ad || ' ',
+          alt: 'Mali Müşavir · SMMM',
+          avatarAd: ad,
+          avatarBasligi: ad ? `${ad} — profil` : 'Hesabım',
+          avatarEtiketi: 'Hesabım',
+          saat,
+          hava,
+          havaIste: havaIstenebilir ? { etiket: 'Hava durumu', onIste: havaIste } : null,
+          cikis: 'Çıkış Yap',
+          onHesap: () => handleNav('/dashboard/mali'),
+          onCikis: () => { void handleCikis(); },
+        }}
+        sekme={sekmeItems.map(sekmeOge)}
+        menu={{
+          asistan: menuItems.filter((i) => i.grup === 'asistan').map((i) => ({ ...oge(i), label: "Uzm. Derya'ya sor" })),
+          ogeler: menuItems.filter((i) => i.grup !== 'asistan').map(oge),
+        }}
+        menuAktif={menuOpen || menuItems.some((i) => sekmeAktif(i.route, pathname))}
+        menuRozet={0}
+        menuAcik={menuOpen}
+        onMenu={setMenuOpen}
+        geri={geri ? { id: geri.yol, etiket: geri.etiket, aria: `${geri.etiket} sayfasına dön` } : null}
+        anaSayfaId={ANA_SAYFA}
+        menuMetni="Menü"
+        menuKapat="Menüyü kapat"
+        anaMenu="Ana menü"
+        anaSayfa={pathname === ANA_SAYFA}
+        genis={false}
+        kompakt={kompakt}
+        bitkiSrc="/doktor-chrome/plant.jpg"
+        altYazi={`© 2026 Notya AI. Tüm hakları saklıdır · ${persona.oda} · KVKK uyumlu · Saat dilimi: Türkiye (TRT)`}
+      >
+        {children}
+      </KabukGorunumu>
+    </MaliKompaktContext.Provider>
+  );
+}

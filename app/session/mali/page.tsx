@@ -164,21 +164,10 @@ const SessionPage: React.FC = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#F1F5F9', minHeight: '100vh' }}>
-      <nav style={{ backgroundColor: '#0A1628', color: 'white', padding: '10px 20px', display: 'flex', alignItems: 'center' }}>
-        <button onClick={() => router.push('/dashboard/mali')} style={{ background: 'none', border: 'none', color: 'white', marginRight: '10px', cursor: 'pointer' }}>
-          {'<'}
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
-          <div style={{ width: '28px', height: '28px', background: '#2563EB', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ color: '#fff', fontSize: '14px', fontWeight: '700' }}>N</span>
-          </div>
-          <span style={{ color: '#fff', fontSize: '16px', fontWeight: '700' }}>Notya AI</span>
-        </div>
-      </nav>
+    <div>
 
       {step === 'setup' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
           <form
             onSubmit={(e) => e.preventDefault()}
             style={{
@@ -196,19 +185,19 @@ const SessionPage: React.FC = () => {
               placeholder="Şirket Adı"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              style={{ marginBottom: '10px', padding: '8px', borderRadius: '4px', border: '1px solid #E2E8F0', boxSizing: 'border-box' }}
+              style={{ marginBottom: '10px', padding: '8px', borderRadius: '4px', border: '1px solid #e7ddcb', boxSizing: 'border-box' }}
             />
             <input
               type="text"
               placeholder="Vergi No"
               value={vergiNo}
               onChange={(e) => setVergiNo(e.target.value)}
-              style={{ marginBottom: '10px', padding: '8px', borderRadius: '4px', border: '1px solid #E2E8F0', boxSizing: 'border-box' }}
+              style={{ marginBottom: '10px', padding: '8px', borderRadius: '4px', border: '1px solid #e7ddcb', boxSizing: 'border-box' }}
             />
             <select
               value={faaliyetAlani}
               onChange={(e) => setFaaliyetAlani(e.target.value)}
-              style={{ marginBottom: '20px', padding: '8px', borderRadius: '4px', border: '1px solid #E2E8F0', boxSizing: 'border-box' }}
+              style={{ marginBottom: '20px', padding: '8px', borderRadius: '4px', border: '1px solid #e7ddcb', boxSizing: 'border-box' }}
             >
               <option value=''>Faaliyet Alanı Secin</option>
               <option value='ticaret'>Ticaret</option>
@@ -239,9 +228,9 @@ const SessionPage: React.FC = () => {
                     padding: '8px 16px',
                     borderRadius: '4px',
                     cursor: 'pointer',
-                    backgroundColor: görüşmeTuru === type.value ? '#2563EB' : 'white',
-                    color: görüşmeTuru === type.value ? 'white' : '#0A1628',
-                    border: görüşmeTuru === type.value ? 'none' : '1px solid #0A1628'
+                    backgroundColor: görüşmeTuru === type.value ? '#2f4334' : 'white',
+                    color: görüşmeTuru === type.value ? 'white' : '#3b2e24',
+                    border: görüşmeTuru === type.value ? 'none' : '1px solid #3b2e24'
                   }}
                 >
                   {type.label}
@@ -259,9 +248,9 @@ const SessionPage: React.FC = () => {
                     padding: '8px 16px',
                     borderRadius: '4px',
                     cursor: 'pointer',
-                    backgroundColor: hizmetTuru === type.value ? '#2563EB' : 'white',
-                    color: hizmetTuru === type.value ? 'white' : '#0A1628',
-                    border: hizmetTuru === type.value ? 'none' : '1px solid #0A1628'
+                    backgroundColor: hizmetTuru === type.value ? '#2f4334' : 'white',
+                    color: hizmetTuru === type.value ? 'white' : '#3b2e24',
+                    border: hizmetTuru === type.value ? 'none' : '1px solid #3b2e24'
                   }}
                 >
                   {type.label}
@@ -275,7 +264,7 @@ const SessionPage: React.FC = () => {
               disabled={!companyName}
               style={{
                 padding: '10px 20px',
-                backgroundColor: '#2563EB',
+                backgroundColor: '#2f4334',
                 color: 'white',
                 border: 'none',
                 borderRadius: '4px',
@@ -290,7 +279,7 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'recording' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: '1.5em', fontWeight: 'bold' }}>Kayıt Devam Ediyor</span>
@@ -311,7 +300,7 @@ const SessionPage: React.FC = () => {
                   width: '100%',
                   height: '100%',
                   padding: '8px',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid #e7ddcb',
                   borderRadius: 6,
                   backgroundColor: '#F9FAFB',
                   resize: 'none',
@@ -349,12 +338,12 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'processing' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '300px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
             <span style={{ fontSize: '1.3em', fontWeight: 'bold' }}>Notlar Oluşturuluyor</span>
             <div
               style={{
-                border: '4px solid #2563EB',
+                border: '4px solid #2f4334',
                 borderRadius: '50%',
                 width: '80px',
                 height: '80px',
@@ -370,28 +359,28 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'done' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0' }}>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px' }}>
             <div style={{ fontSize: '1.3em', fontWeight: 'bold', marginBottom: 8 }}>Görüşme Kaydedildi</div>
-            <div style={{ fontSize: 13, color: '#64748B', marginBottom: 16 }}>
+            <div style={{ fontSize: 13, color: '#8b7d70', marginBottom: 16 }}>
               {companyName} — {GORUSME_TYPES.find(t => t.value === görüşmeTuru)?.label || görüşmeTuru}
               {note ? ' — kayıt oluşturuldu' : ''}
             </div>
             {transcript && (
-              <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: 12, fontSize: 13, color: '#334155', maxHeight: 220, overflowY: 'auto', whiteSpace: 'pre-wrap', marginBottom: 16 }}>
+              <div style={{ background: '#EFE9DC', border: '1px solid #e7ddcb', borderRadius: 8, padding: 12, fontSize: 13, color: '#334155', maxHeight: 220, overflowY: 'auto', whiteSpace: 'pre-wrap', marginBottom: 16 }}>
                 {transcript}
               </div>
             )}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 onClick={() => router.push('/dashboard/mali')}
-                style={{ flex: 1, minWidth: 140, padding: '11px', background: '#2563EB', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
+                style={{ flex: 1, minWidth: 140, padding: '11px', background: '#2f4334', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}
               >
                 Panele Dön
               </button>
               <button
                 onClick={() => { setNote(null); setTranscript(''); setSeconds(0); setError(null); setStep('setup'); }}
-                style={{ flex: 1, minWidth: 140, padding: '11px', background: '#F1F5F9', color: '#475569', border: 'none', borderRadius: 8, cursor: 'pointer' }}
+                style={{ flex: 1, minWidth: 140, padding: '11px', background: '#EFE9DC', color: '#5b4f42', border: 'none', borderRadius: 8, cursor: 'pointer' }}
               >
                 Yeni Görüşme
               </button>

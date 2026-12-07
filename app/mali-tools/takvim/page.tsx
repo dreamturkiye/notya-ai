@@ -39,17 +39,13 @@ export default function TakvimPage() {
   const riskBg = (r: string) => r === 'kritik' ? '#FEF2F2' : r === 'uyari' ? '#FFFBEB' : '#F0FDF4'
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui,sans-serif' }}>
-      <nav style={{ background: '#0A1628', padding: '0 20px', height: 56, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 20 }}>{'<'}</button>
-        <span style={{ color: '#fff', fontWeight: 700 }}>Beyan Takvimi</span>
-      </nav>
+    <div>
       <div style={{ maxWidth: 600, margin: '0 auto', padding: 20 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 20 }}>
-          {[['Toplam Beyan', items.length, '#1e3a5f'], ['Kritik', kritikCount, '#DC2626'], ['Müşteri', müşteriler, '#1B4332']].map(([l, v, c]) => (
+          {[['Toplam Beyan', items.length, '#2f4334'], ['Kritik', kritikCount, '#DC2626'], ['Müşteri', müşteriler, '#2f4334']].map(([l, v, c]) => (
             <div key={l as string} style={{ background: '#fff', borderRadius: 10, padding: 16, textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
               <div style={{ fontSize: 24, fontWeight: 700, color: c as string }}>{v as number}</div>
-              <div style={{ fontSize: 12, color: '#6B7280' }}>{l as string}</div>
+              <div style={{ fontSize: 12, color: '#8b7d70' }}>{l as string}</div>
             </div>
           ))}
         </div>
@@ -59,15 +55,15 @@ export default function TakvimPage() {
             {sending ? 'Gönderiliyor...' : `${kritikCount} Kritik Uyariyi Telegram'a Gönder`}
           </button>
         )}
-        {loading ? <div style={{ textAlign: 'center', padding: 40, color: '#6B7280' }}>Yükleniyor...</div> : (
+        {loading ? <div style={{ textAlign: 'center', padding: 40, color: '#8b7d70' }}>Yükleniyor...</div> : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {items.map((item: any, i: number) => (
               <div key={i} style={{ background: riskBg(item.risk), border: `1px solid ${riskColor(item.risk)}`, borderRadius: 10, padding: 16 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: '#0A1628' }}>{item.beyanTuru}</div>
-                    {item.müşteriAdi && <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{item.müşteriAdi}</div>}
-                    <div style={{ fontSize: 12, color: '#6B7280', marginTop: 2 }}>{item.kanun}</div>
+                    <div style={{ fontWeight: 700, fontSize: 14, color: '#3b2e24' }}>{item.beyanTuru}</div>
+                    {item.müşteriAdi && <div style={{ fontSize: 12, color: '#8b7d70', marginTop: 2 }}>{item.müşteriAdi}</div>}
+                    <div style={{ fontSize: 12, color: '#8b7d70', marginTop: 2 }}>{item.kanun}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontWeight: 700, color: riskColor(item.risk), fontSize: 14 }}>{item.sonGun}</div>
@@ -76,7 +72,7 @@ export default function TakvimPage() {
                 </div>
               </div>
             ))}
-            {items.length === 0 && <div style={{ textAlign: 'center', padding: 40, color: '#6B7280' }}>Onumuzdeki 60 gunde beyan yok</div>}
+            {items.length === 0 && <div style={{ textAlign: 'center', padding: 40, color: '#8b7d70' }}>Onumuzdeki 60 gunde beyan yok</div>}
           </div>
         )}
       </div>
