@@ -64,7 +64,7 @@ export default function MusteriEklePage() {
     setLoading(false)
   }
 
-  const inp: React.CSSProperties = { width:'100%',padding:'11px 14px',border:'1px solid #E2E8F0',borderRadius:9,fontSize:15,outline:'none',background:'#fff',boxSizing:'border-box' }
+  const inp: React.CSSProperties = { width:'100%',padding:'11px 14px',border:'1px solid #e7ddcb',borderRadius:9,fontSize:15,outline:'none',background:'#fff',boxSizing:'border-box' }
   const G = '#10B981'; const BG = '#F0FDF4'
 
   if (step === 4 && result) {
@@ -78,9 +78,9 @@ export default function MusteriEklePage() {
     return (
       <div>
         <div style={{maxWidth:560,margin:'0 auto',padding:'24px 16px'}}>
-          <div style={{background:'#fff',borderRadius:16,padding:28,border:'1px solid #E2E8F0',textAlign:'center',marginBottom:16}}>
+          <div style={{background:'#fff',borderRadius:16,padding:28,border:'1px solid #e7ddcb',textAlign:'center',marginBottom:16}}>
             <div style={{fontSize:20,fontWeight:800,color:'#1E293B',marginBottom:6}}>{adi} eklendi!</div>
-            <div style={{fontSize:14,color:'#64748B'}}>
+            <div style={{fontSize:14,color:'#8b7d70'}}>
               {beyanSayisi > 0 ? `${beyanSayisi} beyan takvimi otomatik oluşturuldu` : 'Müşteri kaydı oluşturuldu'}
             </div>
           </div>
@@ -105,7 +105,7 @@ export default function MusteriEklePage() {
 
           <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
             <button onClick={()=>router.push('/dashboard/mali/musteriler')} style={{flex:1,minWidth:150,background:G,border:'none',color:'#fff',padding:'12px',borderRadius:9,cursor:'pointer',fontWeight:600,fontSize:14}}>Müşterileri Gör</button>
-            <button onClick={()=>{setStep(1);setResult(null);setError('');setForm({ ...EMPTY_FORM })}} style={{flex:1,minWidth:150,background:'#F1F5F9',border:'none',color:'#475569',padding:'12px',borderRadius:9,cursor:'pointer',fontSize:14}}>Yeni Müşteri Ekle</button>
+            <button onClick={()=>{setStep(1);setResult(null);setError('');setForm({ ...EMPTY_FORM })}} style={{flex:1,minWidth:150,background:'#EFE9DC',border:'none',color:'#5b4f42',padding:'12px',borderRadius:9,cursor:'pointer',fontSize:14}}>Yeni Müşteri Ekle</button>
           </div>
         </div>
       </div>
@@ -116,22 +116,22 @@ export default function MusteriEklePage() {
     <div>
       <div style={{maxWidth:560,margin:'0 auto',padding:'20px 16px'}}>
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:20}}>
-          <button onClick={()=>router.push('/dashboard/mali/musteriler')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Müşteriler</button>
-          <span style={{fontWeight:800,fontSize:18,color:'#0A1628',flex:1}}>Yeni Müşteri Ekle</span>
-          <span style={{fontSize:12,color:'#94A3B8'}}>Adım {step} / 3</span>
+          <button onClick={()=>router.push('/dashboard/mali/musteriler')} style={{background:'#fff',border:'1px solid #e7ddcb',color:'#5b4f42',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Müşteriler</button>
+          <span style={{fontWeight:800,fontSize:18,color:'#3b2e24',flex:1}}>Yeni Müşteri Ekle</span>
+          <span style={{fontSize:12,color:'#a99e90'}}>Adım {step} / 3</span>
         </div>
 
         {step === 1 && (
           <div>
             <div style={{fontSize:20,fontWeight:800,color:'#1E293B',marginBottom:6}}>Faaliyet Turu</div>
-            <div style={{fontSize:13,color:'#64748B',marginBottom:20}}>Ne is yapiyor? Bir kategori secin veya yazin</div>
+            <div style={{fontSize:13,color:'#8b7d70',marginBottom:20}}>Ne is yapiyor? Bir kategori secin veya yazin</div>
             <input value={form.faaliyet_alani} onChange={e=>setForm(f=>({...f,faaliyet_alani:e.target.value}))} placeholder='Ornek: Bakkal, Kuafor, Cafe...' style={{...inp,marginBottom:20,fontSize:16}} />
             {FAALIYET_GRUPLARI.map(g => (
               <div key={g.grup} style={{marginBottom:16}}>
-                <div style={{fontSize:11,fontWeight:700,color:'#94A3B8',textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:8}}>{g.grup}</div>
+                <div style={{fontSize:11,fontWeight:700,color:'#a99e90',textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:8}}>{g.grup}</div>
                 <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
                   {g.esnaflar.map(e => (
-                    <button key={e} onClick={()=>{setForm(f=>({...f,faaliyet_alani:e,sirket_turu:e.includes('Limited')||e.includes('Anonim')?e.toLowerCase().split(' ')[0]:'sahis'}));setStep(2)}} style={{padding:'8px 14px',borderRadius:20,border:'1px solid #E2E8F0',background:form.faaliyet_alani===e?G:'#fff',color:form.faaliyet_alani===e?'#fff':'#374151',cursor:'pointer',fontSize:13,fontWeight:form.faaliyet_alani===e?600:400}}>
+                    <button key={e} onClick={()=>{setForm(f=>({...f,faaliyet_alani:e,sirket_turu:e.includes('Limited')||e.includes('Anonim')?e.toLowerCase().split(' ')[0]:'sahis'}));setStep(2)}} style={{padding:'8px 14px',borderRadius:20,border:'1px solid #e7ddcb',background:form.faaliyet_alani===e?G:'#fff',color:form.faaliyet_alani===e?'#fff':'#3b2e24',cursor:'pointer',fontSize:13,fontWeight:form.faaliyet_alani===e?600:400}}>
                       {e}
                     </button>
                   ))}
@@ -145,7 +145,7 @@ export default function MusteriEklePage() {
         {step === 2 && (
           <div>
             <div style={{fontSize:20,fontWeight:800,color:'#1E293B',marginBottom:6}}>Isletme Bilgileri</div>
-            <div style={{fontSize:13,color:'#64748B',marginBottom:20}}>{form.faaliyet_alani} — temel bilgileri doldurun</div>
+            <div style={{fontSize:13,color:'#8b7d70',marginBottom:20}}>{form.faaliyet_alani} — temel bilgileri doldurun</div>
             {[
               {label:'Isletme / Şirket Adi *',key:'sirket_adi',placeholder:'Ornek: Hasan Usta Bakkal'},
               {label:'Vergi No',key:'vergi_no',placeholder:'10 haneli vergi numarasi'},
@@ -154,12 +154,12 @@ export default function MusteriEklePage() {
               {label:'E-posta',key:'email',placeholder:'mail@ornek.com'},
             ].map(({label,key,placeholder}) => (
               <div key={key} style={{marginBottom:14}}>
-                <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>{label}</label>
+                <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>{label}</label>
                 <input type='text' value={form[key as keyof typeof form] as string} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} placeholder={placeholder} style={inp} />
               </div>
             ))}
             <div style={{display:'flex',gap:10,marginTop:8,flexWrap:'wrap'}}>
-              <button onClick={()=>setStep(1)} style={{flex:1,minWidth:120,background:'#F1F5F9',border:'none',color:'#475569',padding:'13px',borderRadius:9,cursor:'pointer',fontSize:14}}>Geri</button>
+              <button onClick={()=>setStep(1)} style={{flex:1,minWidth:120,background:'#EFE9DC',border:'none',color:'#5b4f42',padding:'13px',borderRadius:9,cursor:'pointer',fontSize:14}}>Geri</button>
               <button onClick={()=>setStep(3)} disabled={!form.sirket_adi.trim()} style={{flex:2,minWidth:150,background:G,border:'none',color:'#fff',padding:'13px',borderRadius:9,cursor:'pointer',fontWeight:700,fontSize:15,opacity:form.sirket_adi.trim()?1:0.5}}>Devam Et</button>
             </div>
           </div>
@@ -168,34 +168,34 @@ export default function MusteriEklePage() {
         {step === 3 && (
           <div>
             <div style={{fontSize:20,fontWeight:800,color:'#1E293B',marginBottom:6}}>Vergi & Calisan</div>
-            <div style={{fontSize:13,color:'#64748B',marginBottom:20}}>Bu bilgiler beyan takvimini otomatik oluşturur</div>
+            <div style={{fontSize:13,color:'#8b7d70',marginBottom:20}}>Bu bilgiler beyan takvimini otomatik oluşturur</div>
             <div style={{marginBottom:16}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:8}}>Calisan Sayisi (siz dahil degil)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:8}}>Calisan Sayisi (siz dahil degil)</label>
               <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                 {['0','1','2','3','4','5+'].map(n => {
                   const val = n==='5+' ? '5' : n
                   const on = form.calisan_sayisi === val
                   return (
-                    <button key={n} onClick={()=>setForm(f=>({...f,calisan_sayisi:val}))} style={{flex:1,minWidth:44,padding:'11px 4px',borderRadius:8,border:'1px solid '+(on?G:'#E2E8F0'),background:on?BG:'#fff',color:on?'#065F46':'#374151',cursor:'pointer',fontWeight:600,fontSize:14}}>{n}</button>
+                    <button key={n} onClick={()=>setForm(f=>({...f,calisan_sayisi:val}))} style={{flex:1,minWidth:44,padding:'11px 4px',borderRadius:8,border:'1px solid '+(on?G:'#e7ddcb'),background:on?BG:'#fff',color:on?'#065F46':'#3b2e24',cursor:'pointer',fontWeight:600,fontSize:14}}>{n}</button>
                   )
                 })}
               </div>
             </div>
-            <div style={{marginBottom:16,background:'#F8FAFC',borderRadius:10,padding:'14px 16px',border:'1px solid #E2E8F0'}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:8}}>Konum</label>
+            <div style={{marginBottom:16,background:'#EFE9DC',borderRadius:10,padding:'14px 16px',border:'1px solid #e7ddcb'}}>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:8}}>Konum</label>
               <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                <button onClick={()=>setForm(f=>({...f,buyuksehirde:true}))} style={{flex:1,minWidth:150,padding:'10px',borderRadius:8,border:'1px solid '+(form.buyuksehirde?G:'#E2E8F0'),background:form.buyuksehirde?BG:'#fff',color:form.buyuksehirde?'#065F46':'#374151',cursor:'pointer',fontSize:13,fontWeight:600}}>Buyuksehir (Istanbul, Ankara...)</button>
-                <button onClick={()=>setForm(f=>({...f,buyuksehirde:false}))} style={{flex:1,minWidth:150,padding:'10px',borderRadius:8,border:'1px solid '+(!form.buyuksehirde?G:'#E2E8F0'),background:!form.buyuksehirde?BG:'#fff',color:!form.buyuksehirde?'#065F46':'#374151',cursor:'pointer',fontSize:13,fontWeight:600}}>Diger Sehir</button>
+                <button onClick={()=>setForm(f=>({...f,buyuksehirde:true}))} style={{flex:1,minWidth:150,padding:'10px',borderRadius:8,border:'1px solid '+(form.buyuksehirde?G:'#e7ddcb'),background:form.buyuksehirde?BG:'#fff',color:form.buyuksehirde?'#065F46':'#3b2e24',cursor:'pointer',fontSize:13,fontWeight:600}}>Buyuksehir (Istanbul, Ankara...)</button>
+                <button onClick={()=>setForm(f=>({...f,buyuksehirde:false}))} style={{flex:1,minWidth:150,padding:'10px',borderRadius:8,border:'1px solid '+(!form.buyuksehirde?G:'#e7ddcb'),background:!form.buyuksehirde?BG:'#fff',color:!form.buyuksehirde?'#065F46':'#3b2e24',cursor:'pointer',fontSize:13,fontWeight:600}}>Diger Sehir</button>
               </div>
-              <div style={{fontSize:11,color:'#94A3B8',marginTop:6}}>Nisantasi gibi buyuksehir ilce 30k+ nufus = gercek usule gecis (10380 CB Karari)</div>
+              <div style={{fontSize:11,color:'#a99e90',marginTop:6}}>Nisantasi gibi buyuksehir ilce 30k+ nufus = gercek usule gecis (10380 CB Karari)</div>
             </div>
             <div style={{marginBottom:20}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Notlar (opsiyonel)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Notlar (opsiyonel)</label>
               <textarea value={form.notlar} onChange={e=>setForm(f=>({...f,notlar:e.target.value}))} rows={3} placeholder='Ozel durumlar, hatirlatmalar...' style={{...inp,resize:'vertical'}} />
             </div>
             {error && <div style={{color:'#991B1B',background:'#FEF2F2',border:'1px solid #FCA5A5',borderRadius:9,padding:'10px 12px',fontSize:13,marginBottom:12}}>{error}</div>}
             <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
-              <button onClick={()=>setStep(2)} style={{flex:1,minWidth:120,background:'#F1F5F9',border:'none',color:'#475569',padding:'13px',borderRadius:9,cursor:'pointer',fontSize:14}}>Geri</button>
+              <button onClick={()=>setStep(2)} style={{flex:1,minWidth:120,background:'#EFE9DC',border:'none',color:'#5b4f42',padding:'13px',borderRadius:9,cursor:'pointer',fontSize:14}}>Geri</button>
               <button onClick={kaydet} disabled={loading} style={{flex:2,minWidth:200,background:G,border:'none',color:'#fff',padding:'13px',borderRadius:9,cursor:loading?'not-allowed':'pointer',fontWeight:700,fontSize:15,opacity:loading?0.7:1}}>{loading?'Kaydediliyor...':'Müşteri Ekle + Takvim Oluştur'}</button>
             </div>
           </div>

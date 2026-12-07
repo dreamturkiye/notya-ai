@@ -78,10 +78,10 @@ export default function ReviewPage() {
   return (
     <div>
       <div style={{maxWidth:900,margin:"0 auto",padding:"16px 12px"}}>
-        <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
+        <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #e7ddcb',color:'#5b4f42',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
         <div style={{marginBottom:20}}>
-          <h1 style={{fontSize:20,fontWeight:700,color:"#0A1628",margin:0}}>İnceleme Kuyruğu</h1>
-          <p style={{fontSize:13,color:"#64748B",margin:"4px 0 0"}}>
+          <h1 style={{fontSize:20,fontWeight:700,color:"#3b2e24",margin:0}}>İnceleme Kuyruğu</h1>
+          <p style={{fontSize:13,color:"#8b7d70",margin:"4px 0 0"}}>
             {loading ? "Yukleniyor..." : `${items.length} belge SMMM onayı bekliyor`}
           </p>
         </div>
@@ -90,9 +90,9 @@ export default function ReviewPage() {
           <div style={{background:"white",borderRadius:12,padding:"40px 20px",textAlign:"center",boxShadow:"0 1px 3px rgba(0,0,0,.08)"}}>
             <div style={{fontSize:32,marginBottom:12}}>?</div>
             <div style={{fontSize:16,fontWeight:600,color:"#16A34A",marginBottom:8}}>İnceleme bekleyen belge yok</div>
-            <p style={{fontSize:13,color:"#94A3B8"}}>Tum belgeler onaylandi veya henuz belge yuklenmedi.</p>
+            <p style={{fontSize:13,color:"#a99e90"}}>Tum belgeler onaylandi veya henuz belge yuklenmedi.</p>
             <button onClick={()=>router.push("/dashboard/mali/belgeler")}
-              style={{background:"#2563EB",border:"none",color:"white",padding:"10px 24px",borderRadius:8,cursor:"pointer",fontWeight:600,marginTop:16}}>
+              style={{background:"#2f4334",border:"none",color:"white",padding:"10px 24px",borderRadius:8,cursor:"pointer",fontWeight:600,marginTop:16}}>
               Belge Arsivine Git
             </button>
           </div>
@@ -111,11 +111,11 @@ export default function ReviewPage() {
                       <span style={{background:skor_renk(b.guven_skor)+"22",color:skor_renk(b.guven_skor),padding:"2px 8px",borderRadius:10,fontSize:11,fontWeight:700}}>
                         Guven: {b.guven_skor}%
                       </span>
-                      <span style={{background:"#F1F5F9",color:"#64748B",padding:"2px 8px",borderRadius:10,fontSize:11}}>
+                      <span style={{background:"#EFE9DC",color:"#8b7d70",padding:"2px 8px",borderRadius:10,fontSize:11}}>
                         {b.belge_turu.replace("_"," ")}
                       </span>
                     </div>
-                    <div style={{fontSize:12,color:"#64748B"}}>{b.ozet || "Ozet yok"}</div>
+                    <div style={{fontSize:12,color:"#8b7d70"}}>{b.ozet || "Ozet yok"}</div>
                   </div>
                 </div>
 
@@ -128,12 +128,12 @@ export default function ReviewPage() {
                     { label:"Islem Turu",         field:"islem_turu",   type:"text",   val: edit.islem_turu ?? b.islem_turu },
                   ].map(({ label, field, type, val }) => (
                     <div key={field}>
-                      <div style={{fontSize:10,color:"#94A3B8",marginBottom:3}}>{label}</div>
+                      <div style={{fontSize:10,color:"#a99e90",marginBottom:3}}>{label}</div>
                       <input
                         type={type}
                         value={String(val || "")}
                         onChange={e => editField(b.id, field, type==="number" ? parseFloat(e.target.value)||null : e.target.value)}
-                        style={{width:"100%",padding:"6px 8px",borderRadius:7,border:"1px solid #E2E8F0",fontSize:12,boxSizing:"border-box"}}
+                        style={{width:"100%",padding:"6px 8px",borderRadius:7,border:"1px solid #e7ddcb",fontSize:12,boxSizing:"border-box"}}
                       />
                     </div>
                   ))}
@@ -165,7 +165,7 @@ export default function ReviewPage() {
                   </button>
                   <button
                     onClick={() => router.push(`/dashboard/mali/belgeler`)}
-                    style={{background:"white",border:"1px solid #E2E8F0",color:"#64748B",padding:"8px 16px",borderRadius:8,cursor:"pointer",fontSize:13}}>
+                    style={{background:"white",border:"1px solid #e7ddcb",color:"#8b7d70",padding:"8px 16px",borderRadius:8,cursor:"pointer",fontSize:13}}>
                     Arşive Git
                   </button>
                 </div>

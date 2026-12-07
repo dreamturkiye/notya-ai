@@ -28,13 +28,13 @@ export default function KkegPage() {
   return (
     <div>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
-        <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: 13, marginBottom: 16, padding: 0 }}>← Mali Araçlar</button>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: '#0A1628', margin: '0 0 4px' }}>Binek Araç Gider Kısıtlaması (KKEG)</h1>
-        <p style={{ color: '#6B7280', fontSize: 13, margin: '0 0 20px' }}>
+        <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#8b7d70', cursor: 'pointer', fontSize: 13, marginBottom: 16, padding: 0 }}>← Mali Araçlar</button>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: '#3b2e24', margin: '0 0 4px' }}>Binek Araç Gider Kısıtlaması (KKEG)</h1>
+        <p style={{ color: '#8b7d70', fontSize: 13, margin: '0 0 20px' }}>
           Binek otomobil giderinin en fazla %70&apos;i indirilir; {oranBp / 100}&apos;u kanunen kabul edilmeyen giderdir (KKEG). KKEG kısmına düşen KDV de indirilemez.
         </p>
 
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB' }}>
+        <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #e7ddcb' }}>
           <label style={lbl}>Gider matrahı (KDV hariç, ₺)</label>
           <input value={matrah} onChange={(e) => setMatrah(e.target.value)} inputMode="decimal" placeholder="örn. 1000" style={inp} />
 
@@ -56,12 +56,12 @@ export default function KkegPage() {
         )}
 
         {sonuc && (
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB', marginTop: 16 }}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #e7ddcb', marginTop: 16 }}>
             <Row k={`İndirilebilir gider (%${100 - oranBp / 100})`} v={formatTRY(sonuc.indirilebilirMatrahKurus)} />
             <Row k={`KKEG gider (%${oranBp / 100})`} v={formatTRY(sonuc.kkegMatrahKurus)} vurgu />
             <Row k="İndirilebilir KDV" v={formatTRY(sonuc.indirilebilirKdvKurus)} />
             <Row k="İndirilemeyen (KKEG) KDV" v={formatTRY(sonuc.kkegKdvKurus)} vurgu />
-            <div style={{ borderTop: '1px solid #E5E7EB', marginTop: 10, paddingTop: 10 }}>
+            <div style={{ borderTop: '1px solid #e7ddcb', marginTop: 10, paddingTop: 10 }}>
               <Row k="Toplam KKEG (689)" v={formatTRY(sonuc.kkegMatrahKurus + sonuc.kkegKdvKurus)} vurgu />
             </div>
             <p style={{ color: '#9CA3AF', fontSize: 11, marginTop: 14, lineHeight: 1.5 }}>Dayanak: {dayanak}. Örnek/hesaplama aracıdır; nihai muhasebe kaydı için mükellef durumunu kontrol edin.</p>
@@ -72,14 +72,14 @@ export default function KkegPage() {
   )
 }
 
-const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#374151', margin: '12px 0 5px' }
+const lbl: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: '#3b2e24', margin: '12px 0 5px' }
 const inp: React.CSSProperties = { width: '100%', padding: '9px 11px', border: '1px solid #D1D5DB', borderRadius: 8, fontSize: 14, boxSizing: 'border-box' }
 
 function Row({ k, v, vurgu }: { k: string; v: string; vurgu?: boolean }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
-      <span style={{ fontSize: 13, color: '#6B7280' }}>{k}</span>
-      <span style={{ fontSize: 14, fontWeight: 700, color: vurgu ? '#B91C1C' : '#0A1628' }}>{v}</span>
+      <span style={{ fontSize: 13, color: '#8b7d70' }}>{k}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: vurgu ? '#B91C1C' : '#3b2e24' }}>{v}</span>
     </div>
   )
 }

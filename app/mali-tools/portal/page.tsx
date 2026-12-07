@@ -140,17 +140,17 @@ export default function MaliPortalAdminPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
           <button
             onClick={() => router.push('/mali-tools')}
-            style={{ background: '#fff', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontSize: 13 }}
+            style={{ background: '#fff', border: '1px solid #e7ddcb', color: '#5b4f42', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', fontSize: 13 }}
           >
             ← Araçlar
           </button>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#0A1628', margin: 0, flex: 1 }}>Müşteri Portalı Yönetimi</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: '#3b2e24', margin: 0, flex: 1 }}>Müşteri Portalı Yönetimi</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: '#64748B', fontSize: 12 }}>Link süresi:</span>
+            <span style={{ color: '#8b7d70', fontSize: 12 }}>Link süresi:</span>
             <select
               value={daysValid}
               onChange={(e) => setDaysValid(Number(e.target.value))}
-              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid #E2E8F0', fontSize: 13, background: '#fff', color: '#1E293B' }}
+              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid #e7ddcb', fontSize: 13, background: '#fff', color: '#1E293B' }}
             >
               <option value={7}>7 gün</option>
               <option value={30}>30 gün</option>
@@ -175,9 +175,9 @@ export default function MaliPortalAdminPage() {
         )}
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 48, color: '#64748B' }}>Yükleniyor...</div>
+          <div style={{ textAlign: 'center', padding: 48, color: '#8b7d70' }}>Yükleniyor...</div>
         ) : musteriler.length === 0 ? (
-          <div style={{ background: '#fff', borderRadius: 12, padding: 32, textAlign: 'center', color: '#64748B', border: '1px solid #E2E8F0' }}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: 32, textAlign: 'center', color: '#8b7d70', border: '1px solid #e7ddcb' }}>
             <div style={{ fontWeight: 600, color: '#1E293B', marginBottom: 6 }}>Henüz müşteri eklemediniz</div>
             <div style={{ fontSize: 13, marginBottom: 16 }}>Portal linki oluşturmak için önce bir müşteri ekleyin.</div>
             <button
@@ -195,17 +195,17 @@ export default function MaliPortalAdminPage() {
               const expiry = t ? daysLeft(t.expires_at) : 0
               const link = links[id]
               return (
-                <div key={id} style={{ background: '#fff', borderRadius: 12, padding: 16, border: '1px solid #E2E8F0' }}>
+                <div key={id} style={{ background: '#fff', borderRadius: 12, padding: 16, border: '1px solid #e7ddcb' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: '#0A1628' }}>{musteriAdi(m)}</div>
-                      {!!m.vergi_no && <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>VN: {String(m.vergi_no)}</div>}
+                      <div style={{ fontWeight: 700, fontSize: 15, color: '#3b2e24' }}>{musteriAdi(m)}</div>
+                      {!!m.vergi_no && <div style={{ fontSize: 12, color: '#8b7d70', marginTop: 2 }}>VN: {String(m.vergi_no)}</div>}
                       {t ? (
                         <div style={{ fontSize: 11, color: expiry <= 3 ? RED : GREEN, marginTop: 4 }}>
                           Aktif link — {expiry} gün kaldı | {kullanim(t)} kullanım
                         </div>
                       ) : (
-                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>Aktif link yok</div>
+                        <div style={{ fontSize: 11, color: '#a99e90', marginTop: 4 }}>Aktif link yok</div>
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -229,8 +229,8 @@ export default function MaliPortalAdminPage() {
                   </div>
 
                   {link && (
-                    <div style={{ marginTop: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '9px 11px' }}>
-                      <div style={{ fontSize: 11, color: '#64748B', marginBottom: 4 }}>Portal linki (müşterinize gönderin)</div>
+                    <div style={{ marginTop: 12, background: '#EFE9DC', border: '1px solid #e7ddcb', borderRadius: 8, padding: '9px 11px' }}>
+                      <div style={{ fontSize: 11, color: '#8b7d70', marginBottom: 4 }}>Portal linki (müşterinize gönderin)</div>
                       <div style={{ fontSize: 12, color: '#1E293B', wordBreak: 'break-all', fontFamily: 'ui-monospace,monospace' }}>{link}</div>
                     </div>
                   )}

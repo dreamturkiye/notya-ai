@@ -4,12 +4,18 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { getBeyanTakvimi, MEVZUAT_DATABASE } from '@/lib/ai/mevzuatEngine'
+import { KonsolBaslik, KonsolBolum, KonsolKart, KonsolButon, IstatIzgara, IstatKart, AracIzgara, AracKart, CHROME_RENK } from '@/components/doktor/konsol/KonsolUI'
 
-const G = '#0A1628'
-const BLUE = '#2563EB'
-const GREEN = '#10B981'
-const AMBER = '#F59E0B'
-const RED = '#DC2626'
+// One palette, the doctor app's: pine = primary/positive, gold-amber = caution, warn = alert, ink = neutral text.
+const G = CHROME_RENK.ink
+const BLUE = CHROME_RENK.pine
+const GREEN = CHROME_RENK.pine
+const AMBER = '#B4832F'
+const RED = CHROME_RENK.warn
+const PAPER = CHROME_RENK.paper
+const BORDER = CHROME_RENK.border
+const SOFT = '#EFE9DC'
+const KART_GOLGE = '0 8px 18px rgba(58,44,34,0.045)'
 
 type Stats = {
   toplamBelge: number
@@ -101,53 +107,36 @@ export default function MaliDashboard() {
 
   if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',padding:'64px 0',color:'#6e6256'}}><div>Yükleniyor...</div></div>
 
-  const card = (label:string, val:string|number, color:string, sub?:string, onClick?:()=>void) => (
-    <div onClick={onClick} style={{background:'white',borderRadius:12,padding:'18px 20px',boxShadow:'0 1px 3px rgba(0,0,0,0.08)',cursor:onClick?'pointer':'default',transition:'box-shadow 0.15s'}}
-      onMouseEnter={e=>{ if(onClick)(e.currentTarget as HTMLDivElement).style.boxShadow='0 4px 12px rgba(0,0,0,0.12)' }}
-      onMouseLeave={e=>{ if(onClick)(e.currentTarget as HTMLDivElement).style.boxShadow='0 1px 3px rgba(0,0,0,0.08)' }}>
-      <div style={{fontSize:26,fontWeight:800,color}}>{val}</div>
-      <div style={{fontSize:13,color:'#64748B',marginTop:3,fontWeight:600}}>{label}</div>
-      {sub && <div style={{fontSize:11,color:'#94A3B8',marginTop:2}}>{sub}</div>}
-    </div>
-  )
-
-  const actionBtn = (label:string, icon:string, route:string, bg:string, badge?:number) => (
-    <button onClick={()=>router.push(route)}
-      style={{background:bg,color:'white',border:'none',borderRadius:12,padding:'14px 16px',cursor:'pointer',textAlign:'left',position:'relative',width:'100%'}}>
-      <div style={{fontSize:22,marginBottom:6}}>{icon}</div>
-      <div style={{fontWeight:700,fontSize:13}}>{label}</div>
-      {badge != null && badge > 0 && (
-        <span style={{position:'absolute',top:10,right:10,background:'#DC2626',color:'white',borderRadius:99,padding:'2px 7px',fontSize:11,fontWeight:700}}>{badge}</span>
-      )}
-    </button>
-  )
-
   return (
     <div>
-      <div style={{maxWidth:1200,margin:'0 auto',padding:'16px 12px'}}>
+      <div style={{maxWidth:1200,margin:'0 auto',padding:'0 0 8px'}}>
 
         {/* GREETING */}
-        <h1 style={{fontSize:22,fontWeight:700,color:G,marginBottom:20}}>{selamla()}</h1>
+        <KonsolBaslik kicker="Mali Müşavir" baslik={selamla()} />
 
         {/* STATS — from real tables */}
-        <div className="stats-grid" style={{display:'grid',gap:10,marginBottom:20}}>
-          {card('Toplam Belge',     stats.toplamBelge,       BLUE,  'Tüm dönemler')}
-          {card('Bu Ay',            stats.buAyBelge,          BLUE,  donem)}
-          {card('İnceleme Bekliyor',stats.incelemeBekleyen,  stats.incelemeBekleyen>0?RED:GREEN, 'Onay gerekli', ()=>router.push('/dashboard/mali/review'))}
-          {card('Aktif Müşteri',    stats.aktifMusteri,       G,     'Kayıtlı müşteri')}
-          {card('Yaklaşan Beyan',   stats.yaklasanBeyan,      stats.yaklasanBeyan>0?AMBER:GREEN, '7 gün içinde')}
-          {card('Net KDV',          stats.netKdv != null ? stats.netKdv.toLocaleString('tr-TR')+ ' TL' : '—', stats.netKdv!=null&&stats.netKdv>0?RED:GREEN, donem+' dönemi')}
+        <div style={{marginBottom:24}}>
+          <IstatIzgara>
+            <IstatKart etiket="Toplam Belge"      deger={stats.toplamBelge} renk={G}     alt="Tüm dönemler" />
+            <IstatKart etiket="Bu Ay"             deger={stats.buAyBelge}   renk={G}     alt={donem} />
+            <IstatKart etiket="İnceleme Bekliyor" deger={stats.incelemeBekleyen} renk={stats.incelemeBekleyen>0?RED:GREEN} alt="Onay gerekli" onClick={()=>router.push('/dashboard/mali/review')} />
+            <IstatKart etiket="Aktif Müşteri"     deger={stats.aktifMusteri} renk={G}    alt="Kayıtlı müşteri" />
+            <IstatKart etiket="Yaklaşan Beyan"    deger={stats.yaklasanBeyan} renk={stats.yaklasanBeyan>0?AMBER:GREEN} alt="7 gün içinde" />
+            <IstatKart etiket="Net KDV"           deger={stats.netKdv != null ? stats.netKdv.toLocaleString('tr-TR')+' TL' : '—'} renk={stats.netKdv!=null&&stats.netKdv>0?RED:GREEN} alt={donem+' dönemi'} />
+          </IstatIzgara>
         </div>
 
         {/* QUICK ACTIONS */}
-        <h2 style={{fontSize:16,fontWeight:700,color:G,marginBottom:12}}>Hızlı Erişim</h2>
-        <div className="actions-grid" style={{display:'grid',gap:10,marginBottom:28}}>
-          {actionBtn('Belge Yükle',      '📤', '/dashboard/mali/ingestion', BLUE)}
-          {actionBtn('İnceleme Kuyruğu', '✅', '/dashboard/mali/review',    '#7C3AED', stats.incelemeBekleyen)}
-          {actionBtn('Belge Arşivi',     '🗂',  '/dashboard/mali/belgeler',  '#0F766E')}
-          {actionBtn('Mutabakat',        '⚖️',  '/dashboard/mali/mutabakat', '#0E7490')}
-          {actionBtn('Müşteriler',       '👥',  '/dashboard/mali/musteriler','#1D4ED8')}
-          {actionBtn('Araçlar',          '🧰',  '/mali-tools',              '#374151')}
+        <div style={{marginBottom:28}}>
+          <KonsolBolum baslik="Hızlı Erişim" />
+          <AracIzgara min={180}>
+            <AracKart baslik="Belge Yükle"      kisa="BY" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/ingestion')} />
+            <AracKart baslik="İnceleme Kuyruğu" kisa="İK" renk={stats.incelemeBekleyen>0?RED:CHROME_RENK.pine} aciklama={stats.incelemeBekleyen>0?`${stats.incelemeBekleyen} belge onay bekliyor`:undefined} onClick={()=>router.push('/dashboard/mali/review')} />
+            <AracKart baslik="Belge Arşivi"     kisa="AR" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/belgeler')} />
+            <AracKart baslik="Mutabakat"        kisa="MT" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/mutabakat')} />
+            <AracKart baslik="Müşteriler"       kisa="MÜ" renk={CHROME_RENK.pine} onClick={()=>router.push('/dashboard/mali/musteriler')} />
+            <AracKart baslik="Araçlar"          kisa="AÇ" renk={CHROME_RENK.pine} onClick={()=>router.push('/mali-tools')} />
+          </AracIzgara>
         </div>
 
         <div className="main-grid" style={{display:'grid',gap:24}}>
@@ -157,10 +146,10 @@ export default function MaliDashboard() {
 
             {/* KDV MINI CARD */}
             {token && (
-              <div style={{background:'white',borderRadius:12,padding:20,boxShadow:'0 1px 3px rgba(0,0,0,0.08)',marginBottom:20,border:'1px solid #E2E8F0'}}>
+              <KonsolKart stil={{marginBottom:20}}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
                   <span style={{fontWeight:700,fontSize:15,color:G}}>KDV Durumu — {donem}</span>
-                  <button onClick={()=>router.push('/dashboard/mali/aylik-rapor')} style={{background:'none',border:'1px solid #E2E8F0',borderRadius:8,padding:'4px 10px',fontSize:12,cursor:'pointer',color:BLUE}}>Detay →</button>
+                  <KonsolButon tur="ikincil" stil={{padding:'4px 12px',fontSize:12}} onClick={()=>router.push('/dashboard/mali/aylik-rapor')}>Detay →</KonsolButon>
                 </div>
                 <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
                   {[
@@ -168,56 +157,56 @@ export default function MaliDashboard() {
                     ['İndirilen','—', AMBER],
                     ['Net KDV', stats.netKdv != null ? stats.netKdv.toLocaleString('tr-TR')+' TL' : '—', stats.netKdv!=null&&stats.netKdv>0?RED:GREEN]
                   ].map(([l,v,c])=>(
-                    <div key={String(l)} style={{textAlign:'center',padding:'10px 6px',background:'#F8FAFC',borderRadius:8}}>
+                    <div key={String(l)} style={{textAlign:'center',padding:'10px 6px',background:SOFT,borderRadius:8}}>
                       <div style={{fontSize:15,fontWeight:800,color:String(c)}}>{String(v)}</div>
-                      <div style={{fontSize:11,color:'#64748B',marginTop:2}}>{String(l)}</div>
+                      <div style={{fontSize:11,color:CHROME_RENK.muted,marginTop:2}}>{String(l)}</div>
                     </div>
                   ))}
                 </div>
                 {stats.incelemeBekleyen > 0 && (
-                  <div style={{marginTop:10,padding:'8px 12px',background:'#FEF3C7',borderRadius:8,fontSize:12,color:'#92400E'}}>
+                  <div style={{marginTop:10,padding:'8px 12px',background:'rgba(164,91,62,0.1)',borderRadius:8,fontSize:12,color:RED}}>
                     ⚠️ {stats.incelemeBekleyen} belge onaylanmadan beyan hesabı eksik
                   </div>
                 )}
-              </div>
+              </KonsolKart>
             )}
 
             {/* SESSION NOTES */}
-            <h2 style={{fontSize:16,fontWeight:700,color:G,marginBottom:12}}>Son Görüşmeler</h2>
+            <KonsolBolum baslik="Son Görüşmeler" />
             {sessionNotes.length === 0 ? (
-              <div style={{background:'white',borderRadius:12,padding:30,textAlign:'center',color:'#94a3b8',boxShadow:'0 1px 3px rgba(0,0,0,0.08)',marginBottom:20}}>
+              <KonsolKart stil={{padding:30,textAlign:'center',color:CHROME_RENK.muted,marginBottom:20}}>
                 <div style={{fontSize:32,marginBottom:8}}>📝</div>
                 <p style={{margin:'0 0 12px',fontSize:14}}>Henüz görüşme notunuz yok</p>
-                <button onClick={()=>router.push('/session/mali')} style={{background:BLUE,color:'white',border:'none',padding:'8px 20px',borderRadius:8,cursor:'pointer',fontSize:13,fontWeight:600}}>Yeni Görüşme Başlat</button>
-              </div>
+                <KonsolButon onClick={()=>router.push('/session/mali')}>Yeni Görüşme Başlat</KonsolButon>
+              </KonsolKart>
             ) : (
               <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
                 {sessionNotes.map(n => (
-                  <div key={n.id} style={{background:'white',borderRadius:10,padding:'12px 16px',boxShadow:'0 1px 3px rgba(0,0,0,0.08)',borderLeft:'3px solid '+( n.vergi_risk_skoru && n.vergi_risk_skoru>6?RED:n.vergi_risk_skoru&&n.vergi_risk_skoru>3?AMBER:BLUE)}}>
+                  <div key={n.id} style={{background:PAPER,borderRadius:14,padding:'12px 16px',boxShadow:KART_GOLGE,border:`1px solid ${BORDER}`,borderInlineStart:'3px solid '+( n.vergi_risk_skoru && n.vergi_risk_skoru>6?RED:n.vergi_risk_skoru&&n.vergi_risk_skoru>3?AMBER:CHROME_RENK.pine)}}>
                     <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
                       <span style={{fontWeight:600,fontSize:13,color:G}}>{(n.session_type||'Görüşme').replace(/_/g,' ')}</span>
                       {n.vergi_risk_skoru && <span style={{fontSize:11,fontWeight:700,color:n.vergi_risk_skoru>6?RED:AMBER}}>Risk {n.vergi_risk_skoru}/10</span>}
                     </div>
-                    <div style={{fontSize:12,color:'#64748B'}}>{new Date(n.created_at).toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'})}</div>
-                    {n.notlar && <div style={{fontSize:12,color:'#475569',marginTop:4}}>{n.notlar.substring(0,80)}{n.notlar.length>80?'...':''}</div>}
+                    <div style={{fontSize:12,color:CHROME_RENK.muted}}>{new Date(n.created_at).toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'})}</div>
+                    {n.notlar && <div style={{fontSize:12,color:CHROME_RENK.ink,marginTop:4}}>{n.notlar.substring(0,80)}{n.notlar.length>80?'...':''}</div>}
                   </div>
                 ))}
-                <button onClick={()=>router.push('/session/mali')} style={{background:BLUE,color:'white',border:'none',padding:'9px 20px',borderRadius:8,cursor:'pointer',fontSize:13,fontWeight:600,alignSelf:'flex-start'}}>+ Yeni Görüşme</button>
+                <KonsolButon stil={{alignSelf:'flex-start'}} onClick={()=>router.push('/session/mali')}>+ Yeni Görüşme</KonsolButon>
               </div>
             )}
 
             {/* BEYAN TAKVİMİ */}
-            <h2 style={{fontSize:16,fontWeight:700,color:G,marginBottom:12}}>Beyan Takvimi</h2>
-            <div style={{background:'white',borderRadius:12,padding:20,boxShadow:'0 1px 3px rgba(0,0,0,0.08)'}}>
+            <KonsolBolum baslik="Beyan Takvimi" />
+            <KonsolKart>
               {beyanlar.map((b, i) => {
                 const [dd,mm,yyyy] = b.son_gun.split('.')
                 const daysLeft = Math.ceil((new Date(+yyyy,+mm-1,+dd).getTime()-now.getTime())/86400000)
                 const col = daysLeft<=3?RED:daysLeft<=7?AMBER:GREEN
                 return (
-                  <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 0',borderBottom:i<beyanlar.length-1?'1px solid #F1F5F9':'none'}}>
+                  <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 0',borderBottom:i<beyanlar.length-1?`1px solid ${BORDER}`:'none'}}>
                     <div>
                       <div style={{fontWeight:600,fontSize:13,color:G}}>{b.beyan}</div>
-                      <div style={{fontSize:11,color:'#94A3B8'}}>{b.kanun}</div>
+                      <div style={{fontSize:11,color:CHROME_RENK.muted}}>{b.kanun}</div>
                     </div>
                     <div style={{textAlign:'right'}}>
                       <div style={{fontWeight:700,fontSize:13,color:col}}>{b.son_gun}</div>
@@ -226,28 +215,28 @@ export default function MaliDashboard() {
                   </div>
                 )
               })}
-            </div>
+            </KonsolKart>
           </div>
 
           {/* RIGHT: mevzuat */}
           <div>
-            <h2 style={{fontSize:16,fontWeight:700,color:G,marginBottom:12}}>Mevzuat Referans</h2>
-            <div style={{background:'white',borderRadius:12,padding:16,boxShadow:'0 1px 3px rgba(0,0,0,0.08)'}}>
+            <KonsolBolum baslik="Mevzuat Referans" />
+            <KonsolKart stil={{padding:16}}>
               <input value={mevzuatSearch} onChange={e=>setMevzuatSearch(e.target.value)}
                 placeholder='KDV, SGK, MASAK...'
-                style={{width:'100%',padding:'8px 12px',borderRadius:8,border:'1px solid #E2E8F0',marginBottom:12,boxSizing:'border-box',fontSize:13}} />
+                style={{width:'100%',padding:'8px 12px',borderRadius:8,border:`1px solid ${BORDER}`,marginBottom:12,boxSizing:'border-box',fontSize:13,background:'#fff',color:CHROME_RENK.ink}} />
               {mevzuatEntries.slice(0,8).map(([k,v]) => {
                 const mv = v as Record<string,string>
                 return (
-                  <div key={k} style={{padding:'10px 0',borderBottom:'1px solid #F1F5F9'}}>
-                    <div style={{fontWeight:700,fontSize:12,color:'#1e3a5f'}}>{mv.kanun}</div>
+                  <div key={k} style={{padding:'10px 0',borderBottom:`1px solid ${BORDER}`}}>
+                    <div style={{fontWeight:700,fontSize:12,color:G}}>{mv.kanun}</div>
                     <div style={{fontSize:11,color:BLUE}}>{mv.madde}</div>
-                    <div style={{fontSize:11,color:'#64748B',marginTop:2}}>{mv.ozet?.slice(0,80)}{mv.ozet?.length>80?'...':''}</div>
+                    <div style={{fontSize:11,color:CHROME_RENK.muted,marginTop:2}}>{mv.ozet?.slice(0,80)}{mv.ozet?.length>80?'...':''}</div>
                     <a href={'https://'+mv.url} target='_blank' rel='noreferrer' style={{fontSize:10,color:BLUE,textDecoration:'none'}}>{mv.url}</a>
                   </div>
                 )
               })}
-            </div>
+            </KonsolKart>
           </div>
         </div>
       </div>

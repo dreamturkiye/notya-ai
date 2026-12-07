@@ -88,18 +88,18 @@ export default function IngestionPage() {
 
   const tipInfo = ISLETME_TIPLERI.find(t=>t.id===selectedTip)
   const G = '#10B981'
-  const inp: React.CSSProperties = {width:'100%',padding:'10px 14px',border:'1px solid #E2E8F0',borderRadius:9,fontSize:14,outline:'none',background:'#fff',boxSizing:'border-box'}
+  const inp: React.CSSProperties = {width:'100%',padding:'10px 14px',border:'1px solid #e7ddcb',borderRadius:9,fontSize:14,outline:'none',background:'#fff',boxSizing:'border-box'}
 
   return (
     <div>
       <div style={{maxWidth:680,margin:'0 auto',padding:'20px 16px'}}>
-        <button type="button" onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
+        <button type="button" onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #e7ddcb',color:'#5b4f42',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
         <div style={{marginBottom:20}}>
-          <h1 style={{fontSize:22,fontWeight:800,color:'#0A1628',margin:0}}>Belge Yükle</h1>
-          <p style={{fontSize:14,color:'#64748B',marginTop:4}}>Derya belgelerinizi okuyup kaydedecek. Fatura, Z raporu, banka ekstresi — hepsi burada.</p>
+          <h1 style={{fontSize:22,fontWeight:800,color:'#3b2e24',margin:0}}>Belge Yükle</h1>
+          <p style={{fontSize:14,color:'#8b7d70',marginTop:4}}>Derya belgelerinizi okuyup kaydedecek. Fatura, Z raporu, banka ekstresi — hepsi burada.</p>
         </div>
 
-        <div style={{background:'linear-gradient(135deg,#7C3AED,#2563EB)',borderRadius:14,padding:'14px 18px',marginBottom:20,display:'flex',gap:12,alignItems:'center'}}>
+        <div style={{background:'linear-gradient(135deg,#7C3AED,#2f4334)',borderRadius:14,padding:'14px 18px',marginBottom:20,display:'flex',gap:12,alignItems:'center'}}>
           <div style={{width:44,height:44,background:'rgba(255,255,255,.2)',borderRadius:12,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800,fontSize:11,color:'white',flexShrink:0}}>AI</div>
           <div>
             <div style={{color:'white',fontWeight:700,fontSize:15}}>Derya Hazır</div>
@@ -107,12 +107,12 @@ export default function IngestionPage() {
           </div>
         </div>
 
-        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #E2E8F0'}}>
-          <div style={{fontWeight:700,fontSize:14,color:'#1E293B',marginBottom:12}}>1. İşletme Tipi <span style={{color:'#94A3B8',fontWeight:400}}>(opsiyonel)</span></div>
+        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #e7ddcb'}}>
+          <div style={{fontWeight:700,fontSize:14,color:'#1E293B',marginBottom:12}}>1. İşletme Tipi <span style={{color:'#a99e90',fontWeight:400}}>(opsiyonel)</span></div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(130px,1fr))',gap:8}}>
             {ISLETME_TIPLERI.map(t => (
               <button key={t.id} onClick={()=>setSelectedTip(selectedTip===t.id?'':t.id)}
-                style={{border:'2px solid '+(selectedTip===t.id?G:'#E2E8F0'),background:selectedTip===t.id?'#F0FDF4':'#F8FAFC',borderRadius:10,padding:'12px 8px',cursor:'pointer',textAlign:'center',transition:'all .15s'}}>
+                style={{border:'2px solid '+(selectedTip===t.id?G:'#e7ddcb'),background:selectedTip===t.id?'#F0FDF4':'#EFE9DC',borderRadius:10,padding:'12px 8px',cursor:'pointer',textAlign:'center',transition:'all .15s'}}>
                 <div style={{fontSize:12,fontWeight:600,color:'#1E293B',lineHeight:1.4}}>{t.label}</div>
               </button>
             ))}
@@ -124,50 +124,50 @@ export default function IngestionPage() {
           )}
         </div>
 
-        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #E2E8F0'}}>
+        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #e7ddcb'}}>
           <div style={{fontWeight:700,fontSize:14,color:'#1E293B',marginBottom:12}}>2. Belge Türü <span style={{color:'#DC2626',fontSize:12}}>*</span></div>
           <div style={{display:'flex',flexDirection:'column',gap:6}}>
             {BELGE_TIPLERI.map(b => (
               <button key={b.id} onClick={()=>setSelectedBelge(b.id)}
-                style={{border:'2px solid '+(selectedBelge===b.id?G:'#E2E8F0'),background:selectedBelge===b.id?'#F0FDF4':'#F8FAFC',borderRadius:9,padding:'11px 14px',cursor:'pointer',display:'flex',alignItems:'center',gap:10,textAlign:'left',transition:'all .15s'}}>
+                style={{border:'2px solid '+(selectedBelge===b.id?G:'#e7ddcb'),background:selectedBelge===b.id?'#F0FDF4':'#EFE9DC',borderRadius:9,padding:'11px 14px',cursor:'pointer',display:'flex',alignItems:'center',gap:10,textAlign:'left',transition:'all .15s'}}>
                 <div style={{width:10,height:10,borderRadius:'50%',background:selectedBelge===b.id?G:'#CBD5E1',flexShrink:0,transition:'all .15s'}} />
                 <div>
                   <div style={{fontWeight:600,fontSize:13,color:'#1E293B'}}>{b.label}</div>
-                  <div style={{fontSize:11,color:'#94A3B8',marginTop:1}}>{b.hint}</div>
+                  <div style={{fontSize:11,color:'#a99e90',marginTop:1}}>{b.hint}</div>
                 </div>
               </button>
             ))}
           </div>
         </div>
 
-        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #E2E8F0'}}>
+        <div style={{background:'#fff',borderRadius:12,padding:20,marginBottom:16,border:'1px solid #e7ddcb'}}>
           <div style={{fontWeight:700,fontSize:14,color:'#1E293B',marginBottom:12}}>3. Dönem ve Dosyalar</div>
           <div style={{marginBottom:14}}>
                       {musteriler.length > 0 && (
             <div style={{marginBottom:14}}>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Musteri (opsiyonel)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Musteri (opsiyonel)</label>
               <select value={musteriId} onChange={e=>setMusteriId(e.target.value)} style={{...inp,background:'white'}}>
                 <option value=''>-- Genel (musteriye bagli degil) --</option>
                 {musteriler.map(m=><option key={m.id} value={m.id}>{m.sirket_adi}</option>)}
               </select>
             </div>
           )}
-          <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Dönem (Ay/Yıl)</label>
+          <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Dönem (Ay/Yıl)</label>
             <input type="month" value={donem} onChange={e=>setDönem(e.target.value)} style={inp} />
           </div>
           <div onClick={()=>inputRef.current?.click()}
-            style={{border:'2px dashed #CBD5E1',borderRadius:10,padding:'28px 20px',textAlign:'center',cursor:'pointer',background:'#F8FAFC',marginBottom:12}}>
+            style={{border:'2px dashed #CBD5E1',borderRadius:10,padding:'28px 20px',textAlign:'center',cursor:'pointer',background:'#EFE9DC',marginBottom:12}}>
             <div style={{fontSize:36,marginBottom:8}}>📁</div>
             <div style={{fontWeight:600,color:'#1E293B',fontSize:15}}>Dosya seç veya sürükle</div>
-            <div style={{fontSize:12,color:'#94A3B8',marginTop:4}}>PDF, JPG, PNG, XLSX — max 10MB</div>
+            <div style={{fontSize:12,color:'#a99e90',marginTop:4}}>PDF, JPG, PNG, XLSX — max 10MB</div>
               <div style={{marginTop:10,display:'flex',gap:8,justifyContent:'center',flexWrap:'wrap'}}>
                 <button type='button'
                   onClick={(e)=>{e.stopPropagation();const inp2=document.createElement('input');inp2.type='file';inp2.accept='image/*';inp2.capture='environment';inp2.onchange=(ev)=>{const t=ev.target as HTMLInputElement;if(t.files)setFiles(Array.from(t.files))};inp2.click()}}
-                  style={{background:'#0A1628',color:'white',border:'none',padding:'7px 14px',borderRadius:8,fontSize:12,cursor:'pointer',fontWeight:600}}>
+                  style={{background:'#3b2e24',color:'white',border:'none',padding:'7px 14px',borderRadius:8,fontSize:12,cursor:'pointer',fontWeight:600}}>
                   Kamera ile Cek
                 </button>
                 <button type='button' onClick={(e)=>{e.stopPropagation();inputRef.current?.click()}}
-                  style={{background:'white',color:'#374151',border:'1px solid #CBD5E1',padding:'7px 14px',borderRadius:8,fontSize:12,cursor:'pointer',fontWeight:600}}>
+                  style={{background:'white',color:'#3b2e24',border:'1px solid #CBD5E1',padding:'7px 14px',borderRadius:8,fontSize:12,cursor:'pointer',fontWeight:600}}>
                   Dosya Sec
                 </button>
               </div>
@@ -178,13 +178,13 @@ export default function IngestionPage() {
               {files.map((f,i) => (
                 <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'#F0FDF4',borderRadius:7,marginBottom:4,fontSize:13}}>
                   <span>📎 {f.name}</span>
-                  <span style={{color:'#64748B'}}>{(f.size/1024).toFixed(0)}KB</span>
+                  <span style={{color:'#8b7d70'}}>{(f.size/1024).toFixed(0)}KB</span>
                 </div>
               ))}
             </div>
           )}
           <div>
-            <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Notlar (opsiyonel)</label>
+            <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Notlar (opsiyonel)</label>
             <textarea value={notes} onChange={e=>setNotes(e.target.value)}
               placeholder="Örnek: Bu ayın Z raporları. Pazartesi kapalı olduğundan 5 gün eksik."
               rows={3} style={{...inp,resize:'vertical'}} />

@@ -33,7 +33,7 @@ export default function EnflasyonPage() {
 
   const fmt = (n:number) => n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})
   const G = '#10B981'
-  const inp: React.CSSProperties = { width:'100%',padding:'10px 12px',border:'1px solid #E2E8F0',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box' }
+  const inp: React.CSSProperties = { width:'100%',padding:'10px 12px',border:'1px solid #e7ddcb',borderRadius:8,fontSize:14,outline:'none',boxSizing:'border-box' }
 
   const donemler = Object.keys(TUFE).map(k => ({ value:k, label:k.replace('-','/') }))
 
@@ -43,13 +43,13 @@ export default function EnflasyonPage() {
         <div style={{background:'#FEF3C7',border:'1px solid #F59E0B',borderRadius:10,padding:'12px 16px',marginBottom:20,fontSize:13,color:'#78350F'}}>
           VUK 555 No.lu Teblig bazli. Buyuksehir esnafi 1.1.2026 itibaren gercek usule gectigi icin enflasyon duzeltmesi zorunludur.
         </div>
-        <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #E2E8F0',marginBottom:20}}>
+        <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #e7ddcb',marginBottom:20}}>
           <div style={{marginBottom:14}}>
-            <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Kayitli Deger (TL)</label>
+            <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Kayitli Deger (TL)</label>
             <input type='number' value={kayitDegeri} onChange={e=>setKayitDegeri(e.target.value)} placeholder='ornek: 500000' style={inp} />
           </div>
           <div style={{marginBottom:14}}>
-            <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Varlik Turu</label>
+            <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Varlik Turu</label>
             <select value={varlikTuru} onChange={e=>setVarlikTuru(e.target.value)} style={{...inp,cursor:'pointer'}}>
               <option value='sabit_kiymet'>Sabit Kiymet (makine, arazi, bina)</option>
               <option value='stok'>Stok / Emtia</option>
@@ -58,13 +58,13 @@ export default function EnflasyonPage() {
           </div>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:20}}>
             <div>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Edinme Tarihi (Dönem)</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Edinme Tarihi (Dönem)</label>
               <select value={edinmeTarihi} onChange={e=>setEdinmeTarihi(e.target.value)} style={{...inp,cursor:'pointer'}}>
                 {donemler.map(d=><option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </div>
             <div>
-              <label style={{fontSize:12,fontWeight:600,color:'#374151',display:'block',marginBottom:5}}>Duzeltme Tarihi</label>
+              <label style={{fontSize:12,fontWeight:600,color:'#3b2e24',display:'block',marginBottom:5}}>Duzeltme Tarihi</label>
               <select value={hedefTarih} onChange={e=>setHedefTarih(e.target.value)} style={{...inp,cursor:'pointer'}}>
                 {donemler.map(d=><option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
@@ -73,7 +73,7 @@ export default function EnflasyonPage() {
           <button onClick={hesapla} disabled={!kayitDegeri} style={{width:'100%',background:G,border:'none',color:'#fff',padding:'13px',borderRadius:9,cursor:'pointer',fontWeight:700,fontSize:15,opacity:!kayitDegeri?0.5:1}}>Hesapla</button>
         </div>
         {result && (
-          <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #E2E8F0'}}>
+          <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #e7ddcb'}}>
             <div style={{fontWeight:700,fontSize:16,marginBottom:16,color:'#1E293B'}}>Duzeltme Sonucu</div>
             {[
               ['Orijinal Kayitli Deger', fmt(result.deger) + ' TL', false],
@@ -82,8 +82,8 @@ export default function EnflasyonPage() {
               ['Enflasyon Farki (GV Matrah Etkisi)', fmt(result.enflasyonFarki) + ' TL', false],
               ['Amortisman Bazis Degeri', fmt(result.amortismanBazis) + ' TL', false],
             ].map(([l,v,bold]) => (
-              <div key={String(l)} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #F1F5F9'}}>
-                <span style={{fontSize:13,color:'#374151'}}>{String(l)}</span>
+              <div key={String(l)} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #EFE9DC'}}>
+                <span style={{fontSize:13,color:'#3b2e24'}}>{String(l)}</span>
                 <span style={{fontSize:14,fontWeight:bold?700:600,color:bold?G:'#1E293B'}}>{String(v)}</span>
               </div>
             ))}

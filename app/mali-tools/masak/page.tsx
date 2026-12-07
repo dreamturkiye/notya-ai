@@ -47,30 +47,30 @@ export default function MasakPage() {
           {[{ label: 'Müşteri Adi', val: müşteriAdi, set: setMüşteriAdi, ph: 'şirket adi girin' },
             { label: 'Tutar (TL)', val: tutar, set: setTutar, ph: 'ornek: 35000' }].map(f => (
             <div key={f.label} style={{ marginBottom: 14 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>{f.label}</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3b2e24', marginBottom: 6 }}>{f.label}</label>
               <input value={f.val} onChange={e => f.set(e.target.value)} placeholder={f.ph}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 15, boxSizing: 'border-box' }} />
+                style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e7ddcb', fontSize: 15, boxSizing: 'border-box' }} />
             </div>
           ))}
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Islem Tipi</label>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3b2e24', marginBottom: 6 }}>Islem Tipi</label>
             <select value={islemTipi} onChange={e => setIslemTipi(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 15, boxSizing: 'border-box' }}>
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e7ddcb', fontSize: 15, boxSizing: 'border-box' }}>
               {['nakit_tahsilat','nakit_odeme','eft','havale','diğer'].map(t => <option key={t} value={t}>{t.replace('_', ' ').toUpperCase()}</option>)}
             </select>
           </div>
           {islemTipi === 'eft' && (
             <div style={{ marginBottom: 14 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>EFT Aciklamasi</label>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3b2e24', marginBottom: 6 }}>EFT Aciklamasi</label>
               <input value={aciklama} onChange={e => setAciklama(e.target.value)} placeholder='En az 20 karakter olunmali'
-                style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${aciklama.length > 0 && aciklama.length < 20 ? '#DC2626' : '#E5E7EB'}`, fontSize: 15, boxSizing: 'border-box' }} />
+                style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: `1px solid ${aciklama.length > 0 && aciklama.length < 20 ? '#DC2626' : '#e7ddcb'}`, fontSize: 15, boxSizing: 'border-box' }} />
               {aciklama.length > 0 && aciklama.length < 20 && <div style={{ color: '#DC2626', fontSize: 12, marginTop: 4 }}>{aciklama.length}/20 - MASAK ihlali riski</div>}
             </div>
           )}
           <div style={{ marginBottom: 20 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Islem Tarihi</label>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3b2e24', marginBottom: 6 }}>Islem Tarihi</label>
             <input type='date' value={tarih} onChange={e => setTarih(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 15, boxSizing: 'border-box' }} />
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e7ddcb', fontSize: 15, boxSizing: 'border-box' }} />
           </div>
           <button onClick={analiz} disabled={loading}
             style={{ width: '100%', padding: 14, background: '#7C2D12', color: '#fff', border: 'none', borderRadius: 8, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
@@ -89,7 +89,7 @@ export default function MasakPage() {
           return (
             <div style={{ background: '#fff', borderRadius: 12, padding: 24, boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-                <div style={{ width: 48, height: 48, borderRadius: '50%', background: riskColors[seviye] || '#64748B', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 12, flexShrink: 0 }}>{seviye.toUpperCase()}</div>
+                <div style={{ width: 48, height: 48, borderRadius: '50%', background: riskColors[seviye] || '#8b7d70', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 12, flexShrink: 0 }}>{seviye.toUpperCase()}</div>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 16 }}>Risk: {seviye.toUpperCase()}</div>
                   <div style={{ fontSize: 13, color: result?.bildirimGerekiyor ? '#DC2626' : '#16A34A' }}>{result?.bildirimGerekiyor ? 'MASAK BILDIRIMI GEREKIYOR' : 'Bildirim gerekmiyor'}</div>
@@ -101,7 +101,7 @@ export default function MasakPage() {
               </div>}
               {yapilmasi.length > 0 && <div>
                 <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Yapilmasi Gerekenler:</div>
-                {yapilmasi.map((y, i) => <div key={i} style={{ fontSize: 13, color: '#1B4332', padding: '4px 0' }}>✓ {y}</div>)}
+                {yapilmasi.map((y, i) => <div key={i} style={{ fontSize: 13, color: '#2f4334', padding: '4px 0' }}>✓ {y}</div>)}
               </div>}
             </div>
           )

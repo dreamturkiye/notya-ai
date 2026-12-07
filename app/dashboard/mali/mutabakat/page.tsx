@@ -65,15 +65,15 @@ export default function MutabakatPage() {
   return (
     <div>
       <div style={{maxWidth:960,margin:"0 auto",padding:"16px 12px"}}>
-        <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
-        <h1 style={{fontSize:20,fontWeight:700,color:"#0A1628",margin:"0 0 4px"}}>Mutabakat</h1>
-        <p style={{fontSize:13,color:"#64748B",margin:"0 0 20px"}}>Z Raporu x Banka / POS eslestirmesi</p>
+        <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #e7ddcb',color:'#5b4f42',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
+        <h1 style={{fontSize:20,fontWeight:700,color:"#3b2e24",margin:"0 0 4px"}}>Mutabakat</h1>
+        <p style={{fontSize:13,color:"#8b7d70",margin:"0 0 20px"}}>Z Raporu x Banka / POS eslestirmesi</p>
 
         <div style={{display:"flex",gap:10,alignItems:"center",marginBottom:20,flexWrap:"wrap"}}>
           <input type="month" value={donem} onChange={e=>setDonem(e.target.value)}
-            style={{padding:"8px 12px",borderRadius:8,border:"1px solid #E2E8F0",fontSize:13}} />
+            style={{padding:"8px 12px",borderRadius:8,border:"1px solid #e7ddcb",fontSize:13}} />
           <button onClick={calistir} disabled={!token||loading}
-            style={{background:"#2563EB",border:"none",color:"white",padding:"9px 20px",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:14,opacity:loading?0.6:1}}>
+            style={{background:"#2f4334",border:"none",color:"white",padding:"9px 20px",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:14,opacity:loading?0.6:1}}>
             {loading ? "Hesaplaniyor..." : "Mutabakat Calistir"}
           </button>
         </div>
@@ -96,7 +96,7 @@ export default function MutabakatPage() {
               ].map(s=>(
                 <div key={s.l} style={{background:"white",borderRadius:10,padding:"12px 14px",boxShadow:"0 1px 3px rgba(0,0,0,.08)"}}>
                   <div style={{fontSize:18,fontWeight:700,color:s.c}}>{s.v}</div>
-                  <div style={{fontSize:11,color:"#64748B",marginTop:3}}>{s.l}</div>
+                  <div style={{fontSize:11,color:"#8b7d70",marginTop:3}}>{s.l}</div>
                 </div>
               ))}
             </div>
@@ -110,12 +110,12 @@ export default function MutabakatPage() {
             <h2 style={{fontSize:15,fontWeight:600,color:"#1E293B",marginBottom:10}}>Gun Bazli Eslesme</h2>
             <div style={{background:"white",borderRadius:12,overflow:"hidden",boxShadow:"0 1px 3px rgba(0,0,0,.08)"}}>
               {data.eslesme.length === 0 && (
-                <div style={{padding:"24px 16px",textAlign:"center",color:"#64748B",fontSize:13}}>
+                <div style={{padding:"24px 16px",textAlign:"center",color:"#8b7d70",fontSize:13}}>
                   Bu donem icin eslestirilecek Z raporu veya banka hareketi bulunamadi.
                 </div>
               )}
               {data.eslesme.map((e,i) => (
-                <div key={e.date} style={{padding:"11px 16px",borderBottom:i<data.eslesme.length-1?"1px solid #F1F5F9":"none",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
+                <div key={e.date} style={{padding:"11px 16px",borderBottom:i<data.eslesme.length-1?"1px solid #EFE9DC":"none",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
                   <div style={{flex:1}}>
                     <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:2}}>
                       <span style={{fontWeight:600,fontSize:13}}>{e.date}</span>
@@ -123,11 +123,11 @@ export default function MutabakatPage() {
                         {dur_label(e.durum)}
                       </span>
                     </div>
-                    {e.notlar.map((n,j)=><div key={j} style={{fontSize:11,color:"#94A3B8"}}>{n}</div>)}
+                    {e.notlar.map((n,j)=><div key={j} style={{fontSize:11,color:"#a99e90"}}>{n}</div>)}
                   </div>
                   <div style={{textAlign:"right",flexShrink:0}}>
-                    <div style={{fontSize:12,color:"#64748B"}}>Z: {e.zTotal.toLocaleString("tr-TR")} TL</div>
-                    <div style={{fontSize:12,color:"#64748B"}}>Banka: {e.bankaTotal.toLocaleString("tr-TR")} TL</div>
+                    <div style={{fontSize:12,color:"#8b7d70"}}>Z: {e.zTotal.toLocaleString("tr-TR")} TL</div>
+                    <div style={{fontSize:12,color:"#8b7d70"}}>Banka: {e.bankaTotal.toLocaleString("tr-TR")} TL</div>
                     {e.fark > 0 && <div style={{fontSize:12,fontWeight:700,color:dur_renk(e.durum)}}>Fark: {e.fark.toFixed(2)} TL</div>}
                   </div>
                 </div>
@@ -138,8 +138,8 @@ export default function MutabakatPage() {
 
         {!data && !loading && !error && token && (
           <div style={{background:"white",borderRadius:12,padding:"40px 20px",textAlign:"center",boxShadow:"0 1px 3px rgba(0,0,0,.08)"}}>
-            <div style={{fontSize:14,color:"#64748B",marginBottom:8}}>Donemi secin ve mutabakat calistirin</div>
-            <div style={{fontSize:12,color:"#94A3B8"}}>Z raporlari ile banka hareketleri karsilastirilacak</div>
+            <div style={{fontSize:14,color:"#8b7d70",marginBottom:8}}>Donemi secin ve mutabakat calistirin</div>
+            <div style={{fontSize:12,color:"#a99e90"}}>Z raporlari ile banka hareketleri karsilastirilacak</div>
           </div>
         )}
       </div>
