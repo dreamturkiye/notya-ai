@@ -18,6 +18,7 @@ export interface BeyanSatiri { id: string; musteri_id: string; musteriAd: string
 export interface BelgeEksik { musteri_id: string; musteriAd: string; eksikler: string[] }
 export interface OnaySatiri { id: string; musteri_id: string; musteriAd: string; tur: string; ozet: string; created_at: string }
 export interface IsSatiri { id: string; musteri_id: string; musteriAd: string; tur: string; durum: string; created_at: string }
+export interface GorevSatiri { id: string; musteri_id: string | null; musteriAd: string; baslik: string; durum: string; son_tarih: string | null; created_at: string }
 export interface MevzuatSatiri { id: string; baslik: string; ozet?: string; created_at: string }
 
 function gun(a: string): number { return Date.parse(a) }
@@ -98,6 +99,34 @@ export function isOgeleri(satirlar: IsSatiri[]): MaliFisiltiItem[] {
     }))
 }
 
+/**
+ * Open office görevler (bekliyor / gecikti) — the "görev / gecikmiş görev" whisper bucket. Overdue
+ * görevler (son_tarih past) outrank an upcoming beyan; everything self-clears the moment the görev is
+ * completed, because a done görev is no longer in this set (the app-internal bildirim). Office-wide
+ * görevler (no müşteri) are surfaced too; the hedefYol points at the Görevler screen.
+ */
+export function gorevOgeleri(satirlar: GorevSatiri[], simdi: number = Date.now()): MaliFisiltiItem[] {
+  const out: MaliFisiltiItem[] = []
+  for (const g of satirlar) {
+    if (g.durum !== 'bekliyor' && g.durum !== 'gecikti') continue
+    const son = g.son_tarih ? gun(g.son_tarih) : NaN
+    const gecti = !Number.isNaN(son) ? son < simdi : g.durum === 'gecikti'
+    out.push({
+      id: `gorev:${g.id}`,
+      kaynak: 'gorev',
+      musteriId: g.musteri_id || '',
+      musteriAd: g.musteriAd || (g.musteri_id ? '' : 'Ofis görevi'),
+      baslik: gecti ? `Gecikmiş görev: ${g.baslik}` : g.baslik,
+      detay: g.son_tarih ? [`Son tarih: ${g.son_tarih.slice(0, 10)}`] : [],
+      enErkenTarih: g.son_tarih ?? g.created_at,
+      oncelik: gecti ? SIRA.gorev_gecti : SIRA.gorev,
+      hedefYol: '/dashboard/mali/gorevler',
+      toplamBekleyen: 0,
+    })
+  }
+  return out
+}
+
 export function mevzuatOgeleri(satirlar: MevzuatSatiri[], simdi: number = Date.now()): MaliFisiltiItem[] {
   const esik = simdi - MEVZUAT_TAZE_GUN * GUN
   return satirlar
@@ -154,13 +183,14 @@ export function maliFisiltiAyir(
 }
 
 export function hepsiniTopla(input: {
-  beyan: BeyanSatiri[]; belge: BelgeEksik[]; onay: OnaySatiri[]; is: IsSatiri[]; mevzuat: MevzuatSatiri[]
+  beyan: BeyanSatiri[]; belge: BelgeEksik[]; onay: OnaySatiri[]; is: IsSatiri[]; gorev?: GorevSatiri[]; mevzuat: MevzuatSatiri[]
 }, simdi: number = Date.now()): MaliFisiltiItem[] {
   return sirala([
     ...beyanOgeleri(input.beyan, simdi),
     ...belgeOgeleri(input.belge),
     ...onayOgeleri(input.onay),
     ...isOgeleri(input.is),
+    ...gorevOgeleri(input.gorev ?? [], simdi),
     ...mevzuatOgeleri(input.mevzuat, simdi),
   ])
 }

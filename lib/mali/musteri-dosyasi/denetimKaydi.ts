@@ -28,6 +28,10 @@ export type DenetimEylem =
   | 'personel_aktif'
   | 'personel_kapsam'
   | 'personel_kaldir'
+  // MALI-GOREV-01 — office task (görev) lifecycle events (mali_gorevler).
+  | 'gorev_olustur'
+  | 'gorev_durum'
+  | 'gorev_ata'
 
 export interface DenetimKaydi {
   musavir_id: string

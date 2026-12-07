@@ -10,6 +10,7 @@ const KAYNAK_AD: Record<MaliKaynak, string> = {
   belge: 'eksik belge',
   onay: 'onay bekleyen işlem',
   is: 'müdahale bekleyen iş',
+  gorev: 'ofis görevi',
   mevzuat: 'mevzuat değişikliği',
 }
 

@@ -14,7 +14,7 @@
  */
 
 /** The mali source a whisper came from — the mali analogue of the doctor FisiltiItem.kaynak. */
-export type MaliKaynak = 'beyan' | 'belge' | 'onay' | 'is' | 'mevzuat'
+export type MaliKaynak = 'beyan' | 'belge' | 'onay' | 'is' | 'gorev' | 'mevzuat'
 
 export interface MaliFisiltiItem {
   /** Stable across reloads: kaynak + the row's own id, so the UI/Derya can reference "this one". */
@@ -35,12 +35,17 @@ export interface MaliFisiltiItem {
   toplamBekleyen: number
 }
 
-/** Urgency order (lower runs first): overdue beyan → stuck job → upcoming beyan → pending approval → missing docs → mevzuat. */
+/**
+ * Urgency order (lower runs first): overdue beyan → overdue görev → stuck job → upcoming beyan →
+ * pending approval → open görev → missing docs → mevzuat.
+ */
 export const SIRA = {
   beyan_gecti: 10,
+  gorev_gecti: 15,
   is_mudahale: 20,
   beyan_yaklasan: 30,
   onay: 40,
+  gorev: 45,
   belge: 50,
   mevzuat: 60,
 } as const

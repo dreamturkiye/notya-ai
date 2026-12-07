@@ -7,7 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { eksikBelgeBul, isletmeTipiCoz, type BelgeTuru } from '@/lib/mali/muhasebe/eksikBelge'
-import { hepsiniTopla, type BeyanSatiri, type BelgeEksik, type OnaySatiri, type IsSatiri, type MevzuatSatiri } from './motor'
+import { hepsiniTopla, type BeyanSatiri, type BelgeEksik, type OnaySatiri, type IsSatiri, type GorevSatiri, type MevzuatSatiri } from './motor'
 import type { MaliFisiltiItem } from './tipler'
 
 export async function maliFisiltiOgeleri(sb: SupabaseClient, musavirId: string): Promise<MaliFisiltiItem[]> {
@@ -61,6 +61,19 @@ export async function maliFisiltiOgeleri(sb: SupabaseClient, musavirId: string):
     tur: String(i.tur), durum: String(i.durum), created_at: String(i.created_at),
   }))
 
+  // ── açık ofis görevleri (bekliyor/gecikti; MALI-GOREV-01) — görev/gecikmiş-görev sinyalleri ──
+  let gorev: GorevSatiri[] = []
+  try {
+    const { data: gorevler } = await sb.from('mali_gorevler')
+      .select('id, musteri_id, baslik, durum, son_tarih, created_at').eq('musavir_id', musavirId)
+      .in('durum', ['bekliyor', 'gecikti']).order('son_tarih', { ascending: true, nullsFirst: false }).limit(200)
+    gorev = (gorevler || []).map((g) => ({
+      id: String(g.id), musteri_id: g.musteri_id ? String(g.musteri_id) : null,
+      musteriAd: g.musteri_id ? (adOf.get(String(g.musteri_id)) || '') : '',
+      baslik: String(g.baslik || ''), durum: String(g.durum), son_tarih: g.son_tarih ? String(g.son_tarih) : null, created_at: String(g.created_at),
+    }))
+  } catch { /* table may not be applied yet (migration 237); görevler are optional */ }
+
   // ── mevzuat uyarıları (migration 229 snapshot; müşavir-wide) — best-effort ──
   let mevzuat: MevzuatSatiri[] = []
   try {
@@ -68,5 +81,5 @@ export async function maliFisiltiOgeleri(sb: SupabaseClient, musavirId: string):
     mevzuat = (mv || []).map((m) => ({ id: String(m.id), baslik: String(m.baslik || ''), ozet: m.ozet ? String(m.ozet) : undefined, created_at: String(m.created_at) }))
   } catch { /* table may not be applied yet; mevzuat is optional */ }
 
-  return hepsiniTopla({ beyan, belge, onay, is, mevzuat })
+  return hepsiniTopla({ beyan, belge, onay, is, gorev, mevzuat })
 }
