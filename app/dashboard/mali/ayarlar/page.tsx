@@ -14,7 +14,7 @@ const BOLUMLER = [
   { baslik: 'Bildirim ve hatırlatma', aciklama: 'Beyan son günü hatırlatma aralığı, kanal, günlük özet', rota: '/dashboard/mali/ayarlar/bildirimler', ikon: '🔔' },
   { baslik: 'İletişim', aciklama: 'Mükelleflerinize WhatsApp ve e-posta ile ulaşın', rota: '/dashboard/mali/ayarlar/iletisim', ikon: '💬' },
   { baslik: 'Bağlantılar & Kimlik Kasası', aciklama: 'e-belge/entegratör/banka/Orka bağlantıları ve mükellef kimlik kasası — Müşteri Dosyası’na bağlı', rota: '/dashboard/mali/ayarlar/baglantilar', ikon: '🔌' },
-  { baslik: 'Local Orka Agent', aciklama: 'Yerel Orka SQL Server ile çift yönlü senkron — agent kurulumu ve token', rota: '/dashboard/mali/ayarlar/local-orka', ikon: '🔄' },
+  { baslik: 'Orka Bağlantısı', aciklama: 'Yerel Orka (Agent) veya Resmi Orka API — nasıl kullanıyorsanız ona göre kurulum', rota: '/dashboard/mali/ayarlar/orka', ikon: '🔄' },
   { baslik: 'Veri & KVKK', aciklama: 'Veri saklama, aydınlatma metni onayı ve mükellef verisinin korunması', rota: '/dashboard/mali/ayarlar/veri-kvkk', ikon: '🛡️' },
   { baslik: 'Büro kullanıcıları (ekip)', aciklama: 'Büro çalışanlarının hesapları ve erişim yetkileri', rota: '/dashboard/mali/ayarlar/ekip', ikon: '👥' },
   { baslik: 'Mükellef kaydını dışa aktar', aciklama: 'Bir mükellefin belgelerini ve kayıtlarını dışa aktarın', rota: '/dashboard/mali/ayarlar/disa-aktar', ikon: '📦' },
