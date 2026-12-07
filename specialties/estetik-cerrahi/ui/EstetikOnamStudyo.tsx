@@ -7,13 +7,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ONAM_ISLEMLERI, onamUret, planlamaNotu, type OnamIslem } from '../engines/onam'
 import { ESTETIK_CERRAHI_KAYNAKLARI, kaynakOzet } from '../engines/kaynaklar'
+import { postopTakvim } from '../engines/postop'
 
 export function EstetikOnamStudyo({ patientId = '' }: { patientId?: string }) {
   const [islem, setIslem] = useState<OnamIslem>('rinoplasti')
   const [hedef, setHedef] = useState('')
   const [taraf, setTaraf] = useState('')
   const [hekimNot, setHekimNot] = useState('')
+  const [ameliyat, setAmeliyat] = useState('')
   const [cizimOzeti, setCizimOzeti] = useState('')
+  const takvim = useMemo(() => postopTakvim(islem, ameliyat || undefined), [islem, ameliyat])
   useEffect(() => {
     try {
       const o = window.localStorage.getItem(`estetik-cizim-ozet:${patientId || 'demo'}`)
@@ -65,6 +68,27 @@ export function EstetikOnamStudyo({ patientId = '' }: { patientId?: string }) {
           <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13, color: '#3b2e24' }}>{plan.not}</pre>
         </section>
       )}
+
+      <section style={{ background: '#fdf2f8', borderRadius: 12, padding: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#9d174d' }}>Ameliyat sonrası izlem takvimi</div>
+          <label style={{ fontSize: 12, color: '#9d174d', display: 'flex', gap: 6, alignItems: 'center' }}>
+            Ameliyat tarihi
+            <input type="date" value={ameliyat} onChange={(e) => setAmeliyat(e.target.value)} style={giris} />
+          </label>
+        </div>
+        <div style={{ display: 'grid', gap: 4 }}>
+          {takvim.map((s) => (
+            <div key={`${s.gun}-${s.ad}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, color: '#3b2e24', background: '#fff', borderRadius: 8, padding: '7px 10px' }}>
+              <span>{s.gun}. gün — {s.ad}</span>
+              <b style={{ color: s.durum === 'gecikti' ? '#b4182d' : s.durum === 'bugun' ? '#047857' : '#8b7d70', whiteSpace: 'nowrap' }}>
+                {s.iso ? `${s.iso} · ${s.durum === 'gecikti' ? 'gecikti' : s.durum === 'bugun' ? 'bugün' : s.durum === 'yaklasiyor' ? 'yaklaşıyor' : 'planlı'}` : 'tarih girin'}
+              </b>
+            </div>
+          ))}
+        </div>
+        <p style={{ margin: '8px 0 0', fontSize: 11, color: '#8b7d70' }}>Karar desteği; gün sayıları resmî takvim değildir, hekim doğrular.</p>
+      </section>
 
       <section>
         <div style={{ fontSize: 12, fontWeight: 700, color: '#3b2e24', marginBottom: 6 }}>Klinik kaynaklar</div>
