@@ -1,5 +1,35 @@
 # OPEN COMMITMENTS — Notya AI
 
+## MALI-RAPOR-01 — Mali müşavir Raporlar bölümü (rebuild + modern 2026 tasarım), logged 2026-12-07. Owner: Claude. Branch `feat/mali-rapor` (off origin/main, #748–#756 dahil). Türkiye-only (mali is not in the country builds → NO country-parity carry; see ULKE-TASIMA-KUYRUGU.md note).
+
+Built (reuse, not fork):
+- **Toplayıcı uç nokta** `/api/mali/rapor` (READ-ONLY, role+kapsam-scoped) — reuses `kdvOzetHesapla` (new shared pure
+  helper `lib/mali/muhasebe/kdvOzet.ts`, EXTRACTED from `/api/mali/kdv-ozet` so both use one math — no duplication),
+  `eksikBelgeBul`, `gorevleriListele`, `mali_beyan_takvimi`, `mali_onay_kuyrugu`, `mali_musteriler`. All real data.
+- **Pure model** `lib/mali/rapor/{tipler,derle}.ts` (portföy/beyan/görev/karşılaştırma/MASAK özet) + tests
+  (`derle.test.ts`, `kdvOzet.test.ts`, `disaAktar.test.ts`) — wired into the `test` script.
+- **Rapor sayfası** `/dashboard/mali/aylik-rapor` rebuilt onto MaliChrome/KonsolUI (no chrome fork), renkli KPI kartları,
+  erişilebilir SVG grafikler (`components/mali/rapor/Grafikler.tsx`), filtreler (dönem + mükellef), onurlu boş durumlar.
+- **Dışa aktarma** `lib/mali/rapor/disaAktar.ts` — Excel-uyumlu CSV + print/PDF (client, no new dep), rol-filtreli.
+- **Rol yetkisi** `K('/api/mali/rapor', 'musteri.liste', null)` + in-route `muhasebe.oku` (finansal) / owner-only (MASAK).
+- Verified: `tsc --noEmit` clean; new pure tests 13/13 pass; `personel-rol-rotalar` 42/42 still pass; `ses-kilit --denetle` green (42 files). (ESLint not configured in this checkout — `next lint` prompts to set up a config; not scaffolded.)
+
+Open / deferred:
+- **MALI-RAPOR-TAHSILAT** — 2026-12-07 — waits on **Kaan** (product decision) then Claude: müşavirlik ücreti / tahsilat /
+  açık alacak is NOT tracked anywhere in-repo (no table exists). The Raporlar page shows an honest "Geliştiriliyor" card
+  for it (NO fabricated figures). When a fee/collection data model is added, surface dönem tahsilatı, açık alacak and
+  ortalama tahsilat süresi with real data. Türkiye-only.
+- **MALI-RAPOR-MASAK-DESEN** — 2026-12-07 — waits on **Claude**: full MASAK structuring/bölme detection (`masakDesenBul`)
+  needs cash-tagged transactions; `normalized_transactions` has no nakit/ödeme-yöntemi flag, so the report does a
+  threshold watch (≥30.000 TL single transactions) only, clearly labelled (5549 s.K., manual filing). When a cash
+  indicator is added to the transaction model, feed `masakDesenBul`/`masakBildirimUret` for same-day structuring.
+- **MALI-RAPOR-PDF-SUNUCU** — 2026-12-07 — optional, waits on **Claude**: export is currently client-side CSV + browser
+  print-to-PDF (dependency-free, no fabrication). A server-rendered branded PDF with the SVG charts (pdf-lib) could be
+  added if Kaan wants a pixel-fixed letterhead PDF; not required now.
+- **MALI-RAPOR-BORDRO-DETAY** — 2026-12-07 — waits on **Claude**: the report shows the aggregate Bordro/SGK gideri from
+  `normalized_transactions` (islem_turu='bordro'); a per-employee payroll/SGK roster report needs stored puantaj/bordro
+  per çalışan (the detailed calculator lives in Araçlar). Build when a payroll store exists.
+
 ## MALI-GOREV-01 / MALI-TAKVIM-01 — Müşteri-Dosyası-merkezli büro omurgası (Faz 1), logged 2026-12-07. Owner: Claude. Built on `feat/mali-takvim-gorev` (off origin/main, #748–#754 dahil). Türkiye-only (mali is not in the country builds → NO country-parity carry; see ULKE-TASIMA-KUYRUGU.md note).
 
 Built on the branch (reuse, not fork — no parallel system):
