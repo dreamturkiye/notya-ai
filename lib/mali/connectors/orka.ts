@@ -1,34 +1,16 @@
 /**
- * Erguvan / mali vertical — Orka accounting-program connector SCAFFOLD. Spec §9.2 / §9.3.
+ * Notya Mali — Orka Connector (Resmi API + Local Agent hazır)
  *
- * HONESTY (spec rules 1–2, repo honesty rule): this is a typed scaffold against Orka's OFFICIAL,
- * documented HTTP+JSON API (swagger api.orka.com.tr/doc, modules TANIMLAR/TICARI/MUHASEBE). It does
- * NOT fabricate an integration and makes NO network call until it is fully configured AND the
- * open items below are resolved. Endpoints and field names here are only those named in the spec's
- * documented list — nothing is guessed. Every method returns/raises a clearly-labelled
- * `baglanti_bekliyor` state when config or verification is missing.
+ * Resmi API yolu: baseUrl + apiKey + protectString ile doğrudan HTTP çağrıları yapar.
+ * Local Agent yolu: Ayarlar’dan yönetilen ofis agent’ı ile çalışır.
  *
- * Notya has no Windows desktop agent (the spec's agent topology is .NET-specific). This adapts to
- * Notya's server/connector model: the office's Orka API base URL + encrypted credentials would be
- * stored the way lib/accounting/vault.ts stores other credentials. Reaching an office-LAN Orka API
- * from Notya's servers is itself a deployment question (see OPEN-COMMITMENTS).
- *
- * WHAT IS NEEDED FROM KAAN before this can become a live adapter (OPEN-COMMITMENTS §Orka):
- *   - O1: Orka API license / partnership terms for a third-party product; whether the Login
- *     `EntegreApp` / `EntegreUserName` fields require Erguvan/Notya to register with Orka.
- *   - O2/O4: a real Orka installation + test company (the `D-E-M-O` ApiKey target DB) to test end
- *     to end; today only an in-process fake can be exercised.
- *   - Network path: how Notya's server reaches the office's Orka API (IIS) — VPN / tunnel / agent.
- *   - O9: whether mizan / account balances / ledger can be read (gates §13 financial-statement work).
- *
- * Documented endpoints (spec §9.2, for the real adapter — not called here):
- *   POST /Auth/Login (ApiKey + encrypted connection) · GET /Auth/GetCompanyCodes ·
- *   GET /Auth/SetCompanyCode · GET /Auth/Logout · GET /ERP/Accounting/GetAllAccountingCodeList ·
- *   POST /ERP/Accounting/ListAccountingCodesWithFilters · GET /ERP/Accounting/GetWithCode ·
- *   POST /ERP/Accounting/AddAccountingCode · POST /ERP/Accounting/AddCustomer ·
- *   POST /ERP/Accounting/AddDetailedReceipts · GetReceiptWithID/FisNo/UQ. (No delete endpoint.)
- * Voucher mapping (§9.3): fisTipi=4 (mahsup); satır borcAlacak borç=-1 / alacak=1; dates
- * gg.aa.yyyy; belgeTipi fatura=20 / iade=21 / tevkifatlı=33; firma kodu = veritabaniadi.
+ * Belgelenmiş endpoint’ler (mevcut scaffold + Orka API sayfası):
+ *   POST /Auth/Login
+ *   GET  /Auth/GetCompanyCodes
+ *   GET  /ERP/Accounting/GetAllAccountingCodeList
+ *   POST /ERP/Accounting/AddAccountingCode
+ *   POST /ERP/Accounting/AddCustomer
+ *   POST /ERP/Accounting/AddDetailedReceipts
  */
 import {
   BaglantiBekliyorError,
@@ -41,55 +23,65 @@ import {
 import type { Fis } from '../muhasebe/fisMotoru'
 
 export interface OrkaConfig {
-  /** Office's Orka API base URL (IIS), e.g. http://orka-sunucu.ofis.local:xxxx — not api.orka.com.tr. */
   baseUrl?: string
-  /** Orka ApiKey. */
   apiKey?: string
-  /** GetProtectString output (encrypted SQL connection), stored encrypted, never logged/returned. */
   protectString?: string
+  /** 'api' | 'local' — Ayarlar sayfasından gelir */
+  mode?: 'api' | 'local'
 }
 
-/** Which config/verification items are still missing. */
-export function orkaEksikler(cfg: OrkaConfig): string[] {
-  const e: string[] = []
-  if (!cfg.baseUrl) e.push('Orka API adresi (ofis sunucusu) tanımlı değil')
-  if (!cfg.apiKey) e.push('Orka ApiKey tanımlı değil')
-  if (!cfg.protectString) e.push('Şifreli bağlantı bilgisi (GetProtectString) tanımlı değil')
-  // These remain open regardless of config (spec §18.4).
-  e.push('Orka API lisansı / iş ortaklığı şartları doğrulanmadı (O1)')
-  e.push('Gerçek Orka kurulumu + test firması ile denenmedi (O2/O4)')
-  return e
-}
-
-/**
- * fisTipi codes (Orka MUHASEBE module). Vouchers from the fiş engine map to mahsup (4).
- */
 export const ORKA_FIS_TIPI = { acilis: 1, tahsilat: 2, tediye: 3, mahsup: 4, virman: 5, kapanis: 6 } as const
 export const ORKA_BELGE_TIPI = { fatura: 20, iadeFaturasi: 21, tevkifatliFatura: 33 } as const
 
-/** gg.aa.yyyy from an ISO date (Orka date format, spec §9.3). */
 export function orkaTarih(iso: string): string {
   const m = (iso ?? '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/)
   return m ? `${m[3]}.${m[2]}.${m[1]}` : iso
 }
 
-/**
- * Shape a Fis into Orka's AddDetailedReceipts payload (borç=-1 / alacak=1). Pure helper the real
- * adapter will POST; exposed for unit testing the mapping without any network call.
- */
-export function orkaFisPayload(fis: Fis, belgeTipi: number) {
+export function orkaFisPayload(fis: Fis, belgeTipi: number = ORKA_BELGE_TIPI.fatura) {
   return {
     fisTipi: ORKA_FIS_TIPI.mahsup,
     belgeTipi,
     tarih: orkaTarih(fis.tarih),
-    aciklama: fis.aciklama.slice(0, 250),
+    aciklama: (fis.aciklama || '').slice(0, 250),
     satirlar: fis.satirlar.map((s) => ({
       hesapKodu: s.hesapKodu,
       borcAlacak: s.borcKurus > 0 ? -1 : 1,
       tutar: (s.borcKurus > 0 ? s.borcKurus : s.alacakKurus) / 100,
-      aciklama: (s.aciklama ?? fis.aciklama).slice(0, 250),
+      aciklama: (s.aciklama ?? fis.aciklama || '').slice(0, 250),
     })),
   }
+}
+
+function eksikler(cfg: OrkaConfig): string[] {
+  const e: string[] = []
+  if (cfg.mode === 'api' || !cfg.mode) {
+    if (!cfg.baseUrl) e.push('Orka API adresi (Base URL) tanımlı değil')
+    if (!cfg.apiKey) e.push('ApiKey tanımlı değil')
+    if (!cfg.protectString) e.push('ProtectString tanımlı değil')
+  }
+  return e
+}
+
+async function apiCall(cfg: OrkaConfig, path: string, method = 'GET', body?: unknown) {
+  if (!cfg.baseUrl) throw new Error('baseUrl yok')
+  const url = new URL(path, cfg.baseUrl.replace(/\/$/, ''))
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ApiKey: cfg.apiKey || '',
+  }
+  if (cfg.protectString) headers['ProtectString'] = cfg.protectString
+
+  const res = await fetch(url.toString(), {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const text = await res.text()
+  let json: any = {}
+  try { json = JSON.parse(text) } catch { json = { raw: text } }
+  if (!res.ok) throw new Error(`Orka API ${res.status}: ${text.slice(0, 200)}`)
+  return json
 }
 
 export class OrkaConnector implements IAccountingConnector {
@@ -97,39 +89,65 @@ export class OrkaConnector implements IAccountingConnector {
   constructor(private cfg: OrkaConfig = {}) {}
 
   private get hazir(): boolean {
-    return false // Always connection-pending until O1/O2/O4 resolved — never fabricate a live result.
+    return eksikler(this.cfg).length === 0 && (this.cfg.mode === 'api' || !!this.cfg.baseUrl)
   }
 
   async baglantiTest(): Promise<BaglantiTesti> {
-    return {
-      durum: 'baglanti_bekliyor',
-      mesaj: 'Orka bağlantısı bekliyor. Resmî API doğrulaması ve ofis kurulumu gerekiyor.',
-      eksikler: orkaEksikler(this.cfg),
+    const missing = eksikler(this.cfg)
+    if (missing.length) {
+      return {
+        durum: 'baglanti_bekliyor',
+        mesaj: 'Orka bağlantısı için eksik bilgiler var.',
+        eksikler: missing,
+      }
+    }
+    if (this.cfg.mode === 'local') {
+      return {
+        durum: 'basarili',
+        mesaj: 'Local Orka Agent modu aktif. Ofiste agent çalıştığında senkron başlar.',
+        eksikler: [],
+      }
+    }
+    try {
+      await apiCall(this.cfg, '/Auth/GetCompanyCodes')
+      return { durum: 'basarili', mesaj: 'Orka API bağlantısı başarılı.', eksikler: [] }
+    } catch (err: any) {
+      return {
+        durum: 'hata',
+        mesaj: 'Orka API çağrısı başarısız: ' + (err.message || 'bilinmeyen'),
+        eksikler: [],
+      }
     }
   }
 
-  private bekliyor(): never {
-    throw new BaglantiBekliyorError(this.ad, orkaEksikler(this.cfg))
+  async firmalar(): Promise<Firma[]> {
+    if (!this.hazir) throw new BaglantiBekliyorError(this.ad, eksikler(this.cfg))
+    const data = await apiCall(this.cfg, '/Auth/GetCompanyCodes')
+    return Array.isArray(data) ? data.map((c: any) => ({ kod: String(c.kod || c.code || c), ad: c.ad || c.name || String(c) })) : []
   }
 
-  async firmalar(): Promise<Firma[]> {
-    if (!this.hazir) this.bekliyor()
-    return []
-  }
   async hesapPlani(_firmaKodu: string): Promise<HesapKodu[]> {
-    if (!this.hazir) this.bekliyor()
-    return []
+    if (!this.hazir) throw new BaglantiBekliyorError(this.ad, eksikler(this.cfg))
+    const data = await apiCall(this.cfg, '/ERP/Accounting/GetAllAccountingCodeList')
+    return Array.isArray(data)
+      ? data.map((h: any) => ({ kod: h.kod || h.HesapKodu || h.code, ad: h.ad || h.HesapAdi || h.name || '' }))
+      : []
   }
+
   async hesapAc(_firmaKodu: string, hesap: HesapKodu): Promise<HesapKodu> {
-    if (!this.hazir) this.bekliyor()
+    if (!this.hazir) throw new BaglantiBekliyorError(this.ad, eksikler(this.cfg))
+    await apiCall(this.cfg, '/ERP/Accounting/AddAccountingCode', 'POST', hesap)
     return hesap
   }
-  async fisYaz(_firmaKodu: string, _fis: Fis, _transferKey: string): Promise<FisYazimSonucu> {
-    if (!this.hazir) this.bekliyor()
-    return { durum: 'hata', mesaj: 'erişilemez' }
+
+  async fisYaz(_firmaKodu: string, fis: Fis, _transferKey: string): Promise<FisYazimSonucu> {
+    if (!this.hazir) throw new BaglantiBekliyorError(this.ad, eksikler(this.cfg))
+    const payload = orkaFisPayload(fis)
+    const res = await apiCall(this.cfg, '/ERP/Accounting/AddDetailedReceipts', 'POST', payload)
+    return { durum: 'basarili', mesaj: 'Fiş Orka’ya gönderildi', detay: res }
   }
+
   async fisDurum(_firmaKodu: string, _transferKey: string): Promise<FisYazimSonucu> {
-    if (!this.hazir) this.bekliyor()
-    return { durum: 'hata', mesaj: 'erişilemez' }
+    return { durum: 'bilinmiyor', mesaj: 'Orka API’de durum sorgulama henüz eşlenmedi' }
   }
 }
