@@ -1,5 +1,5 @@
 /**
- * MALI-AYARLAR-01 — müşavir ayarları API'si (profil, Derya/asistan, bildirim, KVKK).
+ * MALI-AYARLAR-01 — müşavir ayarları API'si (profil, Derya/asistan, bildirim, KVKK, localOrka).
  * GET → ayarları getir (yoksa boş bölümler). PUT { bolum, deger } → o bölümü birleştirerek kaydet.
  * musavir_id ile kapsanır (mali RLS: service-role + uygulama kodu izolasyonu).
  */
@@ -8,7 +8,7 @@ import { servisSupabase, maliMusavir } from '@/lib/mali/musteri-dosyasi/sunucu'
 
 export const dynamic = 'force-dynamic'
 
-const BOLUMLER = ['profil', 'asistan', 'bildirim', 'kvkk'] as const
+const BOLUMLER = ['profil', 'asistan', 'bildirim', 'kvkk', 'localOrka'] as const
 type Bolum = (typeof BOLUMLER)[number]
 
 export async function GET(req: NextRequest) {
@@ -16,8 +16,6 @@ export async function GET(req: NextRequest) {
   const musavirId = await maliMusavir(req, sb)
   if (!musavirId) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   const { data } = await sb.from('mali_musavir_ayarlari').select('*').eq('musavir_id', musavirId).maybeSingle()
-  // Profil fotoğrafı aynı jsonb'de şifreli durur ama Ayarlar formuna taşınmaz (büyük blob + ayrı uç
-  // yönetir): yalnız `/api/mali/profil/avatar` okur/yazar. Kaydetme sırasında PUT merge'i korur.
   const { avatar_mime: _m, avatar_sifreli: _s, ...profil } = (data?.profil as Record<string, unknown>) ?? {}
   void _m; void _s
   return NextResponse.json({
@@ -27,6 +25,7 @@ export async function GET(req: NextRequest) {
       asistan: data?.asistan ?? {},
       bildirim: data?.bildirim ?? {},
       kvkk: data?.kvkk ?? {},
+      localOrka: data?.localOrka ?? {},
     },
   })
 }
@@ -42,12 +41,19 @@ export async function PUT(req: NextRequest) {
 
   const { data: mevcut } = await sb.from('mali_musavir_ayarlari').select('*').eq('musavir_id', musavirId).maybeSingle()
   const birlesik = { ...((mevcut?.[bolum] as Record<string, unknown>) ?? {}), ...deger }
+
+  // Agent token üret (localOrka için)
+  if (bolum === 'localOrka' && !birlesik.agentToken) {
+    birlesik.agentToken = 'orka_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+  }
+
   const satir = {
     musavir_id: musavirId,
     profil: mevcut?.profil ?? {},
     asistan: mevcut?.asistan ?? {},
     bildirim: mevcut?.bildirim ?? {},
     kvkk: mevcut?.kvkk ?? {},
+    localOrka: mevcut?.localOrka ?? {},
     [bolum]: birlesik,
     updated_at: new Date().toISOString(),
   }
