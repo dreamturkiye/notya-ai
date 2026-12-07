@@ -225,7 +225,7 @@ export default function MaliChrome({ children }: { children: React.ReactNode }) 
         anaSayfa={pathname === ANA_SAYFA}
         genis={false}
         kompakt={kompakt}
-        bitkiSrc="/mali/mali-bitki.svg"
+        bitkiSrc="/mali/mali-arkaplan.jpg"
         altYazi={`© 2026 Notya AI. Tüm hakları saklıdır · ${persona.oda} · KVKK uyumlu · Saat dilimi: Türkiye (TRT)`}
       >
         {children}
