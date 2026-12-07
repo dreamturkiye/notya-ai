@@ -4,9 +4,15 @@
  * forked per-page navy nav. Türkiye only (mali is not in the country builds).
  */
 import MaliChrome from '@/components/mali/MaliChrome';
+import type { Metadata } from 'next';
 import { CHROME_FONT_HREF, doktorViewport } from '@/lib/doktor/chromeTheme';
 
 export const viewport = doktorViewport;
+
+// NOTYA-MALI-LOGO-01: mali favicon on console routes (otherwise inherits the doctor app/icon.png)
+export const metadata: Metadata = {
+  icons: { icon: '/mali/icon.png', shortcut: '/mali/favicon-32.png', apple: '/mali/apple-touch-icon.png' },
+};
 
 export default function MaliLayout({ children }: { children: React.ReactNode }) {
   return (
