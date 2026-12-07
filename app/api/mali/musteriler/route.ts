@@ -58,7 +58,7 @@ export async function PUT(req: NextRequest) {
     const body = await req.json()
     const id = body?.id
     if (!id) return NextResponse.json({ error: 'ID gerekli' }, { status: 400 })
-    const izin = ['sirket_adi', 'vergi_no', 'yetkili_kisi', 'telefon', 'email', 'faaliyet_alani', 'sirket_turu', 'notlar'] as const
+    const izin = ['sirket_adi', 'vergi_no', 'yetkili_kisi', 'telefon', 'email', 'faaliyet_alani', 'sirket_turu', 'notlar', 'muhasebe_sistemi', 'baglanti_tipi'] as const
     const guncel: Record<string, unknown> = { updated_at: new Date().toISOString() }
     for (const alan of izin) {
       if (body[alan] === undefined) continue

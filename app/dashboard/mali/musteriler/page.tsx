@@ -111,10 +111,11 @@ export default function MusteriYonetimi() {
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
             {musteriler.map(m => (
               <div key={m.id} style={{ background:'#fff', borderRadius:12, padding:'16px 20px', border:'1px solid #e7ddcb', display:'flex', justifyContent:'space-between', alignItems:'center', boxShadow:'0 1px 4px rgba(0,0,0,.04)' }}>
-                <div>
+                <div onClick={() => router.push('/dashboard/mali/musteri/' + m.id)} style={{ cursor:'pointer', flex:1 }}>
                   <div style={{ fontWeight:600, fontSize:15, color:'#1E293B' }}>{m.sirket_adi}</div>
                   <div style={{ fontSize:13, color:'#8b7d70', marginTop:2 }}>{m.yetkili_kisi} {m.telefon ? '| ' + m.telefon : ''} {m.vergi_no ? '| VN: ' + m.vergi_no : ''}</div>
                   {m.faaliyet_alani && <div style={{ fontSize:12, color:'#a99e90', marginTop:2 }}>{m.faaliyet_alani}</div>}
+                  <div style={{ fontSize:11, color:'#2f4334', marginTop:4, fontWeight:600 }}>Dosyayı aç →</div>
                 </div>
                 <div style={{ display:'flex', gap:8 }}>
                   <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{m.sirket_turu.toUpperCase()}</span>

@@ -6427,3 +6427,38 @@ Apply + verify via information_schema, then record the dated result.
 - MALI-ORKA-01 / MALI-DBS-01 — posting drafted vouchers to Orka / Defter-Beyan.
 - MASAK portal filing — manual on MASAK's portal (no public API).
 - MALI-OCR-KVKK-01 — host PaddleOCR on the Istanbul VPS + set `MALI_OCR_ENDPOINT` (owner Kaan/infra; works on Vercel via the overseas model until then, zero code change on swap).
+
+## MALI-MUSTERI-DOSYASI-01 (Müşteri Dosyası + otomasyon kontrol düzlemi — 2026-12-06)
+
+Built ON TOP OF the existing müşteri dosyası (did NOT rebuild it): the `mali_musteriler` record +
+`/dashboard/mali/musteriler` list + the 3-step onboarding (`/dashboard/mali/musteri-ekle` →
+`/api/mali/musteri-intake`) are reused unchanged. Added the previously-missing per-client **Müşteri
+Dosyası detail page** (`/dashboard/mali/musteri/[id]`, tabs Bilgiler · Bağlantı · Onay Bekleyenler ·
+Geçmiş; linked from the list) and the whole automation LAYER: credential vault, muhasebe_sistemi +
+baglanti_tipi, yetki/KVKK consent, approval queue, sanitized audit log, IMuhasebeConnector binding,
+worker job model + results surfacing. Türkiye-only. Architecture: `docs/MALI-MUSTERI-DOSYASI-MIMARI.md`.
+Design doc is the source of truth. Voice/ses-kilit untouched (`--denetle` 42/unchanged).
+
+### Migrations to apply (flag for Kaan — Supabase; number after 229)
+- `230_mali_musteri_dosyasi.sql` — extends `mali_musteriler` (muhasebe_sistemi, baglanti_tipi,
+  son_baglanti_durumu/at, son_basarili_islem_at) + 6 new müşavir/mükellef-isolated tables
+  (`mali_musteri_kimlik` ciphertext-only, `mali_musteri_yetki`, `mali_worker_isleri`,
+  `mali_onay_kuyrugu`, `mali_is_sonuclari`, `mali_islem_log`). RLS enabled, no policy (094/227
+  pattern). **NOT YET APPLIED.** Apply via the documented Supabase path, verify via
+  information_schema, record the dated result here.
+
+### Deferred to the VPS-worker stage (Phase 2 live rollout — dated 2026-12-06, owner Kaan/infra)
+- **MALI-WORKER-DEPLOY-01** — stand up the dedicated worker on Kaan's İstanbul VPS (Playwright +
+  RDP client runtime; never in the Vercel app bundle). The control plane, job model, state machine,
+  recipe engine, element-resolution, canary, in-worker vault decrypt and result mapping are built +
+  unit-tested now; the worker runtime + claim loop deploy here.
+- **MALI-WORKER-LIVE-TEST-01** — live per-vendor testing with the office's AUTHORIZED test companies
+  (recipe anchors verified live only at this stage — NOT faked). Each vendor on a MUST-GATE.
+- **MALI-RECETE-ROLLOUT-01** — full vendor recipe rollout beyond the three reference adapters
+  (Paraşüt API, Bizim Hesap web, Logo RDP) — the remaining ~11 accounting systems added as recipes.
+- **MALI-API-LAYER-01** — concrete official-API adapters for the remaining API-capable vendors
+  (DİA, KolayBi, Logo İşbaşı, Orka #738) — each stays `baglanti_bekliyor` until its partnership/API
+  terms + a real test company are verified. No fabricated calls.
+- Hard safety (built + tested now, re-affirmed): no CAPTCHA/bot-detection defeat (engelKarari →
+  api_fallback / mudahale_gerekli); every run gated on `mali_musteri_yetki` consent; credentials
+  ciphertext-at-rest, decrypted only in-worker then zeroized, never in logs/audit.
