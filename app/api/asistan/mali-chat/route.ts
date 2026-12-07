@@ -15,6 +15,11 @@ import { maliBugun, type MukellefOzeti } from "@/lib/mali/eylem/tipler"
 // bu yalnız yazılı mali-chat'te, LLM çağrısından ÖNCE çalışır. Reuse: doktor tarafındaki yardimCevapla.
 import { maliYardimNiyeti, maliNavRehberBlogu } from "@/lib/mali/derya/rehber"
 import { yardimCevapla } from "@/lib/asistan/yardim/yardimCevapla"
+// MALI-BETA-FEEDBACK-01: müşavir mesajı bir geri bildirim (hata/öneri/kafa karışıklığı) ise, Derya
+// normal cevabını vermeye devam eder; geri bildirim AYRICA mali_beta_feedback'e yazılır + Telegram'a
+// iletilir. EK LLM çağrısı YOK (ucuz heuristik), non-blocking yan-etki (sohbeti asla bloklamaz).
+import { feedbackSinifla } from "@/lib/mali/feedback/siniflandir"
+import { feedbackYazArkaPlan } from "@/lib/mali/feedback/yaz"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,7 +35,7 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser(token)
     if (!user) return NextResponse.json({ success: false, error: "Oturum bulunamadı. Lütfen tekrar giriş yapın." }, { status: 401 })
 
-    const { message, maliSessionId, musteriId, sessionId, personaId } = await req.json()
+    const { message, maliSessionId, musteriId, sessionId, personaId, ekran } = await req.json()
 
     const { data: userRow } = await supabase.from("users").select("*").eq("id", user.id).maybeSingle()
     if (!userRow) return NextResponse.json({ success: false, error: "User not found" }, { status: 404 })
@@ -50,6 +55,25 @@ export async function POST(req: NextRequest) {
         active_context: {}
       }).select().single()
       session = newSession
+    }
+
+    // MALI-BETA-FEEDBACK-01: geri bildirim yakalama — hangi cevap yolu çalışırsa çalışsın (yardım
+    // veya normal sohbet) mesaj bir geri bildirimse non-blocking olarak loglanır + Telegram'a gider.
+    // Derya yine normal cevabını verir; bu yalnız bir yan-etkidir. ozet = müşavirin KENDİ sözleri.
+    if (typeof message === "string") {
+      const sinif = feedbackSinifla(message)
+      if (sinif.feedback) {
+        feedbackYazArkaPlan(supabase, {
+          musavirId: user.id,
+          musteriId: musteriId || null,
+          ekran: (typeof ekran === "string" && ekran.trim() ? ekran : "mali-chat"),
+          kaynak: "derya_chat",
+          tur: sinif.tur,
+          kritik: sinif.kritik,
+          ozet: message,
+          baglam: { yuzey: "sohbet" },
+        })
+      }
     }
 
     // NOTYA-MALI-REHBER-01: "nasıl yapılır / nerede" niyeti → grounded KB cevabı + tappable "götür"
