@@ -37,6 +37,11 @@ export const KLINIK_ARACLARI: readonly KlinikArac[] = [
   { circleColor: '#E91E8C', icon: 'ON', title: 'Elektif onam / soğuma', desc: 'Ameliyat öncesi soğuma kaydı — kesi/implant yok', route: '/ozel-branslar/cerrahi-onam', dallar: ['estetik-cerrahi'] },
   { circleColor: '#DB2777', icon: 'PO', title: 'Ameliyat sonrası takvim', desc: '1 / 7 / 14 / 42. gün pansuman ve izlem', route: '/ozel-branslar/cerrahi-takvim', dallar: ['estetik-cerrahi'] },
   { circleColor: '#BE185D', icon: 'CK', title: 'Estetik cerrahi kohort', desc: 'Soğuma · geç izlem · emboli 112', route: '/ozel-branslar/cerrahi-kohort', dallar: ['estetik-cerrahi'] },
+  // ESTETIK-CERRAHI-EXCEPTIONAL-02 — branş-gated: cerrahi planlama çizimi, önce/sonra galeri, işleme özel onam.
+  // Yalnız estetik-cerrahi görür (foto/çizim/estetik alanı başka branşa sızmaz — brans-alan-sizmasi).
+  { circleColor: '#9F1239', icon: 'CP', title: 'Cerrahi planlama · çizim', desc: 'Ameliyat öncesi fotoğraf üzerine kesi, bölge, ölçüm, not', route: '/ozel-branslar/cerrahi-planlama', dallar: ['estetik-cerrahi'] },
+  { circleColor: '#DB2777', icon: 'OS', title: 'Önce · sonra galeri', desc: 'Açıya göre önce/sonra çiftleri · yan yana ve sürgülü karşılaştırma', route: '/ozel-branslar/once-sonra', dallar: ['estetik-cerrahi'] },
+  { circleColor: '#BE185D', icon: 'EO', title: 'Estetik onam · plan', desc: 'İşleme özel onam listesi + ameliyat planı notu (TPRECD / SB)', route: '/ozel-branslar/estetik-onam', dallar: ['estetik-cerrahi'] },
   { circleColor: '#9333EA', icon: 'SG', title: 'Onam / soğuma', desc: 'Ayakta Teşhis soğuma kaydı · vasküler acil 112', route: '/ozel-branslar/estetik-soguma', dallar: ['medikal-estetik'] },
   { circleColor: '#7E22CE', icon: 'BK', title: 'İşlem bakım takvimi', desc: '1 / 14 / 28. gün kontrol vadeleri', route: '/ozel-branslar/estetik-takvim', dallar: ['medikal-estetik'] },
   { circleColor: '#6B21A8', icon: 'EK', title: 'Estetik kohort', desc: 'Soğuma · 14/28. gün kontrol · vasküler bayrak', route: '/ozel-branslar/estetik-kohort', dallar: ['medikal-estetik'] },
