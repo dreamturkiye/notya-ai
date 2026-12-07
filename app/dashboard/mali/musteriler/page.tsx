@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import { ornekMusteriMiGorunum, ORNEK_ROZET } from '@/lib/mali/ornek/sabitler'
 
-// sb initialized per-call
-
 type Musteri = { id:string; sirket_adi:string; vergi_no:string; yetkili_kisi:string; telefon:string; email:string; faaliyet_alani:string; sirket_turu:string; notlar:string; is_active:boolean }
 
 export default function MusteriYonetimi() {
@@ -25,18 +23,29 @@ export default function MusteriYonetimi() {
 
   async function ornekEkle() {
     setOrnekMesgul(true); setError('')
-    const res = await fetch('/api/mali/ornek', { method:'POST', headers:{ Authorization:'Bearer ' + token } })
-    const data = await res.json()
-    if (!data.success) setError(data.error || 'Örnek müşteri eklenemedi')
-    await load(token); setOrnekMesgul(false)
+    try {
+      const res = await fetch('/api/mali/ornek', { method:'POST', headers:{ Authorization:'Bearer ' + token } })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setError(data.error || data.mesaj || 'Örnek müşteri oluşturulamadı. Lütfen tekrar deneyin.')
+      }
+    } catch (e) {
+      setError('Bağlantı hatası: örnek müşteri oluşturulamadı.')
+    }
+    await load(token)
+    setOrnekMesgul(false)
   }
 
   async function ornekKaldir() {
     if (!confirm('Örnek müşteri ve tüm örnek verileri kaldırılsın mı?')) return
     setOrnekMesgul(true); setError('')
-    const res = await fetch('/api/mali/ornek', { method:'DELETE', headers:{ Authorization:'Bearer ' + token } })
-    const data = await res.json()
-    if (!data.success) setError(data.error || 'Örnek müşteri kaldırılamadı')
+    try {
+      const res = await fetch('/api/mali/ornek', { method:'DELETE', headers:{ Authorization:'Bearer ' + token } })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) setError(data.error || 'Örnek müşteri kaldırılamadı')
+    } catch {
+      setError('Bağlantı hatası.')
+    }
     await load(token); setOrnekMesgul(false)
   }
 
@@ -106,6 +115,12 @@ export default function MusteriYonetimi() {
           </div>
         </div>
 
+        {error && !showForm && (
+          <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', color:'#B91C1C', padding:'12px 16px', borderRadius:10, marginBottom:16, fontSize:13 }}>
+            {error}
+          </div>
+        )}
+
         {showForm && (
           <div style={{ background:'#fff', borderRadius:12, padding:24, marginBottom:24, border:'1px solid #e7ddcb', boxShadow:'0 2px 8px rgba(0,0,0,.06)' }}>
             <div style={{ fontWeight:700, fontSize:16, marginBottom:16, color:'#1E293B' }}>{editId ? 'Müşteri Düzenle' : 'Yeni Müşteri Ekle'}</div>
@@ -133,7 +148,8 @@ export default function MusteriYonetimi() {
           <div style={{ textAlign:'center', padding:60, background:'#fff', borderRadius:12, border:'1px solid #e7ddcb' }}>
             <div style={{ fontSize:40, marginBottom:12 }}>?</div>
             <div style={{ fontWeight:600, fontSize:16, color:'#1E293B', marginBottom:8 }}>Henüz müşteri eklenmedi</div>
-            <div style={{ color:'#8b7d70', fontSize:14, marginBottom:16 }}>İlk müşterinizi ekleyin — ya da Notya&apos;yı zengin örnek verilerle denemek için örnek bir mükellef oluşturun.</div>
+            <div style={{ color:'#8b7d70', fontSize:14, marginBottom:16 }}>İlk müşterinizi ekleyin — ya da Notya'yı zengin örnek verilerle denemek için örnek bir mükellef oluşturun.</div>
+            {error && <div style={{ color:'#DC2626', fontSize:13, marginBottom:12 }}>{error}</div>}
             <button onClick={ornekEkle} disabled={ornekMesgul||!token} style={{ background:'#2f4334', border:'none', color:'#fff', padding:'11px 22px', borderRadius:8, cursor:'pointer', fontWeight:600, fontSize:14 }}>{ornekMesgul?'Ekleniyor...':'Örnek müşteri oluştur (Limited Şti., ~50 çalışan, 12 ay)'}</button>
           </div>
         ) : (
@@ -150,7 +166,7 @@ export default function MusteriYonetimi() {
                   <div style={{ fontSize:11, color:'#2f4334', marginTop:4, fontWeight:600 }}>Dosyayı aç →</div>
                 </div>
                 <div style={{ display:'flex', gap:8 }}>
-                  <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{m.sirket_turu.toUpperCase()}</span>
+                  <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{(m.sirket_turu || '').toUpperCase()}</span>
                   <button onClick={() => startEdit(m)} style={{ background:'#EFE9DC', border:'none', color:'#3b2e24', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Düzenle</button>
                   <button onClick={() => sil(m.id)} style={{ background:'#FEF2F2', border:'none', color:'#DC2626', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Sil</button>
                 </div>
