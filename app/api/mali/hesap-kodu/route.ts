@@ -29,6 +29,12 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   const { firmaAdi, hesapKodu, musteriId, belgeId } = await req.json()
   if (!hesapKodu) return NextResponse.json({ error: 'hesapKodu gerekli' }, { status: 400 })
+  // MALI-AYARLAR-PARITE-01: Derya öğrenmesi Ayarlar'dan kapatıldıysa yeni kural ÖĞRENİLMEZ (sessizce
+  // kaydedilmiş gibi yapılmaz — honest). Varsayılan açık; yalnız açıkça false ise atlanır.
+  const { data: ayar } = await sb.from('mali_musavir_ayarlari').select('asistan').eq('musavir_id', user.id).maybeSingle()
+  if (((ayar?.asistan as Record<string, unknown>) ?? {}).ogrenme_acik === false) {
+    return NextResponse.json({ success: true, uygulandi: false, not: 'Derya öğrenmesi Ayarlar’dan kapalı — bu onay öğrenilmedi.' }, { status: 200 })
+  }
   const { error } = await sb.from('mali_hesap_kodu_ogrenme').insert({
     musavir_id: user.id,
     musteri_id: musteriId || null,

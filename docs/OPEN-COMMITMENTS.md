@@ -6527,3 +6527,45 @@ Branch `feat/mali-derya-eylem-ayarlar` (PR against main, NOT merged). Türkiye-o
 - **VOICE-side Derya actions (sesli eylem)** — NOT built. The mali voice path is the ElevenLabs Custom-LLM "mouth" and `app/api/asistan/mali-signed-url/route.ts`, both FOUNDER-LOCKED (ses-kilit). Wiring Derya's actions into the voice turn (as the doctor's `app/api/asistan/ses-eylem` does) would require a locked-file change. Per ses-omurga-kilidi.mdc this needs Kaan's explicit written "go" for that specific change — Kaan's earlier voice-bug go does NOT cover it. Owner: Kaan. Until then, Derya acts on the WRITTEN surface (`/dashboard/mali/sohbet`); in voice she can still describe the action and ask the müşavir to confirm it on screen.
 - **Migrations 232 + 233 NOT yet applied to Supabase** — write-only here; apply + verify. Owner: Claude (main session).
 - Ayarlar `ekip` and `plan` sections are honest info pages (pre-revenue, multi-user not built) — functional sub-pages when those features land. Owner: later.
+
+## MALI-AYARLAR-PARITE-01 — mali Ayarlar full parity with doctor settings (logged 2026-12-07). Built by Claude.
+
+Kaan: mali Ayarlar was too basic vs doctor settings — "do not do it half ass." Branch
+`feat/mali-ayarlar-parite` (PR against main, NOT merged). Türkiye-only; voice/ses-omurga lock UNTOUCHED
+(`node scripts/ses-kilit.mjs --denetle` green, 42 files unchanged). `tsc --noEmit` PASS.
+
+**What shipped:**
+- **Müşavir profil fotoğrafı** — NEW `app/dashboard/mali/ayarlar/hesap` (Hesabım: photo + e-posta + şifre + çıkış),
+  REUSING the doctor avatar mechanism: `lib/doktor/avatar.ts` (same validation) + `lib/vault/crypto` (same AES-256-GCM
+  envelope) + `DoktorAvatar` component. NO new table/bucket — encrypted bytes stored in the EXISTING
+  `mali_musavir_ayarlari.profil` jsonb (`avatar_mime` + `avatar_sifreli`); the general `/api/mali/ayarlar` GET strips
+  those keys so the blob never rides the settings form. New `app/api/mali/profil/avatar` (GET/POST/DELETE), müşavir-scoped.
+  `components/mali/MaliChrome.tsx` now loads the photo (data URL) and listens to `notya-mali-avatar-guncellendi`, so it
+  replaces the "M" initial in the top-bar account cluster on the main page exactly as the doctor photo does.
+- **Derya öğrenme & hafıza** — NEW `app/dashboard/mali/ayarlar/ogrenme` + `app/api/mali/derya-hafiza/kayitlar`
+  (GET/POST), REUSING the shared Ayşe memory engine (`lib/doktor/hafiza` hafizaYukleTum/hafizaUnut/asamaBul,
+  `lib/doktor/ogrenme/kuralKaydet` kuralKapat, `lib/doktor/ogrenme/gorunum` hafizaGrupla) scoped to the müşavir's user
+  id — Derya's brain IS Ayşe's brain (lib/mali/derya/beyin.ts), mali wording only. Controls: öğrenmeyi aç/kapat,
+  meslektaş (10. seans) durumu, Derya'nın öğrendikleri (görür + unutur), firma→hesap kodu öğrenme özeti + sıfırla,
+  tümünü unut. The learning toggle (`asistan.ogrenme_acik`) is REAL: `/api/mali/hesap-kodu` POST now skips the learn
+  write when it is off (honest "öğrenilmedi", not silent success).
+- **Adapted parity sections** (doctor hub entries that mali lacked), as honest info pages in the repo's existing
+  MaliAyarBilgi pattern: `iletisim` (per-mükellef WhatsApp/e-posta via Müşteri Dosyası), `davet` (müşavir referral),
+  `disa-aktar` (mükellef record export). Hub `app/dashboard/mali/ayarlar/page.tsx` lists all new sections.
+- Existing sections (profil, asistan, bildirimler, bağlantılar, veri-kvkk, ekip, plan, yasal) left in place —
+  revised in place, nothing rebuilt or duplicated; doctor settings untouched.
+
+**NO new migration.** The avatar + learning toggle persist in the EXISTING `mali_musavir_ayarlari` (migration 233)
+jsonb; the firma→hesap kodu count reads the existing `mali_hesap_kodu_ogrenme`. All code degrades gracefully if a
+table is absent.
+
+**DEFERRED / FLAG:**
+- **Persistence depends on migration 233 (`mali_musavir_ayarlari`) being applied to Supabase** — flagged pending in
+  MALI-DERYA-EYLEM Ayarlar entry above; the photo and learning toggle persist once it is applied. Owner: Claude (main
+  session). No NEW migration added by this work.
+- İletişim central büro-wide WhatsApp/e-posta connect, müşavir referral backend, and bulk/JSON mükellef export are
+  honest info pages (not wired) — functional sub-pages when those backends land. Owner: later.
+- Doctor-side hafıza "Uygula" candidate workflow, rule önizleme and klinik-ortak-üslup pool are NOT ported to mali:
+  klinik pool is doctor-clinical-only (no müşavir analogue); the apply-candidate list will populate once a mali write
+  path into the shared `doktor_hafiza` store lands (today mali's real learning persistence is firma→hesap kodu). The
+  mali öğrenme page already shows/forgets/resets whatever the shared store holds for the müşavir. Owner: later.

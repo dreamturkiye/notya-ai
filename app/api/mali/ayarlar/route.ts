@@ -16,10 +16,14 @@ export async function GET(req: NextRequest) {
   const musavirId = await maliMusavir(req, sb)
   if (!musavirId) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   const { data } = await sb.from('mali_musavir_ayarlari').select('*').eq('musavir_id', musavirId).maybeSingle()
+  // Profil fotoğrafı aynı jsonb'de şifreli durur ama Ayarlar formuna taşınmaz (büyük blob + ayrı uç
+  // yönetir): yalnız `/api/mali/profil/avatar` okur/yazar. Kaydetme sırasında PUT merge'i korur.
+  const { avatar_mime: _m, avatar_sifreli: _s, ...profil } = (data?.profil as Record<string, unknown>) ?? {}
+  void _m; void _s
   return NextResponse.json({
     success: true,
     data: {
-      profil: data?.profil ?? {},
+      profil,
       asistan: data?.asistan ?? {},
       bildirim: data?.bildirim ?? {},
       kvkk: data?.kvkk ?? {},
