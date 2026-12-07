@@ -164,21 +164,10 @@ const SessionPage: React.FC = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#F1F5F9', minHeight: '100vh' }}>
-      <nav style={{ backgroundColor: '#0A1628', color: 'white', padding: '10px 20px', display: 'flex', alignItems: 'center' }}>
-        <button onClick={() => router.push('/dashboard/mali')} style={{ background: 'none', border: 'none', color: 'white', marginRight: '10px', cursor: 'pointer' }}>
-          {'<'}
-        </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: 'auto' }}>
-          <div style={{ width: '28px', height: '28px', background: '#2563EB', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ color: '#fff', fontSize: '14px', fontWeight: '700' }}>N</span>
-          </div>
-          <span style={{ color: '#fff', fontSize: '16px', fontWeight: '700' }}>Notya AI</span>
-        </div>
-      </nav>
+    <div>
 
       {step === 'setup' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div>
           <form
             onSubmit={(e) => e.preventDefault()}
             style={{
@@ -290,7 +279,7 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'recording' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: '1.5em', fontWeight: 'bold' }}>Kayıt Devam Ediyor</span>
@@ -349,7 +338,7 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'processing' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '300px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
             <span style={{ fontSize: '1.3em', fontWeight: 'bold' }}>Notlar Oluşturuluyor</span>
             <div
@@ -370,7 +359,7 @@ const SessionPage: React.FC = () => {
       )}
 
       {step === 'done' && (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 64px)', padding: 16 }}>
+        <div>
           <div style={{ padding: '20px', backgroundColor: 'white', borderRadius: '8px', width: '100%', maxWidth: '500px' }}>
             <div style={{ fontSize: '1.3em', fontWeight: 'bold', marginBottom: 8 }}>Görüşme Kaydedildi</div>
             <div style={{ fontSize: 13, color: '#64748B', marginBottom: 16 }}>

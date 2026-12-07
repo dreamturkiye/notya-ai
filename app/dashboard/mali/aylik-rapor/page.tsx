@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 
 const G='#0A1628'; const BLUE='#2563EB'; const GREEN='#10B981'; const AMBER='#F59E0B'; const RED='#DC2626'
 
@@ -62,15 +61,14 @@ export default function AylikRaporPage() {
 
   if (loading) return (
     <div style={{display:'flex',alignItems:'center',justifyContent:'center',
-      height:'100vh',fontFamily:'system-ui',flexDirection:'column',gap:12}}>
+      padding:'64px 0',flexDirection:'column',gap:12}}>
       <div style={{fontSize:28}}>⏳</div>
       <div style={{fontSize:14,color:'#64748B'}}>Yükleniyor...</div>
     </div>
   )
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
 
       {/* HEADER BAR */}
       <div style={{

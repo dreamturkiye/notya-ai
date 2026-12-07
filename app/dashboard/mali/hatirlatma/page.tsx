@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 
 type HatırlatmaItem = {
   id: string; sirketAdi?: string; 'şirketAdi'?: string
@@ -61,8 +60,7 @@ export default function HatırlatmaPage() {
   const bg = (a: string) => a==='kritik' ? '#FEF2F2' : a==='acil' ? '#FFFBEB' : '#F0FDF4'
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:680,margin:'0 auto',padding:'20px 16px'}}>
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}>
           <button onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Panel</button>

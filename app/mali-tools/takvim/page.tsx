@@ -39,11 +39,7 @@ export default function TakvimPage() {
   const riskBg = (r: string) => r === 'kritik' ? '#FEF2F2' : r === 'uyari' ? '#FFFBEB' : '#F0FDF4'
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui,sans-serif' }}>
-      <nav style={{ background: '#0A1628', padding: '0 20px', height: 56, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 20 }}>{'<'}</button>
-        <span style={{ color: '#fff', fontWeight: 700 }}>Beyan Takvimi</span>
-      </nav>
+    <div>
       <div style={{ maxWidth: 600, margin: '0 auto', padding: 20 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 20 }}>
           {[['Toplam Beyan', items.length, '#1e3a5f'], ['Kritik', kritikCount, '#DC2626'], ['Müşteri', müşteriler, '#1B4332']].map(([l, v, c]) => (

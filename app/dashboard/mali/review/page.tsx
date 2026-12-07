@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@supabase/supabase-js"
-import MaliNav from "@/components/mali/MaliNav"
 
 type Belge = {
   id:string; dosya_adi:string; belge_turu:string; ozet:string
@@ -77,8 +76,7 @@ export default function ReviewPage() {
   const skor_renk = (s:number) => s >= 70 ? "#16A34A" : s >= 40 ? "#D97706" : "#DC2626"
 
   return (
-    <div style={{minHeight:"100vh",background:"#F1F5F9",fontFamily:"system-ui,sans-serif",overflowX:"hidden"}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:900,margin:"0 auto",padding:"16px 12px"}}>
         <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
         <div style={{marginBottom:20}}>

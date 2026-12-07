@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic'
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 import { getAccessToken, musteriAdi, asArray } from '@/lib/portal/toolsUi'
 
 type Musteri = Record<string, unknown> & { id: string }
@@ -135,8 +134,7 @@ export default function MaliPortalAdminPage() {
   const kullanim = (t: PortalToken) => Number(t.use_count ?? t.access_count ?? 0) || 0
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui,sans-serif', overflowX: 'hidden' }}>
-      <MaliNav />
+    <div>
 
       <div style={{ maxWidth: 680, margin: '0 auto', padding: '16px 12px 32px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>

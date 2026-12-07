@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 
 const ISLETME_TIPLERI = [
   { id:'kafe', label:'Kafe / Restoran', docs:['Z Raporu (günlük)','Malzeme faturaları','Personel puantajı','Kira makbuzu','POS ekstresi'] },
@@ -92,8 +91,7 @@ export default function IngestionPage() {
   const inp: React.CSSProperties = {width:'100%',padding:'10px 14px',border:'1px solid #E2E8F0',borderRadius:9,fontSize:14,outline:'none',background:'#fff',boxSizing:'border-box'}
 
   return (
-    <div style={{minHeight:'100vh',background:'#F0F4F8',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:680,margin:'0 auto',padding:'20px 16px'}}>
         <button type="button" onClick={()=>router.push('/dashboard/mali')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
         <div style={{marginBottom:20}}>

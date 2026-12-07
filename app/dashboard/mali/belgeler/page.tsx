@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@supabase/supabase-js"
-import MaliNav from "@/components/mali/MaliNav"
 
 type Belge = { id:string; dosya_adi:string; belge_turu:string; isletme_tipi:string; donem:string; ozet:string; guven_skor:number; inceleme_bekliyor:boolean; toplam_tutar:number|null; kdv_tutari:number|null; islem_turu:string; tarih:string|null; analiz_json:Record<string,unknown>; created_at:string }
 
@@ -44,8 +43,7 @@ export default function BelgelerPage() {
   const review = belgeler.filter(b=>b.inceleme_bekliyor).length
 
   return (
-    <div style={{minHeight:"100vh",background:"#F1F5F9",fontFamily:"system-ui,sans-serif",overflowX:"hidden",width:"100%"}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:960,margin:"0 auto",padding:"16px 12px"}}>
         <button type="button" onClick={()=>router.push("/dashboard/mali")} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13,marginBottom:12}}>← Panel</button>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16,flexWrap:"wrap",gap:10}}>

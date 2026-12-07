@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 import { getAccessToken, asArray } from '@/lib/portal/toolsUi'
 
 const FAALIYET_GRUPLARI = [
@@ -77,8 +76,7 @@ export default function MusteriEklePage() {
     const adi = String(musteri.sirket_adi || musteri['şirket_adi'] || form.sirket_adi || 'Müşteri')
     const gercek = usul === 'gercek_usul'
     return (
-      <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-        <MaliNav />
+      <div>
         <div style={{maxWidth:560,margin:'0 auto',padding:'24px 16px'}}>
           <div style={{background:'#fff',borderRadius:16,padding:28,border:'1px solid #E2E8F0',textAlign:'center',marginBottom:16}}>
             <div style={{fontSize:20,fontWeight:800,color:'#1E293B',marginBottom:6}}>{adi} eklendi!</div>
@@ -115,8 +113,7 @@ export default function MusteriEklePage() {
   }
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:560,margin:'0 auto',padding:'20px 16px'}}>
         <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:20}}>
           <button onClick={()=>router.push('/dashboard/mali/musteriler')} style={{background:'#fff',border:'1px solid #E2E8F0',color:'#475569',borderRadius:8,padding:'6px 12px',cursor:'pointer',fontSize:13}}>← Müşteriler</button>

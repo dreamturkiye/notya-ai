@@ -41,11 +41,7 @@ export default function MasakPage() {
   const riskColors: Record<string, string> = { yok: '#16A34A', dusuk: '#65A30D', orta: '#D97706', yuksek: '#EA580C', kritik: '#DC2626' }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui,sans-serif' }}>
-      <nav style={{ background: '#0A1628', padding: '0 20px', height: 56, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 20 }}>{'<'}</button>
-        <span style={{ color: '#fff', fontWeight: 700 }}>MASAK Uyumluluk Analizi</span>
-      </nav>
+    <div>
       <div style={{ maxWidth: 520, margin: '0 auto', padding: 20 }}>
         <div style={{ background: '#fff', borderRadius: 12, padding: 24, marginBottom: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
           {[{ label: 'Müşteri Adi', val: müşteriAdi, set: setMüşteriAdi, ph: 'şirket adi girin' },

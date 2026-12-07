@@ -55,11 +55,7 @@ export default function VergiCezasiPage() {
   const needsDays = ['vergi_ziyai','gec_beyanname','gec_kdv'].includes(cezaTuru)
 
   return (
-    <div style={{minHeight:'100vh',background:'#F8FAFC',fontFamily:'system-ui,sans-serif'}}>
-      <nav style={{background:'#0A1628',padding:'0 20px',height:56,display:'flex',alignItems:'center',gap:12}}>
-        <button onClick={()=>router.push('/mali-tools')} style={{background:'none',border:'none',color:'#94a3b8',cursor:'pointer',fontSize:20}}>{'<'}</button>
-        <span style={{color:'#fff',fontWeight:700}}>Vergi Cezasi Hesaplayici</span>
-      </nav>
+    <div>
       <div style={{maxWidth:520,margin:'0 auto',padding:'24px 16px'}}>
         <div style={{background:'#fff',borderRadius:12,padding:24,border:'1px solid #E2E8F0',marginBottom:20}}>
           <div style={{marginBottom:14}}>

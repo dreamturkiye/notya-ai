@@ -6235,3 +6235,14 @@ so none ports to the six country builds.
 - **MALI-KDV-TABLO-01** — move the hard-coded KDV/tevkifat/stopaj rates (prose in `pipeline.ts`,
   `lib/accounting/stopaj.ts`) into date-ranged reference tables for the voucher engine (§15.1; M1
   historical 6xx tevkifat codes to confirm against GİB's current list).
+
+### Mali console look (follow-up polish, owner Claude)
+- **MALI-KONSOL-ICERIK-TEMA-01** — 2026-12-06 — owner **Claude** — the mali console now renders on the
+  shared doctor app shell (cream/pine chrome — MALI-KONSOL-KABUK-01), but the INNER page content of the
+  mali pages (stat cards, tool tiles, forms, tables under `app/dashboard/mali/*`, `app/mali-tools/*`)
+  still uses its own card/colour idiom: white/`#F8FAFC` cards, `system-ui` fonts on nested elements, and
+  `#0A1628` navy heading/button text instead of the doctor design tokens (`CHROME_RENK` paper cards,
+  pine/gold accents, Fraunces headings). This reads correctly on the cream chrome but is not yet a 1:1
+  content-level match with the doctor pages. Follow-up: migrate the mali page content to the shared
+  design tokens/components so the inner content matches the doctor console exactly. Türkiye only (mali is
+  not in the country builds). Status: OPEN.

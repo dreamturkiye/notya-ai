@@ -26,7 +26,7 @@ export default function KkegPage() {
   const dayanak = KKEG_RATES[0]?.dayanak ?? ''
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui, -apple-system, sans-serif', padding: '24px 16px' }}>
+    <div>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
         <button onClick={() => router.push('/mali-tools')} style={{ background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: 13, marginBottom: 16, padding: 0 }}>← Mali Araçlar</button>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: '#0A1628', margin: '0 0 4px' }}>Binek Araç Gider Kısıtlaması (KKEG)</h1>

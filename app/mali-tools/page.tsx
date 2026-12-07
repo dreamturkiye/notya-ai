@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 import { getAccessToken } from '@/lib/portal/toolsUi'
 
 
@@ -27,14 +26,13 @@ export default function MaliToolsPage() {
   }, [router])
 
   if (loading) return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9' }}>
-      <MaliNav />
+    <div>
       <div style={{ padding: 60, textAlign: 'center', color: '#64748B', fontSize: 15 }}>Yükleniyor...</div>
     </div>
   )
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F1F5F9', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div>
       <style dangerouslySetInnerHTML={{__html: `
         .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
         .tool-card { background: #fff; border-radius: 14px; padding: 20px; cursor: pointer; border: 1px solid #E5E7EB; box-shadow: 0 1px 3px rgba(0,0,0,0.07); display: flex; flex-direction: column; transition: all 0.15s ease; }
@@ -44,7 +42,6 @@ export default function MaliToolsPage() {
         @media(max-width: 380px) { .tools-grid { grid-template-columns: 1fr !important; } }
       `}} />
 
-      <MaliNav />
 
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '24px 16px' }}>
         <div style={{ marginBottom: 24 }}>

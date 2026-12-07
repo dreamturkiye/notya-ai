@@ -2,7 +2,6 @@
 export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import MaliNav from '@/components/mali/MaliNav'
 import { createClient } from '@supabase/supabase-js'
 import { getBeyanTakvimi, MEVZUAT_DATABASE } from '@/lib/ai/mevzuatEngine'
 
@@ -100,7 +99,7 @@ export default function MaliDashboard() {
     (v as Record<string,string>).ozet?.toLowerCase().includes(mevzuatSearch.toLowerCase())
   )
 
-  if (loading) return <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'#F1F5F9',fontFamily:'system-ui'}}><div>Yükleniyor...</div></div>
+  if (loading) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',padding:'64px 0',color:'#6e6256'}}><div>Yükleniyor...</div></div>
 
   const card = (label:string, val:string|number, color:string, sub?:string, onClick?:()=>void) => (
     <div onClick={onClick} style={{background:'white',borderRadius:12,padding:'18px 20px',boxShadow:'0 1px 3px rgba(0,0,0,0.08)',cursor:onClick?'pointer':'default',transition:'box-shadow 0.15s'}}
@@ -124,8 +123,7 @@ export default function MaliDashboard() {
   )
 
   return (
-    <div style={{minHeight:'100vh',background:'#F1F5F9',fontFamily:'system-ui,sans-serif',overflowX:'hidden'}}>
-      <MaliNav />
+    <div>
       <div style={{maxWidth:1200,margin:'0 auto',padding:'16px 12px'}}>
 
         {/* GREETING */}

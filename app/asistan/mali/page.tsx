@@ -5,7 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { useRouter } from 'next/navigation'
 import { Conversation } from '@/components/AsistanConversation'
 import { isAndroid } from '@/lib/asistan/platform'
-import MaliNav from '@/components/mali/MaliNav'
+import { useMaliKompakt } from '@/components/mali/MaliChrome'
 import { SES_CALAR } from '@/lib/asistan/sesCalar'
 
 // supabase: init inside async functions only
@@ -17,6 +17,9 @@ const DERYA = { name: 'Uzm. Derya Yılmaz', title: 'Mali Müşavirlik AI Asistan
 
 export default function MaliAsistanPage() {
   const router = useRouter()
+  // NOTYA-MALI-KABUK-01: keep the shared sidebar, let this immersive voice canvas own the rest of the viewport
+  // (same deal the doctor /asistan voice page gets). No voice logic is touched here.
+  useMaliKompakt(true)
   const [status, setStatus] = useState<CS>('idle')
   const [messages, setMessages] = useState<Msg[]>([])
   const [errorMsg, setErrorMsg] = useState('')
@@ -88,8 +91,8 @@ export default function MaliAsistanPage() {
   const label = { idle:'Konusmak icin dokunun', connecting:'Baglanıyor...', listening:'Dinliyor - konusun', speaking:'Uzm. Derya konusuyor...', error:'Tekrar deneyin' }[status]
 
   return (
-    <><MaliNav />
-      <div style={{height:'calc(100dvh - var(--sat) - var(--sab) - 56px)',minHeight:0,background:'#080F1A',display:'flex',flexDirection:'column',fontFamily:'system-ui,sans-serif',overflow:'hidden',userSelect:'none'}}>
+    <>
+      <div style={{height:'100%',minHeight:0,background:'#080F1A',display:'flex',flexDirection:'column',fontFamily:'system-ui,sans-serif',overflow:'hidden',userSelect:'none'}}>
       <style>{'@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}'}</style>
       <div style={{padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px',borderBottom:'1px solid rgba(255,255,255,.08)',background:'#0A1525'}}>
         <div onClick={() => { void endConv(); router.push('/dashboard/mali') }} style={{color:'rgba(255,255,255,.5)',cursor:'pointer',fontSize:'24px',padding:'4px'}}>&#8249;</div>

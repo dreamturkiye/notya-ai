@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic"
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
-import MaliNav from '@/components/mali/MaliNav'
 
 // sb initialized per-call
 
@@ -68,8 +67,7 @@ export default function MusteriYonetimi() {
   const inp: React.CSSProperties = { width:'100%', padding:'9px 12px', border:'1px solid #E2E8F0', borderRadius:7, fontSize:14, outline:'none', background:'#fff', boxSizing:'border-box' }
 
   return (
-    <div style={{ minHeight:'100vh', background:'#F8FAFC', fontFamily:'system-ui,sans-serif', padding:'24px' }}>
-      <MaliNav />
+    <div>
       <div style={{ maxWidth:900, margin:'0 auto' }}>
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:24 }}>
           <div>
