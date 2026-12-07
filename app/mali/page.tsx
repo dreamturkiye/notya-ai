@@ -1,70 +1,58 @@
-import { SiteNav } from "@/components/doktor-landing/site-nav";
-import { Hero } from "@/components/doktor-landing/hero";
-import { Conversation } from "@/components/doktor-landing/conversation";
-import { FeatureSection, TypeCard } from "@/components/doktor-landing/feature";
-import { Learning } from "@/components/doktor-landing/learning";
-import { Safety } from "@/components/doktor-landing/safety";
-import { Pricing } from "@/components/doktor-landing/pricing";
-import { FinalCta } from "@/components/doktor-landing/cta";
-import { SiteFooter } from "@/components/doktor-landing/site-footer";
-import { SSS } from "@/components/pazarlama/SSS";
+import { MaliNav } from "@/components/mali-landing/nav";
+import { MaliHero } from "@/components/mali-landing/hero";
+import {
+  SihirliUclu,
+  Derya,
+  Otomasyon,
+  FisiltiBolum,
+  OzellikGrid,
+  Guven,
+  Fiyat,
+  SSS,
+  SonCagri,
+} from "@/components/mali-landing/sections";
+import { MaliFooter } from "@/components/mali-landing/footer";
 import {
   MALI_NAV,
   MALI_HERO,
-  MALI_CONVERSATION,
+  MALI_SIHIRLI_UCLU,
+  MALI_DERYA,
+  MALI_OTOMASYON,
+  MALI_FISILTI,
   MALI_OZELLIKLER,
-  MALI_MEVZUAT,
-  MALI_LEARNING,
-  MALI_SAFETY,
-  MALI_PRICING,
-  MALI_CTA,
-  MALI_FOOTER,
+  MALI_GUVEN,
+  MALI_FIYAT,
   MALI_SSS,
+  MALI_SSS_BASLIK,
+  MALI_SON_CAGRI,
+  MALI_FOOTER,
 } from "@/lib/mali/landingIcerik";
 
 /**
- * NOTYA-MALI-GORUNUM-01 (2026-12-06) — the /mali landing, rebuilt from the OLD single-file inline-styled template
- * onto the SAME shared Türkiye landing components as /doktor (components/doktor-landing/*). Only the language,
- * persona (Uzm. Derya Yılmaz), reference sources and finance/accounting data differ — görünüm paritesi, never a
- * mali-only visual fork. All copy and data come from lib/mali/landingIcerik.ts.
+ * NOTYA-MALI-LANDING-2026 — the /mali landing, rebuilt as the mali vertical's OWN premium site
+ * (Notya Mali brand: navy + teal, Sora + IBM Plex) on its own `components/mali-landing/*` set and
+ * `.ml-lp` scope. It shares nothing with `components/doktor-landing/*` or the `.doktor-lp` scope, so
+ * the doctor landing renders byte-identical and there is no leak either way. All copy/data come from
+ * `lib/mali/landingIcerik.ts`; honesty rules are enforced there (scaffold work labelled "geliştiriliyor",
+ * time figures labelled "tahmini", sample conversations labelled kurgusal). Türkiye-only vertical.
  */
 export default function MaliLandingPage() {
   return (
-    <div className="relative bg-paper text-ink">
-      <SiteNav c={MALI_NAV} />
+    <>
+      <MaliNav c={MALI_NAV} />
       <main>
-        <Hero c={MALI_HERO} />
-        <Conversation c={MALI_CONVERSATION} />
-        {MALI_OZELLIKLER.map((o) => (
-          <FeatureSection
-            key={o.id}
-            id={o.id}
-            tone={o.tone}
-            reverse={o.reverse}
-            eyebrow={o.eyebrow}
-            title={o.title}
-            titleItalic={o.titleItalic}
-            body={o.body}
-            bullets={o.bullets}
-            card={<TypeCard label={o.kart.label} rows={o.kart.rows} note={o.kart.note} />}
-          />
-        ))}
-        <FeatureSection
-          id={MALI_MEVZUAT.id}
-          tone={MALI_MEVZUAT.tone}
-          eyebrow={MALI_MEVZUAT.eyebrow}
-          title={MALI_MEVZUAT.title}
-          titleItalic={MALI_MEVZUAT.titleItalic}
-          body={MALI_MEVZUAT.body}
-          card={<TypeCard label={MALI_MEVZUAT.kart.label} rows={MALI_MEVZUAT.kart.rows} />}
-        />
-        <Learning c={MALI_LEARNING} />
-        <Safety c={MALI_SAFETY} />
-        <Pricing c={MALI_PRICING} />
-        <SSS sss={MALI_SSS} />
-        <FinalCta c={MALI_CTA} />
+        <MaliHero c={MALI_HERO} />
+        <SihirliUclu c={MALI_SIHIRLI_UCLU} />
+        <Derya c={MALI_DERYA} />
+        <Otomasyon c={MALI_OTOMASYON} />
+        <FisiltiBolum c={MALI_FISILTI} />
+        <OzellikGrid c={MALI_OZELLIKLER} />
+        <Guven c={MALI_GUVEN} />
+        <Fiyat c={MALI_FIYAT} />
+        <SSS sss={MALI_SSS} baslik={MALI_SSS_BASLIK} />
+        <SonCagri c={MALI_SON_CAGRI} />
       </main>
-      <SiteFooter c={MALI_FOOTER} />
-    </div>
+      <MaliFooter c={MALI_FOOTER} />
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { verifyToken, hashPortalToken } from '@/lib/mali/musteriPortalEngine'
+import { erisimTokenGecerli, ERISIM_COOKIE } from '@/lib/mali/portalErisim'
 import { eksikBelgeBul, isletmeTipiCoz, type BelgeTuru } from '@/lib/mali/muhasebe/eksikBelge'
 import { detectAndExtract } from '@/lib/ingestion/pipeline'
 import { belgeOcrMetni } from '@/lib/mali/ocr/maliOcr'
@@ -39,12 +40,43 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Bu linkin süresi dolmuş. Mali müşavirinizden yeni link isteyin.' }, { status: 410 })
     }
 
-    const { data: musteri } = await sb
+    // MALI-PORTAL-OTP-01 — KVKK access gate: no identifying client data is served until the SECOND
+    // factor (e-mail OTP or müşavir PIN) has been verified for THIS link. The access cookie is bound to
+    // the portal token's jti + müşteri, so it cannot be replayed for another client.
+    const erisimCerez = req.cookies.get(ERISIM_COOKIE)?.value
+    if (!erisimTokenGecerli(erisimCerez, pt.musteri_id, payload.jti)) {
+      return NextResponse.json({ error: 'Erişim doğrulaması gerekli', code: 'erisim_gerekli' }, { status: 401 })
+    }
+
+    const { data: musteriRow } = await sb
       .from('mali_musteriler')
-      .select('sirket_adi,yetkili_kisi,faaliyet_alani,sirket_turu,email,telefon')
+      .select('sirket_adi,yetkili_kisi,faaliyet_alani,sirket_turu,email,telefon,musavir_id')
       .eq('id', pt.musteri_id)
       .single()
-    if (!musteri) return NextResponse.json({ error: 'Müşteri bulunamadı' }, { status: 404 })
+    if (!musteriRow) return NextResponse.json({ error: 'Müşteri bulunamadı' }, { status: 404 })
+    // Never expose the owning müşavir's id to the public portal; split it out.
+    const { musavir_id: ownerMusavirId, ...musteri } = musteriRow
+
+    // MALI-PORTAL-BURO-01 (2026-12-07) — the portal brand is the OWNING müşavir's büro, resolved
+    // strictly from this token's müşteri → musavir_id → that müşavir's OWN profil settings. It is
+    // never read from a global/app default or an env var, so no other product's name (e.g. a sibling
+    // SaaS) and no other müşavir's name can ever leak here. Falls back to the neutral mali label.
+    let buro = { ad: 'Mali Müşavirlik', unvan: '', lisans: '' }
+    if (ownerMusavirId) {
+      const { data: ayar } = await sb
+        .from('mali_musavir_ayarlari')
+        .select('profil')
+        .eq('musavir_id', ownerMusavirId)
+        .maybeSingle()
+      const profil = (ayar?.profil ?? {}) as Record<string, unknown>
+      const buroAdi = String(profil.buro_adi ?? '').trim()
+      const unvan = String(profil.unvan ?? '').trim()
+      buro = {
+        ad: buroAdi || unvan || 'Mali Müşavirlik',
+        unvan,
+        lisans: String(profil.lisans_tipi ?? '').trim(),
+      }
+    }
 
     const { data: beyanlar } = await sb
       .from('mali_beyan_takvimi')
@@ -63,7 +95,7 @@ export async function GET(req: NextRequest) {
       .update({ last_accessed: new Date().toISOString(), access_count: (pt.access_count || 0) + 1 })
       .eq('id', pt.id)
 
-    return NextResponse.json({ success: true, data: { musteri, beyanlar: beyanlar || [], eksikBelgeler: eksik.eksikler, donem } })
+    return NextResponse.json({ success: true, data: { musteri, buro, beyanlar: beyanlar || [], eksikBelgeler: eksik.eksikler, donem } })
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Hata' }, { status: 500 })
   }
@@ -83,6 +115,13 @@ export async function POST(req: NextRequest) {
     const t = await tokenCoz(sb, token)
     if (t.hata) return NextResponse.json({ error: t.hata }, { status: t.kod })
     const pt = t.pt!
+
+    // KVKK access gate also guards uploads: a valid second-factor session for THIS link is required.
+    const uploadPayload = verifyToken(token)
+    const erisimCerez = req.cookies.get(ERISIM_COOKIE)?.value
+    if (!uploadPayload || !erisimTokenGecerli(erisimCerez, pt.musteri_id, uploadPayload.jti)) {
+      return NextResponse.json({ error: 'Erişim doğrulaması gerekli', code: 'erisim_gerekli' }, { status: 401 })
+    }
 
     const { data: musteri } = await sb.from('mali_musteriler').select('musavir_id,faaliyet_alani').eq('id', pt.musteri_id).single()
     if (!musteri?.musavir_id) return NextResponse.json({ error: 'Müşteri bulunamadı' }, { status: 404 })

@@ -1,471 +1,541 @@
 /**
- * NOTYA-MALI-GORUNUM-01 (2026-12-06) — content for the /mali landing, injected into the SHARED Türkiye
- * landing components (components/doktor-landing/*). Same design, layout and components as /doktor; only the
- * language, persona (Uzm. Derya Yılmaz), reference sources (VUK, KDV, GVK, SGK) and domain data differ —
- * görünüm paritesi (.cursor/rules/gorunum-paritesi-ulke.mdc). No photos for this vertical: the media cells
- * use the page's own typographic card. Honest copy: no invented numbers, certifications or results; the
- * conversation/learning figures are clearly fictional examples (see the Conversation note).
+ * NOTYA-MALI-LANDING-2026 — content for the /mali landing.
+ *
+ * This is the SINGLE source of all copy and data for the mali landing; the components under
+ * components/mali-landing/* are presentation only and receive everything through props. Nothing is
+ * hard-coded in the JSX, and lib/* is outside the Turkish-lint scan, but the copy is still written in
+ * native Turkish (ç ğ ı İ ö ş ü).
+ *
+ * Design note: the mali vertical is its OWN product with its OWN brand (Notya Mali, navy + teal) and a
+ * landing distinct from /doktor. These components live in components/mali-landing/* and never touch the
+ * shared components/doktor-landing/* set, so the doctor landing renders byte-identical. The mali vertical
+ * is Türkiye-only (VUK/KDV/GVK/KVK/SGK/GİB/Tek Düzen) and is not in the country builds.
+ *
+ * HONESTY (CLAUDE.md honesty rule, önce-doğrula): only shipped capability is claimed. Verified in-repo:
+ *   - "Sihirli üçlü" (Z raporu → fiş, gider/fatura → fiş + öğrenilen hesap kodu, banka ekstresi eşleştirme
+ *     / mutabakat): lib/mali/muhasebe/{zRaporu,giderFisi,fisMotoru,bankaEslesme,ekstre}.ts — SHIPPED.
+ *   - "Tahmini kazanılan süre": lib/mali/derya/zamanKazanci.ts — a clearly-labelled ESTIMATE ("tahmini"),
+ *     never a measured/claimed result. The hero figure is an explicitly labelled example.
+ *   - Derya = Ayşe's brain (hafıza + öğrenme, ~10. görüşmede meslektaş): lib/mali/derya/{beyin,revizyon}.ts.
+ *   - Fısıltı (proaktif katman): lib/mali/fisilti/* — SHIPPED.
+ *   - Müşteri Dosyası + onay kuyruğu + kimlik kasası: lib/mali/musteri-dosyasi/* — control plane SHIPPED.
+ *   - OTONOM arka plan agent (Orka/GİB'e otomatik işleme/gönderim): lib/mali/connectors/orka.ts +
+ *     lib/mali/worker/* are an HONEST, connection-pending SCAFFOLD — presented as "geliştiriliyor",
+ *     never as a live integration.
+ *   - OCR: çalışıyor (yurt dışı ara model); TR-resident PaddleOCR host'a bağlanınca devreye girer
+ *     (lib/mali/ocr/paddleOcr.ts → durum 'bekliyor' until MALI_OCR_ENDPOINT set) — stated honestly.
+ * No invented customers, logos, numbers, testimonials or certifications anywhere.
  */
-import type { HeroIcerik } from "@/components/doktor-landing/hero";
-import type { ConversationIcerik } from "@/components/doktor-landing/conversation";
-import type { LearningIcerik } from "@/components/doktor-landing/learning";
-import type { SafetyIcerik } from "@/components/doktor-landing/safety";
-import type { PricingIcerik } from "@/components/doktor-landing/pricing";
-import type { CtaIcerik } from "@/components/doktor-landing/cta";
-import type { NavIcerik } from "@/components/doktor-landing/site-nav";
-import type { FooterIcerik } from "@/components/doktor-landing/site-footer";
-import type { ChartScene } from "@/components/doktor-landing/content";
-import type { SssMaddesi } from "@/lib/pazarlama/site";
 
 const GIRIS = "/giris/mali";
 
-export const MALI_NAV: NavIcerik = {
-  items: [
-    { href: "#ozellikler", label: "Çözümler", index: "01" },
-    { href: "#mevzuat", label: "Mevzuat", index: "02" },
-    { href: "#fiyat", label: "Fiyat", index: "03" },
-  ],
-  loginHref: GIRIS,
-  loginLabel: "Giriş",
-  signupHref: GIRIS,
-  signupLabel: "Ücretsiz deneyin",
-  demo: false,
-  // NOTYA-MALI-LOGO-01: the Notya Mali mark + wordmark (not the doctor "notya" lockup).
+/* ---------------------------------------------------------------------------- shared leaf types */
+
+export type MaliBaglanti = { etiket: string; href: string };
+export type MaliRozet = { metin: string; ton?: "teal" | "sakin" | "yakinda" };
+
+/* ----------------------------------------------------------------------------------------- nav */
+
+export type MaliNavIcerik = {
+  markSrc: string;
+  wordmark: string;
+  logoAria: string;
+  bolumler: readonly MaliBaglanti[];
+  giris: MaliBaglanti;
+  kayit: MaliBaglanti;
+};
+
+export const MALI_NAV: MaliNavIcerik = {
   markSrc: "/mali/notya-mali-mark.png",
   wordmark: "notya mali",
-  logoAria: "Notya Mali ana sayfa",
-};
-
-export const MALI_HERO: HeroIcerik = {
-  eyebrow: "Notya | Mali Müşavirin Akıllı Meslektaşı",
-  title: "Beyan kapanır,",
-  titleItalic: "mutabakatınız hazırdır.",
-  lede:
-    "Notya mevzuatı üstünde tutar: beyan takvimini takip eder, bordro ve KDV özetini hesaplar, belgeleri sınıflar, müşterilerinizin sorularını yanıtlar. Her adım sizin onayınızla kesinleşir. Hesaplamaya giden saatler size kalsın.",
-  birincil: { label: "Ücretsiz başlayın", href: GIRIS },
-  ikincil: { label: "Konuşmayı dinleyin", href: "#konusma" },
-  strip: [
-    "Beyan takvimi, hiç kaçmadan",
-    "Bordro ve KDV özeti, anında",
-    "Türkiye mevzuatına özel",
-    "Her işlem müşavir onayıyla",
+  logoAria: "Notya Mali ana sayfaya dön",
+  bolumler: [
+    { etiket: "Sihirli üçlü", href: "#sihirli-uclu" },
+    { etiket: "Derya", href: "#derya" },
+    { etiket: "Otomasyon", href: "#otomasyon" },
+    { etiket: "Fiyat", href: "#fiyat" },
   ],
-  kart: {
-    label: "Beyan takvimi",
-    rows: [
-      { k: "KDV beyanı" },
-      { k: "Muhtasar ve prim" },
-      { k: "Geçici vergi" },
-      { k: "SGK bildirgesi", mark: "Hatırlat" },
-    ],
-    note: "Son günler, sormadan hatırlatılır.",
-  },
-  demo: false,
+  giris: { etiket: "Giriş", href: GIRIS },
+  kayit: { etiket: "Ücretsiz başla", href: GIRIS },
 };
 
-/** Fictional sample sessions. role 'hekim' = the accountant (müşavir), 'uzman' = Derya, 'uyari' = safety net. */
-const MALI_SAHNELER: ChartScene[] = [
-  {
-    id: "kdv",
-    meta: "Görüşme 01",
-    specialist: "Uzm. Derya Yılmaz",
-    field: "Mali Müşavirlik",
-    time: "09:14",
-    turns: [
-      { speaker: "Müşavir", role: "hekim", text: "ABC Ltd için Aralık KDV beyanı hazır mı?" },
-      {
-        speaker: "Derya",
-        role: "uzman",
-        text: "Henüz değil. Hesaplanan KDV 84.320, indirilecek 61.140, ödenecek 23.180 TL çıkıyor. Beyan taslağını hazırlayıp önünüze koyayım mı?",
-      },
-    ],
-  },
-  {
-    id: "guvenlik",
-    meta: "Güvenlik ağı",
-    specialist: "Uzm. Derya Yılmaz",
-    field: "Mali Müşavirlik",
-    time: "16:30",
-    turns: [
-      { speaker: "Müşavir", role: "hekim", text: "Bu tahsilatı nakit olarak işleyelim." },
-      {
-        speaker: "Uyarı",
-        role: "uyari",
-        text: "Bir saniye — bu tutar güncel tevsik (belgelendirme) zorunluluğu sınırını aşıyor. Banka kanalıyla belgelemek ister misiniz?",
-      },
-    ],
-  },
-  {
-    id: "hafiza",
-    meta: "Görüşme 10",
-    specialist: "Uzm. Derya Yılmaz",
-    field: "Mali Müşavirlik",
-    time: "11:03",
-    turns: [
-      { speaker: "Müşavir", role: "hekim", text: "ABC Ltd KDV yaz." },
-      {
-        speaker: "Derya",
-        role: "uzman",
-        text: "Aralık dönemi, değil mi? Bildiğiniz gibi ABC Ltd için standart açıklamanızla hazırlıyorum — onaylıyor musunuz?",
-      },
-    ],
-  },
-];
+/* ---------------------------------------------------------------------------------------- hero */
 
-export const MALI_CONVERSATION: ConversationIcerik = {
-  eyebrow: "01 — Konuşma",
-  title: "İki meslektaş",
-  titleItalic: "gibi konuşun.",
+/** A single voucher (fiş) line in the hero's belge→fiş demo. */
+export type HeroFisSatir = { hesap: string; ad: string; borc?: string; alacak?: string };
+
+export type MaliHeroIcerik = {
+  rozet: string;
+  baslik1: string;
+  baslikVurgu: string;
+  baslik2: string;
+  lede: string;
+  birincil: MaliBaglanti;
+  ikincil: MaliBaglanti;
+  guvenNotu: string;
+  gosterim: {
+    belgeBaslik: string;
+    belgeAltBaslik: string;
+    belgeSatirlar: readonly { ad: string; tutar: string }[];
+    taramaEtiket: string;
+    fisBaslik: string;
+    fisSatirlar: readonly HeroFisSatir[];
+    dengeEtiket: string;
+    kazancDeger: string;
+    kazancEtiket: string;
+    ornekNotu: string;
+  };
+};
+
+export const MALI_HERO: MaliHeroIcerik = {
+  rozet: "Mali müşavirin yapay zekâ meslektaşı",
+  baslik1: "Gece ikiye kadar",
+  baslikVurgu: "belge girmek",
+  baslik2: "artık yok.",
   lede:
-    "Bir kez dokunun, Derya dinlemeye başlar. Araya girdiğinizde susar. Tuşa basmanız gerekmez.",
-  bullets: ["Gerçek zamanlı Türkçe yazıya döküm", "Beyan ve hesap taslağı, konuşma biter bitmez"],
-  scenes: MALI_SAHNELER,
-  note: "Bu görüşmeler kurgusal örneklerdir. Gerçek kullanımda her işlem müşavirin onayına bağlıdır.",
-  tablistLabel: "Örnek görüşmeler",
+    "Derya fişi okur, yevmiye kaydını hazırlar, banka ekstresini mutabık kılar. Size yalnızca onay ve istisnalar kalır. Hesaplamaya giden saatler masanızdan kalkar.",
+  birincil: { etiket: "Ücretsiz başla", href: GIRIS },
+  ikincil: { etiket: "Nasıl çalıştığını gör", href: "#sihirli-uclu" },
+  guvenNotu: "14 gün ücretsiz · Kredi kartı yok · Veriler KVKK’ya göre saklanır",
+  gosterim: {
+    belgeBaslik: "Z RAPORU",
+    belgeAltBaslik: "Yazar kasa günlük kapanış",
+    belgeSatirlar: [
+      { ad: "Satış (%20 KDV)", tutar: "42.600,00" },
+      { ad: "Satış (%10 KDV)", tutar: "8.900,00" },
+      { ad: "Hesaplanan KDV", tutar: "7.890,00" },
+    ],
+    taramaEtiket: "Derya okuyor",
+    fisBaslik: "Yevmiye taslağı",
+    fisSatirlar: [
+      { hesap: "100", ad: "Kasa", borc: "59.390,00" },
+      { hesap: "600", ad: "Yurtiçi Satışlar", alacak: "51.500,00" },
+      { hesap: "391", ad: "Hesaplanan KDV", alacak: "7.890,00" },
+    ],
+    dengeEtiket: "Borç = Alacak · denk",
+    kazancDeger: "6 sa 40 dk",
+    kazancEtiket: "bu ay kazanılan tahmini süre",
+    ornekNotu: "Örnek görünüm · tahmini süre",
+  },
 };
 
-export type MaliOzellik = {
+/* ------------------------------------------------------------------------------ sihirli üçlü */
+
+export type UcluKart = {
   id: string;
-  tone: "paper" | "paper-2" | "cream";
-  reverse?: boolean;
-  eyebrow: string;
-  title: string;
-  titleItalic: string;
-  body: string;
-  bullets?: readonly string[];
-  kart: { label: string; rows: readonly { k: string; v?: string; mark?: string }[]; note?: string };
+  etiket: string;
+  baslik: string;
+  ozet: string;
+  adimlar: readonly string[];
+  cikti: string;
 };
 
-export const MALI_OZELLIKLER: readonly MaliOzellik[] = [
-  {
-    id: "ozellikler",
-    tone: "paper-2",
-    eyebrow: "02 — Beyan takvimi",
-    title: "Beyan son günü",
-    titleItalic: "hiç kaçmaz.",
-    body: "KDV, muhtasar, geçici ve kurumlar vergisi — tüm beyan ve bildirge son günleri takvimde tutulur. Son günler yaklaşırken sormadan hatırlatılır.",
-    bullets: [
-      "Mükellef bazında beyan listesi",
-      "Son günler yaklaşırken hatırlatma",
-      "Taslak, son gün gelmeden hazır",
-    ],
-    kart: {
-      label: "Beyan takvimi",
-      rows: [
-        { k: "KDV beyanı", mark: "Hatırlat" },
-        { k: "Muhtasar ve prim", mark: "Hatırlat" },
-        { k: "Geçici vergi" },
-        { k: "Kurumlar vergisi" },
-      ],
-      note: "Liste kendiliğinden güncellenir.",
-    },
-  },
-  {
-    id: "bordro",
-    tone: "paper",
-    reverse: true,
-    eyebrow: "03 — Bordro",
-    title: "Bordro, SGK ve net maaş",
-    titleItalic: "tek hesapta.",
-    body: "Brüt–net, SGK ve vergi kesintileri, asgari ücret istisnası — çalışan bazında hesaplanır. Toplu bordro bir seferde çıkar.",
-    bullets: ["Çalışan bazında brüt–net", "SGK ve vergi kesintileri", "Toplu bordro tek seferde"],
-    kart: {
-      label: "Bordro",
-      rows: [
-        { k: "Brüt maaş" },
-        { k: "SGK kesintisi" },
-        { k: "Gelir vergisi" },
-        { k: "Net maaş", mark: "Hesaplanır" },
-      ],
-    },
-  },
-  {
-    id: "masak",
-    tone: "paper-2",
-    eyebrow: "04 — Uyum",
-    title: "Şüpheli işlem",
-    titleItalic: "gözden kaçmasın.",
-    body: "Nakit sınırı, olağan dışı işlem ve müşteri risk göstergeleri izlenir; MASAK bildirimi gerektiren durumlar için taslak hazırlanır. Son karar sizindir.",
-    bullets: ["Nakit ve tevsik sınırı kontrolü", "Müşteri risk göstergeleri", "Bildirim taslağı, onayınıza"],
-    kart: {
-      label: "Uyum kontrolü",
-      rows: [
-        { k: "Nakit sınırı" },
-        { k: "Olağan dışı işlem" },
-        { k: "Risk göstergesi" },
-        { k: "Bildirim taslağı", mark: "Onayınıza" },
-      ],
-    },
-  },
-  {
-    id: "ebeyan",
-    tone: "paper",
-    reverse: true,
-    eyebrow: "05 — e-Beyan ve e-Devlet",
-    title: "Beyan taslağı",
-    titleItalic: "göndermeye hazır.",
-    body: "Beyan taslağı oluşturulur, GİB formatına göre alanlar kontrol edilir. Gönderimi ve e-imzayı kendi hesabınızla siz yaparsınız.",
-    bullets: ["GİB format kontrolü", "Alan eşleştirme rehberi", "Gönderim ve e-imza sizde"],
-    kart: {
-      label: "e-Beyan",
-      rows: [
-        { k: "Taslak", v: "Dönem verisinden" },
-        { k: "Format kontrolü", v: "GİB alanlarına göre" },
-        { k: "Gönderim", v: "Kendi hesabınızla" },
-      ],
-    },
-  },
-  {
-    id: "portal",
-    tone: "paper-2",
-    eyebrow: "06 — Müşteri portalı",
-    title: "Müşteriniz büronuzu",
-    titleItalic: "cebinde taşır.",
-    body: "Her müşteriye özel, güvenli bir sayfa: beyan durumu, belgeler, ödeme hatırlatmaları ve sorular. Telefon trafiğiniz azalır; paylaşılan her bilgi sizin onayınızdan geçer.",
-    bullets: ["Müşteriye özel güvenli sayfa", "Belge paylaşımı ve durum", "Paylaşılan her bilgi müşavir onayından geçer"],
-    kart: {
-      label: "Müşterinin sayfası",
-      rows: [{ k: "Beyan durumu" }, { k: "Belgeler" }, { k: "Ödeme hatırlatmaları" }, { k: "Sorular" }],
-      note: "Tek bağlantı. Uygulama gerekmez.",
-    },
-  },
-  {
-    id: "belgeler",
-    tone: "paper",
-    reverse: true,
-    eyebrow: "07 — Belgeler",
-    title: "Belgeler kendiliğinden",
-    titleItalic: "sınıflanır.",
-    body: "Fatura, dekont ve banka ekstresi yüklenince türü tanınır, dönemiyle eşleştirilir ve özeti çıkarılır. Veri girişine giden saatler size kalır.",
-    bullets: ["Fatura, dekont ve ekstre", "Tür ve dönem eşleştirme", "Özet ve tutar çıkarımı"],
-    kart: {
-      label: "Belge akışı",
-      rows: [
-        { k: "Fatura" },
-        { k: "Banka dekontu" },
-        { k: "Banka ekstresi" },
-        { k: "Özet", mark: "Çıkarılır" },
-      ],
-    },
-  },
-];
-
-export const MALI_MEVZUAT = {
-  id: "mevzuat",
-  tone: "cream" as const,
-  eyebrow: "08 — Mevzuatınıza özel",
-  title: "Genel bir asistan değil.",
-  titleItalic: "Sizin mevzuatınız.",
-  body:
-    "VUK, KDV, GVK, KVK ve SGK mevzuatı üstünde tutulur; Türkiye'de pratik yapan mali müşavirlerin gündelik işine göre hazırlandı. Çalışma alanınız mevzuata göre kurulur.",
-  kart: {
-    label: "Kapsanan mevzuat alanları",
-    rows: [
-      { k: "Katma Değer Vergisi", v: "KDV Kanunu" },
-      { k: "Gelir Vergisi", v: "GVK" },
-      { k: "Kurumlar Vergisi", v: "KVK" },
-      { k: "SGK ve bordro", v: "SGK mevzuatı" },
-      { k: "Muhtasar ve usul", v: "VUK" },
-    ],
-  },
+export type MaliUcluIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  kartlar: readonly UcluKart[];
+  altNot: string;
 };
 
-export const MALI_LEARNING: LearningIcerik = {
-  eyebrow: "09 — Öğrenme",
-  title: "On görüşme sonra",
-  titleItalic: "yıllardır birliktesiniz.",
-  lede: "Her müşterinin tercihini ve açıklama stilinizi hatırlar; aynı şeyi ikinci kez söyletmez. Meslektaş gibi davranır.",
-  firstTab: "1. görüşme",
-  tenthTab: "10. görüşme",
-  first: {
-    label: "1. görüşme",
-    prompt: "ABC Ltd KDV yaz.",
-    reply: "Hangi dönem için yazayım? Açıklama stilinizi de belirtir misiniz?",
-  },
-  tenth: {
-    label: "10. görüşme",
-    prompt: "ABC Ltd KDV yaz.",
-    reply: "Aralık dönemi, standart açıklamanızla hazırlıyorum — bildiğiniz gibi. Onaylıyor musunuz?",
-  },
-  tenthNote: "Sormadınız. O hatırladı.",
-  kart: {
-    label: "Öğrenen sistem",
-    rows: [
-      { k: "Müşteri tercihleri" },
-      { k: "Açıklama stiliniz" },
-      { k: "Beyan dönemi tahmini" },
-      { k: "Sık işlemler", mark: "Öne çıkar" },
-    ],
-    note: "Her görüşme biraz daha sizin gibi çalışır.",
-  },
-};
-
-export const MALI_SAFETY: SafetyIcerik = {
-  eyebrow: "10 — Güvenlik ağı",
-  title: "Kırk mükellef, beyan haftası —",
-  titleItalic: "güvenlik ağı hep açık.",
-  quote:
-    "“Bir saniye — bu tutar güncel tevsik zorunluluğu sınırını aşıyor; banka kanalıyla belgelemek gerekir. Düzelteyim mi?”",
-  footer:
-    "Kaçan beyan son günü, aşılan nakit sınırı, eksik stopaj. Sormadan söyler. Duraksatır. Doğrusunu önerir.",
-  proof: [
-    { k: "KVKK", v: "Mükellef verileri KVKK'ya göre saklanır; süresi dolan veri imha edilir." },
-    { k: "AES-256", v: "Kimlik ve mali bilgiler şifrelenir; kayıtlar müşavir hesabına kilitlenir." },
-    { k: "Mevzuat", v: "VUK, KDV, GVK ve SGK kuralları; beyan son günleri sormadan hatırlatılır." },
-    { k: "Karar desteği", v: "Notya karar desteğidir; beyan ve mali sorumluluk müşavire aittir." },
-  ],
-  kart: {
-    label: "Güvenlik ağı",
-    rows: [
-      { k: "Beyan son günü" },
-      { k: "Nakit / tevsik sınırı" },
-      { k: "Eksik stopaj" },
-      { k: "Uyarı", mark: "Sormadan" },
-    ],
-    note: "Her uyarı, siz onaylamadan işleme geçmez.",
-  },
-};
-
-export const MALI_PRICING: PricingIcerik = {
-  eyebrow: "11 — Fiyat",
-  title: "Sade. Şeffaf.",
-  titleItalic: " Adil.",
-  groups: [
+export const MALI_SIHIRLI_UCLU: MaliUcluIcerik = {
+  etiket: "Sihirli üçlü",
+  baslik: "En çok vakit alan üç iş, kendiliğinden hazır gelsin.",
+  lede:
+    "Fotoğrafı ya da PDF’i yükleyin. Derya belgeyi okur, Tek Düzen hesap planına göre yevmiye taslağını çıkarır, tutarları tutturur. Dengeli olmayan ya da emin olunmayan her kayıt, işaretli olarak size gelir.",
+  kartlar: [
     {
-      key: "mali",
-      label: "Mali Müşavir",
-      plans: [
-        {
-          name: "Başlangıç",
-          price: "499",
-          unit: "/ ay",
-          highlight: false,
-          items: [
-            "30 aktif müşteri",
-            "Sınırsız belge yükleme",
-            "Beyan takvimi",
-            "Bordro hesaplama",
-            "Hatırlatmalar",
-          ],
-          href: GIRIS,
-        },
-        {
-          name: "Pro",
-          price: "999",
-          unit: "/ ay",
-          highlight: true,
-          items: [
-            "Sınırsız görüşme",
-            "Sınırsız müşteri",
-            "Bordro + uyum + e-Beyan",
-            "Müşteri portalı",
-            "Otomatik raporlar",
-            "Öncelikli destek",
-          ],
-          href: GIRIS,
-        },
-        {
-          name: "Büro",
-          price: "2.999",
-          unit: "/ ay",
-          highlight: false,
-          items: ["Sınırsız görüşme", "5 kullanıcı", "Takım paneli", "Müşteri portalı", "Tüm özellikler"],
-          href: GIRIS,
-        },
-      ],
+      id: "z-raporu",
+      etiket: "Z Raporu",
+      baslik: "Günlük kapanış, satış fişine döner",
+      ozet:
+        "Yazar kasa Z raporunu yükleyin; KDV oranlarına göre satış ayrışır, kasa ve hesaplanan KDV kaydı taslak olarak çıkar.",
+      adimlar: ["Z raporu fotoğrafı / PDF", "Orana göre satış ayrıştırma", "Yevmiye taslağı"],
+      cikti: "Satış fişi taslağı",
+    },
+    {
+      id: "fis-gider",
+      etiket: "Fiş / gider OCR",
+      baslik: "Fiş ve faturadan doğru hesap kodu",
+      ozet:
+        "Gider fişini ya da faturayı okur; satıcıyı, tutarı ve KDV’yi çıkarır. Sizin daha önce seçtiğiniz hesap kodunu öğrenir ve bir dahaki sefere kendisi önerir.",
+      adimlar: ["Fiş / fatura OCR", "Öğrenilen hesap kodu", "Gider fişi taslağı"],
+      cikti: "Gider fişi taslağı",
+    },
+    {
+      id: "banka-mutabakat",
+      etiket: "Banka mutabakatı",
+      baslik: "Ekstre, belgelerle eşleşir",
+      ozet:
+        "Banka ekstresini (MT940 ya da Excel/CSV) yükleyin; satırlar belgelerle eşleştirilir, dip toplam tutturulur. Eşleşmeyenler tek listede önünüze gelir.",
+      adimlar: ["Ekstre (MT940 / Excel)", "Satır–belge eşleştirme", "Dip toplam kontrolü"],
+      cikti: "Mutabakat özeti",
     },
   ],
-  note: "İlk 14 gün ücretsiz. Kredi kartı olmadan deneyin. Dilediğinizde iptal.",
-  contactLabel: "İletişim",
-  startLabel: "Başlayın",
-  contactPrice: "Fiyat alın",
+  altNot:
+    "Her taslak sizin onayınızla kesinleşir. Derya kayıt tutmaz, kayda hazırlar; defteri siz kapatırsınız.",
 };
 
-export const MALI_CTA: CtaIcerik = {
-  eyebrow: "Mali Müşavirlik",
-  title: "Bugün başlayın.",
-  titleItalic: "İlk 14 gün ücretsiz.",
-  lede: "Kredi kartı gerekmez. KVKK uyumlu. Türkçe destek. Büronuza bir meslektaş daha.",
-  signupHref: GIRIS,
-  formLabel: "Deneme kaydı",
-  nameLabel: "Ad soyad",
-  emailLabel: "E-posta",
-  submitLabel: "14 günü başlatın",
-  submittingLabel: "Yönlendiriliyor…",
-  footerNote: "Kayıt, Notya hesabınızda tamamlanır. Kredi kartı gerekmez.",
+/* ---------------------------------------------------------------------------------------- Derya */
+
+export type MaliDeryaIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  yetkinlikler: readonly { baslik: string; metin: string }[];
+  musavirEtiket: string;
+  deryaEtiket: string;
+  sahne: {
+    ilkEtiket: string;
+    ilkSoru: string;
+    ilkYanit: string;
+    onucEtiket: string;
+    onucSoru: string;
+    onucYanit: string;
+    altNot: string;
+  };
+  ornekNotu: string;
 };
 
-export const MALI_FOOTER: FooterIcerik = {
-  tagline: "Mali Müşavirin Akıllı Meslektaşı.",
-  // NOTYA-MALI-LOGO-01: the full Notya Mali lockup in the footer (navy/teal on the cream footer).
-  logoSrc: "/mali/notya-mali-logo.png",
-  marka: "Notya Mali",
-  sutunlar: [
+export const MALI_DERYA: MaliDeryaIcerik = {
+  etiket: "Derya",
+  baslik: "Yıllardır birlikte çalıştığınız bir meslektaş gibi.",
+  lede:
+    "Derya; VUK, KDV, GVK ve SGK mevzuatına hâkim, sesli ve yazılı çalışan bir yapay zekâ mali müşavir. Her mükellefin tercihini ve sizin açıklama stilinizi hatırlar; aynı şeyi ikinci kez söyletmez. Onuncu görüşmede sizi zaten tanır.",
+  yetkinlikler: [
+    { baslik: "Sesli ve yazılı", metin: "Konuşarak ya da yazarak sorun; dönem verisinden taslağı hazırlar." },
+    { baslik: "Stilinizi öğrenir", metin: "Hesap kodu, açıklama ve dönem tercihinizi hatırlar, öne çıkarır." },
+    { baslik: "Mevzuata bağlı", metin: "Beyan takvimi, tevsik sınırı ve stopaj kuralları hep gözünün önünde." },
+  ],
+  musavirEtiket: "Müşavir",
+  deryaEtiket: "Derya",
+  sahne: {
+    ilkEtiket: "1. görüşme",
+    ilkSoru: "ABC Ltd KDV yaz.",
+    ilkYanit: "Hangi dönem için yazayım? Açıklama stilinizi de belirtir misiniz?",
+    onucEtiket: "10. görüşme",
+    onucSoru: "ABC Ltd KDV yaz.",
+    onucYanit:
+      "Aralık dönemi, bildiğiniz standart açıklamanızla hazırlıyorum. Onaylıyor musunuz?",
+    altNot: "Sormadınız. Derya hatırladı.",
+  },
+  ornekNotu: "Kurgusal örnek görüşme · gerçek kullanımda her işlem müşavir onayına bağlıdır",
+};
+
+/* ------------------------------------------------------------------------------------ otomasyon */
+
+export type MaliOtomasyonIcerik = {
+  etiket: string;
+  yakindaRozet: string;
+  baslik: string;
+  lede: string;
+  adimlar: readonly { baslik: string; metin: string; durum: "hazir" | "gelistiriliyor" }[];
+  simdiBaslik: string;
+  simdiMetin: string;
+  hazirEtiket: string;
+  gelistiriliyorEtiket: string;
+};
+
+export const MALI_OTOMASYON: MaliOtomasyonIcerik = {
+  etiket: "Müşteri Dosyası",
+  yakindaRozet: "Geliştiriliyor",
+  baslik: "Yetkiyi bir kez verin, gerisini Derya yürütsün.",
+  lede:
+    "Her mükellef için tek bir dosya: belgeler, yetki ve KVKK onayı, muhasebe programı bağlantısı ve onay kuyruğu bir arada. Hedef net: kimlik bilgisini bir kez girin, günlük işlemeyi arka planda Derya yapsın, önünüze yalnızca onay gelsin.",
+  adimlar: [
     {
-      baslik: "Notya",
-      baglantilar: [
-        { ad: "Mali Müşavir", href: "/mali" },
-        { ad: "Doktor", href: "/doktor" },
-        { ad: "Giriş", href: GIRIS },
-        { ad: "Ücretsiz deneyin", href: GIRIS },
-      ],
+      baslik: "Müşteri Dosyası ve onay kuyruğu",
+      metin: "Mükellef dosyası, şifreli kimlik kasası, yetki/KVKK onayı ve onay bekleyen işlemler bugün çalışıyor.",
+      durum: "hazir",
     },
     {
-      baslik: "Çözümler",
-      baglantilar: [
-        { ad: "Beyan takvimi", href: "#ozellikler" },
-        { ad: "Bordro", href: "#bordro" },
-        { ad: "Uyum (MASAK)", href: "#masak" },
-        { ad: "e-Beyan ve e-Devlet", href: "#ebeyan" },
-        { ad: "Müşteri portalı", href: "#portal" },
-      ],
+      baslik: "Arka plan işleme ajanı",
+      metin: "Belgeleri gün içinde kendiliğinden işleyen arka plan ajanı; denetim kaydı ve onay kapısıyla geliyor.",
+      durum: "gelistiriliyor",
     },
     {
-      baslik: "Mevzuat",
-      baglantilar: [
-        { ad: "KDV", href: "#mevzuat" },
-        { ad: "Gelir Vergisi", href: "#mevzuat" },
-        { ad: "Kurumlar Vergisi", href: "#mevzuat" },
-        { ad: "SGK / Bordro", href: "#mevzuat" },
-        { ad: "Muhtasar", href: "#mevzuat" },
-      ],
+      baslik: "Muhasebe programına yazma (Orka, Logo…)",
+      metin: "Resmî API’ler üzerinden fiş yazma; bağlantı ve test tamamlanınca açılacak. Uydurma entegrasyon yok.",
+      durum: "gelistiriliyor",
+    },
+  ],
+  simdiBaslik: "Bugün elinizde olan",
+  simdiMetin:
+    "Müşteri Dosyası, kimlik kasası, yetki ve onay kuyruğu şimdiden kullanımda. Otomatik işleme ve programa yazma dürüstçe geliştiriliyor; hazır olmadan canlı diye sunulmaz.",
+  hazirEtiket: "Hazır",
+  gelistiriliyorEtiket: "Geliştiriliyor",
+};
+
+/* -------------------------------------------------------------------------------------- fısıltı */
+
+export type MaliFisiltiIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  uyarilar: readonly { baslik: string; metin: string }[];
+  altNot: string;
+};
+
+export const MALI_FISILTI: MaliFisiltiIcerik = {
+  etiket: "Fısıltı",
+  baslik: "Hiçbir mükellefin işi gözden kaçmasın.",
+  lede:
+    "Fısıltı arka planda bekler, araya girmez. Yaklaşan beyan son günlerini, eksik belgeleri, onay bekleyen işlemleri ve geç kalan işleri tek akışta önünüze fısıldar — siz sormadan.",
+  uyarilar: [
+    { baslik: "Beyan son günü yaklaşıyor", metin: "KDV, muhtasar, geçici ve kurumlar vergisi — hiç kaçmadan." },
+    { baslik: "Eksik belge var", metin: "Dönem kapanmadan hangi mükellefin neyi eksik, görürsünüz." },
+    { baslik: "Onay bekleyen işlem", metin: "Taslaklar birikmeden, tek yerden onaya." },
+    { baslik: "Mevzuat değişti", metin: "Resmî kaynaklardan gelen değişiklik, ilgili mükellefe bağlanır." },
+  ],
+  altNot: "Her fısıltı bir bağlantıdır: tıklarsınız, tam ilgili ekrana gidersiniz.",
+};
+
+/* ----------------------------------------------------------------------------- özellik ızgarası */
+
+export type MaliOzellik = { baslik: string; metin: string; ikon: string };
+
+export type MaliOzellikIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  ozellikler: readonly MaliOzellik[];
+};
+
+export const MALI_OZELLIKLER: MaliOzellikIcerik = {
+  etiket: "Büronun geri kalanı",
+  baslik: "Bir büronun yürümesi için gereken her şey, aynı yerde.",
+  lede:
+    "Sihirli üçlünün ötesinde, günlük işin tamamı: toplama, takvim, bordro, uyum ve iletişim. Hepsi tek uygulamada, mobil ve masaüstünde.",
+  ozellikler: [
+    {
+      ikon: "belge",
+      baslik: "Belge toplama ve müşteri portalı",
+      metin: "Mükellef, kendi güvenli sayfasından belge yükler; durumunu görür. Telefon trafiğiniz azalır.",
     },
     {
-      baslik: "Hesap",
-      baglantilar: [
-        { ad: "KVKK", href: "/kvkk" },
-        { ad: "Kullanım Koşulları", href: "/kullanim-kosullari" },
-        { ad: "Gizlilik", href: "/gizlilik" },
-        { ad: "Tüm yasal metinler", href: "/yasal" },
-      ],
+      ikon: "takvim",
+      baslik: "Beyan takvimi ve e-Beyan taslağı",
+      metin: "Tüm beyan ve bildirge son günleri takvimde; taslak GİB formatına göre hazır, gönderim sizde.",
+    },
+    {
+      ikon: "bordro",
+      baslik: "Bordro ve SGK",
+      metin: "Brüt–net, SGK ve vergi kesintileri, asgari ücret istisnası; toplu bordro ve APHB/e-Bildirge.",
+    },
+    {
+      ikon: "uyum",
+      baslik: "MASAK ve mevzuat uyarıları",
+      metin: "Nakit ve tevsik sınırı, olağan dışı işlem; resmî kaynaklardan mevzuat değişikliği takibi.",
+    },
+    {
+      ikon: "mukellef",
+      baslik: "Çoklu mükellef",
+      metin: "Onlarca mükellefi tek panelden yönetin; her birinin dönemi ve durumu bir bakışta.",
+    },
+    {
+      ikon: "cihaz",
+      baslik: "Mobil ve masaüstü",
+      metin: "Büroda masaüstü, yoldayken telefon — aynı dosya, aynı görünüm, kaldığınız yerden.",
     },
   ],
 };
 
-export const MALI_SSS: readonly SssMaddesi[] = [
+/* --------------------------------------------------------------------------------------- güven */
+
+export type MaliGuvenIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  maddeler: readonly { baslik: string; metin: string }[];
+};
+
+export const MALI_GUVEN: MaliGuvenIcerik = {
+  etiket: "Güven",
+  baslik: "Mükellef verisi, hak ettiği ciddiyetle korunur.",
+  lede: "Mali veri hassastır. Notya bunu bir özellik değil, zemin kabul eder.",
+  maddeler: [
+    { baslik: "KVKK", metin: "Mükellef verileri KVKK’ya göre saklanır; süresi dolan veri imha edilir." },
+    { baslik: "AES-256", metin: "Kimlik ve mali bilgiler şifrelenir; kayıtlar müşavir hesabına kilitlenir." },
+    {
+      baslik: "Türkiye’de OCR",
+      metin:
+        "Belge okuma bugün çalışıyor; yurt içinde (TR-resident) çalışan PaddleOCR, kendi sunucumuz devreye girince açılacak — belge görüntüsü Türkiye’den çıkmaz.",
+    },
+    {
+      baslik: "Karar desteği",
+      metin: "Notya karar desteğidir; beyan ve mali sorumluluk müşavire aittir. Son söz her zaman sizde.",
+    },
+  ],
+};
+
+/* --------------------------------------------------------------------------------------- fiyat */
+
+export type MaliPlan = {
+  ad: string;
+  fiyat: string;
+  birim: string;
+  one?: boolean;
+  maddeler: readonly string[];
+  href: string;
+};
+
+export type MaliFiyatIcerik = {
+  etiket: string;
+  baslik: string;
+  lede: string;
+  planlar: readonly MaliPlan[];
+  not: string;
+  baslaEtiket: string;
+  oneCikanEtiket: string;
+};
+
+export const MALI_FIYAT: MaliFiyatIcerik = {
+  etiket: "Fiyat",
+  baslik: "Sade, şeffaf, adil.",
+  lede: "İlk 14 gün ücretsiz. Kredi kartı olmadan deneyin, dilediğinizde iptal edin.",
+  planlar: [
+    {
+      ad: "Başlangıç",
+      fiyat: "499",
+      birim: "₺ / ay",
+      maddeler: ["30 aktif mükellef", "Sınırsız belge yükleme", "Beyan takvimi", "Bordro hesaplama", "Fısıltı hatırlatmaları"],
+      href: GIRIS,
+    },
+    {
+      ad: "Pro",
+      fiyat: "999",
+      birim: "₺ / ay",
+      one: true,
+      maddeler: [
+        "Sınırsız mükellef",
+        "Sihirli üçlü (Z / fiş / banka)",
+        "Bordro + uyum + e-Beyan taslağı",
+        "Müşteri portalı",
+        "Derya — sesli ve yazılı",
+        "Öncelikli destek",
+      ],
+      href: GIRIS,
+    },
+    {
+      ad: "Büro",
+      fiyat: "2.999",
+      birim: "₺ / ay",
+      maddeler: ["5 kullanıcı", "Takım paneli", "Müşteri portalı", "Tüm özellikler", "Büro geçiş desteği"],
+      href: GIRIS,
+    },
+  ],
+  not: "Fiyatlara KDV dahil değildir. Yıllık ödemede iki ay hediye.",
+  baslaEtiket: "Başla",
+  oneCikanEtiket: "Öne çıkan",
+};
+
+export const MALI_SSS_BASLIK = "Sık sorulan sorular";
+
+/* ------------------------------------------------------------------------------------------ sss */
+
+export type MaliSoru = { soru: string; cevap: string };
+
+export const MALI_SSS: readonly MaliSoru[] = [
   {
-    soru: "Notya Mali Müşavir nedir?",
+    soru: "Notya Mali tam olarak ne yapar?",
     cevap:
-      "Mali müşavirler için bir çalışma sistemidir: beyan takvimini takip eder, KDV özeti ve bordro hesaplar, belgeleri sınıflar, müşteri sorularını yanıtlar ve taslaklar hazırlar. Her işlem müşavirin onayıyla kesinleşir.",
+      "Mali müşavirler için bir çalışma sistemidir. Z raporunu, fişi ve faturayı okuyup yevmiye taslağına çevirir, banka ekstresini mutabık kılar, beyan takvimini takip eder, bordro hesaplar ve müşteri sorularını yanıtlar. Her işlem müşavirin onayıyla kesinleşir.",
   },
   {
-    soru: "Hangi mevzuat alanlarını kapsar?",
-    cevap:
-      "VUK, KDV, GVK, KVK ve SGK mevzuatı. Beyan takvimi, bordro, uyum kontrolü, e-Beyan taslağı ve müşteri portalı bu alanlara göre kurulur.",
-  },
-  {
-    soru: "Beyanı doğrudan GİB'e gönderir mi?",
+    soru: "Beyanı doğrudan GİB’e gönderir mi?",
     cevap:
       "Hayır. Notya beyan taslağını oluşturur ve GİB formatına göre alanları kontrol eder; gönderimi ve e-imzayı kendi hesabınızla siz yaparsınız.",
   },
   {
-    soru: "Ücretsiz deneyebilir miyim?",
+    soru: "Muhasebe programına (Orka, Logo…) otomatik fiş yazıyor mu?",
     cevap:
-      "Evet. İlk 14 gün ücretsizdir ve denemek için kredi kartı gerekmez. Dilediğinizde iptal edebilirsiniz.",
+      "Henüz değil, dürüst olalım. Müşteri Dosyası, onay kuyruğu ve kimlik kasası bugün çalışıyor; programa resmî API üzerinden yazma ve arka planda otomatik işleme geliştiriliyor. Bağlantı ve test tamamlanmadan bu özellik canlı diye sunulmaz.",
   },
   {
-    soru: "Müşteri verileri nasıl korunuyor?",
+    soru: "Belge okuma (OCR) ne kadar güvenilir ve veriler nerede?",
     cevap:
-      "Kimlik ve mali bilgiler şifreli saklanır, kayıtlar müşavir hesabına kilitlenir ve saklama süresi dolan veri imha edilir. Notya karar desteğidir; mali sorumluluk müşavire aittir.",
+      "OCR bugün çalışıyor. Türkiye’de (TR-resident) çalışan PaddleOCR kendi sunucumuz devreye girince açılacak; o zaman belge görüntüsü Türkiye’den çıkmadan işlenir. Bugün de kimlik ve mali bilgiler şifreli saklanır.",
+  },
+  {
+    soru: "Verilerim nasıl korunuyor?",
+    cevap:
+      "Kimlik ve mali bilgiler AES-256 ile şifreli saklanır, kayıtlar müşavir hesabına kilitlenir ve saklama süresi dolan veri KVKK’ya göre imha edilir. Notya karar desteğidir; mali sorumluluk müşavire aittir.",
+  },
+  {
+    soru: "Ücretsiz deneyebilir miyim?",
+    cevap: "Evet. İlk 14 gün ücretsizdir ve denemek için kredi kartı gerekmez. Dilediğinizde iptal edebilirsiniz.",
   },
 ];
+
+/* ------------------------------------------------------------------------------------- son çağrı */
+
+export type MaliSonCagriIcerik = {
+  baslik: string;
+  baslikVurgu: string;
+  lede: string;
+  birincil: MaliBaglanti;
+  not: string;
+};
+
+export const MALI_SON_CAGRI: MaliSonCagriIcerik = {
+  baslik: "Bu akşam defteri daha erken kapatın.",
+  baslikVurgu: "İlk 14 gün ücretsiz.",
+  lede: "Kredi kartı gerekmez. KVKK uyumlu. Türkçe destek. Büronuza bir meslektaş daha.",
+  birincil: { etiket: "Ücretsiz başla", href: GIRIS },
+  not: "Kayıt, Notya hesabınızda tamamlanır.",
+};
+
+/* --------------------------------------------------------------------------------------- footer */
+
+export type MaliFooterIcerik = {
+  logoSrc: string;
+  marka: string;
+  tagline: string;
+  sutunlar: readonly { baslik: string; baglantilar: readonly MaliBaglanti[] }[];
+  altNot: string;
+};
+
+export const MALI_FOOTER: MaliFooterIcerik = {
+  logoSrc: "/mali/notya-mali-logo.png",
+  marka: "Notya Mali",
+  tagline: "Mali müşavirin yapay zekâ meslektaşı.",
+  sutunlar: [
+    {
+      baslik: "Ürün",
+      baglantilar: [
+        { etiket: "Sihirli üçlü", href: "#sihirli-uclu" },
+        { etiket: "Derya", href: "#derya" },
+        { etiket: "Otomasyon", href: "#otomasyon" },
+        { etiket: "Fısıltı", href: "#fisilti" },
+        { etiket: "Fiyat", href: "#fiyat" },
+      ],
+    },
+    {
+      baslik: "Büro",
+      baglantilar: [
+        { etiket: "Belge ve portal", href: "#ozellikler" },
+        { etiket: "Beyan ve e-Beyan", href: "#ozellikler" },
+        { etiket: "Bordro ve SGK", href: "#ozellikler" },
+        { etiket: "MASAK ve mevzuat", href: "#ozellikler" },
+      ],
+    },
+    {
+      baslik: "Notya",
+      baglantilar: [
+        { etiket: "Doktor", href: "/doktor" },
+        { etiket: "Giriş", href: GIRIS },
+        { etiket: "Ücretsiz başla", href: GIRIS },
+      ],
+    },
+    {
+      baslik: "Yasal",
+      baglantilar: [
+        { etiket: "KVKK", href: "/kvkk" },
+        { etiket: "Kullanım Koşulları", href: "/kullanim-kosullari" },
+        { etiket: "Gizlilik", href: "/gizlilik" },
+        { etiket: "Tüm yasal metinler", href: "/yasal" },
+      ],
+    },
+  ],
+  altNot: "Notya karar desteğidir; beyan ve mali sorumluluk müşavire aittir.",
+};

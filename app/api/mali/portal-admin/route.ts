@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { generateSecureToken } from '@/lib/mali/musteriPortalEngine'
+import { kodHashle } from '@/lib/mali/portalErisim'
 
 function getSupabase() {
   return createClient(
@@ -21,7 +22,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
     }
 
-    const { action, musteriId, tokenId, daysValid } = await req.json()
+    const { action, musteriId, tokenId, daysValid, pin } = await req.json()
+
+    // MALI-PORTAL-OTP-01 — optional static PIN the müşavir sets for a client's portal (second factor,
+    // alternative to e-mail OTP). Stored HASHED only. pin = '' / null clears it. Ownership is enforced.
+    if (action === 'pin-ayarla') {
+      if (!musteriId) return NextResponse.json({ error: 'musteriId gerekli' }, { status: 400 })
+      const { data: musteri } = await sb
+        .from('mali_musteriler').select('id').eq('id', musteriId).eq('musavir_id', user.id).single()
+      if (!musteri) return NextResponse.json({ error: 'Bu müşteriye erişim yetkiniz yok' }, { status: 403 })
+      const temizPin = String(pin ?? '').trim()
+      if (!temizPin) {
+        await sb.from('mali_portal_pin').update({ aktif: false, updated_at: new Date().toISOString() }).eq('musteri_id', musteriId)
+        return NextResponse.json({ success: true, message: 'PIN kaldırıldı.' })
+      }
+      if (!/^\d{6}$/.test(temizPin)) return NextResponse.json({ error: 'PIN 6 haneli rakam olmalıdır.' }, { status: 400 })
+      const { error } = await sb.from('mali_portal_pin').upsert({
+        musteri_id: musteriId, musavir_id: user.id, pin_hash: kodHashle(temizPin), aktif: true, updated_at: new Date().toISOString(),
+      }, { onConflict: 'musteri_id' })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ success: true, message: 'PIN kaydedildi.' })
+    }
 
     if (action === 'generate') {
       if (!musteriId) return NextResponse.json({ error: 'musteriId gerekli' }, { status: 400 })
