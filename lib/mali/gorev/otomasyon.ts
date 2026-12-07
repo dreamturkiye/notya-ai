@@ -79,7 +79,7 @@ export function beyanRiskiGorevi(s: BeyanRiskSinyali, opts: OtomasyonSecenek = {
     : s.gunKaldi === 0 ? 'bugün son gün' : `${s.gunKaldi} gün kaldı`
   const taslak =
     `Merhaba${s.musteriAd ? ' ' + s.musteriAd : ''}, ${s.beyanTuru} için son gün ${s.sonGun} (${gunMetni}). ` +
-    `Beyanı hazırlayabilmem için eksik belge varsa en kısa sürede iletmeniz rica olunur. Teşekkürler. — Uzm. Derya Yılmaz`
+    `Beyanı hazırlayabilmem için eksik belge varsa en kısa sürede iletmeniz rica olunur. Teşekkürler. — Uzman Derya Yılmaz`
   return {
     musteri_id: s.musteriId,
     tur: 'ara',

@@ -4,7 +4,7 @@ import { aiCagir, AiCagriHatasi, yanitMetni } from "@/lib/ai/cagir"
 /** NOTYA-MALIYET-01: eski fetch yolu HTTP hatasında gövdesiz yanıtla devam ediyordu — aynı davranış; ağ hatası yine fırlar. */
 const httpHatasiBos = (e: unknown): null => { if (e instanceof AiCagriHatasi) return null; throw e }
 
-const DERYA_SYSTEM = "Sen Uzm. Derya Yılmaz - 15 yıllık deneyimli SMMM. " +
+const DERYA_SYSTEM = "Sen Uzman Derya Yılmaz - 15 yıllık deneyimli SMMM. " +
   "Turkiye mali mevzuatina tamamen vakifsin: " +
   "KDV oranlari %1 (temel gida), %10 (gida islenmis/konut/saglik), %20 (genel 2024+). " +
   "Stopaj: kira %20, serbest meslek %20, tasimaci %2, insaat %3. " +

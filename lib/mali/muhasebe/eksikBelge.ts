@@ -95,7 +95,7 @@ export function eksikBelgeBul(
   const liste = eksikler.map((e) => `• ${e.ad}`).join('\n')
   const hatirlatma =
     `Merhaba${mukellefAdi ? ' ' + mukellefAdi : ''}, bu dönem muhasebenizi tamamlamam için şu belgeler eksik:\n${liste}\n` +
-    `Uygun olduğunuzda portaldan yükleyebilir ya da bana iletebilirsiniz. Teşekkürler. — Uzm. Derya Yılmaz`
+    `Uygun olduğunuzda portaldan yükleyebilir ya da bana iletebilirsiniz. Teşekkürler. — Uzman Derya Yılmaz`
 
   return { eksikler, gelenTurler, hatirlatma }
 }

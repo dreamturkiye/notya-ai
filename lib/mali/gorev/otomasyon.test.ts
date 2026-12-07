@@ -7,7 +7,7 @@ import {
 
 describe('MALI-GOREV-01 sekreter otomasyonu', () => {
   it('eksik belge → belge_topla görevi (Derya mesajı + dedup anahtarı); eksik yoksa null', () => {
-    const s: EksikBelgeSinyali = { musteriId: 'c1', musteriAd: 'Kafe A', donem: '2026-12', eksikAdlari: ['Z raporu', 'Kira'], hatirlatma: 'Merhaba Kafe A, ... — Uzm. Derya Yılmaz' }
+    const s: EksikBelgeSinyali = { musteriId: 'c1', musteriAd: 'Kafe A', donem: '2026-12', eksikAdlari: ['Z raporu', 'Kira'], hatirlatma: 'Merhaba Kafe A, ... — Uzman Derya Yılmaz' }
     const g = eksikBelgeGorevi(s, { atananPersonelId: 'p1' })!
     assert.equal(g.tur, 'belge_topla')
     assert.equal(g.kaynak, 'otomatik')
