@@ -6726,3 +6726,42 @@ SİSTEM tarafından asla eklenmez (firma adı dedup için yalnız hash'lenir).
 - **Pasif sinyal kapsamı** — şu an yalnız "sık düzeltilen hesap kodu" (en ucuz/net) bağlı. Tıkanan/reddedilen onay
   kuyruğu taslağı ve tekrar eden düzeltmeler aynı `lib/mali/feedback/pasifSinyal.ts` + `feedbackYaz` yoluyla sonra
   eklenebilir (dedup + tür `pasif_sinyal` hazır). Owner: later.
+
+## NOTYA-ASISTAN-YUZEN-02 + DOKTOR-BETA-FEEDBACK-01 — A (Ayşe'ye sor) butonu + doktor beta geri bildirimi (2026-12-07, Türkiye/main önce)
+İki bağlı parça, DOKTOR tarafı, CORE (doktor chrome + yeni geri bildirim yolu). Classification: CORE.
+
+**PART A — A butonu geri getirildi (NOTYA-ASISTAN-YUZEN-02).** Kök nedeni doğrulandı: her doktor sayfasında her
+zaman görünen ayrı bir "A" başlatıcı HİÇBİR ZAMAN var olmamış — git tarihinde böyle bir bileşen yok ve kaldırılmamış.
+Sağ-alttaki tek "A" balonu `components/asistan/AsistanYuzenPanel.tsx`'tir ve tasarımı gereği YALNIZ canlı bir asistan
+oturumu sürerken görünür (`lib/asistan/yuzenPanel.ts::yuzenPanelGorunur` → `asistanOturumuSuruyor`); bu dosyalar
+2026-09-26'dan beri değişmedi. Yani oturum yokken buton hiç görünmüyordu. Çözüm: oturum YOKKEN de her doktor
+rotasında (`/dashboard/doktor`, `/doktor-tools`; `/asistan` hariç) sağ altta always-on "A" başlatıcı balonu
+eklendi — yeni pure `yuzenBaslaticiGorunur` + `doktorSayfasiMi`; balona dokununca "Ayşe'ye sor" (→ /asistan, mevcut
+Ayşe yüzeyini açar). Oturum başlayınca eski genişletilebilir panel devralır (ikisi asla birlikte). Founder lock
+(ses omurgası) dokunulmadı: `ses-kilit.json` manifesti aynı (42/42), `AsistanOturumContext.tsx` (locked)
+okunur ama değiştirilmedi.
+
+**PART B — A panelinden açık beta geri bildirimi.** Mali "Derya ile Anlık Beta Feedback" sistemi (yukarıdaki
+MALI-BETA-FEEDBACK-01) yeniden kullanıldı. Telegram göndericisi ortak bir yardımcıya genellendi
+(`lib/feedback/telegram.ts`, ürün etiketiyle); mali `telegram.ts` ona delege eder (çıktı birebir aynı, mali testi
+yeşil). AYNI bot (`TELEGRAM_BOT_TOKEN` + `TELEGRAM_FEEDBACK_CHAT_ID`); doktor mesajları `DOKTOR` /
+`KRİTİK — DOKTOR` ön ekiyle başlar, böylece Kaan aynı sohbette doktor ile mali'yi ayırır. Doktor tarafı:
+`lib/doktor/feedback/{tipler,yakala,telegram,yaz}.ts` (sınıflandırıcı `feedbackSinifla` ve sanitizer `detayTemizle`
+mali'den yeniden kullanıldı). Tetikleyici AÇIK bir eylemdir — A/Ayşe panelindeki "Geri bildirim" bestesi
+(`components/doktor/AyseGeriBildirim.tsx`): hekim uygulama hakkında bir not yazar (cihaz klavyesiyle dikte edebilir —
+YENİ SES KODU YOK) ve gönderir. Rota `POST /api/doktor/feedback` (pratikOturum auth; doktor_id oturumdan türetilir),
+kuyruk flush cron `/api/cron/doktor-feedback-flush` (saatlik :20, CRON_SECRET; `vercel.json`). **PHI/KVKK:** Ayşe
+klinik sohbeti ASLA pasif taranmaz; yalnız hekimin kendi açık metni (ozet) + ekran rotası (uuid'ler ":id" ile
+maskeli) + branş kodu + enum/id bağlam saklanır/gönderilir; hiçbir hasta verisi (ad, TC kimlik, klinik içerik, SOAP)
+sistemce eklenmez. **Beta kapısı:** affordance `NEXT_PUBLIC_BETA_BRANS_SECIM` (`betaBransSecimiAcikMi`, BETA-BRANS-SECIM-01)
++ doktor rotası ile gated — rota ayrıca sunucuda doğrular. Bayrak Vercel'de 1.
+
+**DEFERRED / FLAG:**
+- **Migration 239 Supabase'e (proje `anjayzospuurymjmmtim`) uygulanacak** — write anında prod'a UYGULANMADI. Owner:
+  **Kaan** (kendisi uygulayacak ve information_schema/pg_class ile doğrulayacak). Dosya `lib/db/migrations/239_doktor_beta_feedback.sql`.
+  Uygulanana dek kod honest bekler (satır yazılamazsa /api/doktor/feedback { ok:false } / 500 döner, uygulamayı bloklamaz).
+- **`TELEGRAM_FEEDBACK_CHAT_ID` + `TELEGRAM_BOT_TOKEN`** — mali ile AYNI bot/chat; ayrı env YOK (Kaan'ın "mevcut
+  anahtarı kullan" kuralı). chat_id hâlâ boşsa gönderim atlanır, satır kuyrukta kalır; chat_id gelince saatlik flush
+  (:20) kuyruğu boşaltır. `TELEGRAM_FEEDBACK_CHAT_ID` kurulumu mali `telegram-setup` yardımcısıyla aynıdır. Owner: Kaan.
+- **Ülke taşıması** — Türkiye (main) önce; us/gb/ca/au/nz/uz'ye bu değişiklikte taşınmadı. `docs/ULKE-TASIMA-KUYRUGU.md`
+  kuyruğuna eklendi. Owner: later (ülke kuyruğu taşınırken).

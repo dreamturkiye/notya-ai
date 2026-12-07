@@ -87,6 +87,10 @@
       "schedule": "0 * * * *"
     },
     {
+      "path": "/api/cron/doktor-feedback-flush",
+      "schedule": "20 * * * *"
+    },
+    {
       "path": "/api/monitor/health",
       "schedule": "0 7 * * *"
     },

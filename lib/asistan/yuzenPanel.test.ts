@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { asistanOturumuSuruyor, asistanSayfasiMi, mikrofonEtiketi, sayfaHastaId, sesAktifMi, yuzenPanelGorunur, type YuzenPanelGirdisi } from './yuzenPanel'
+import { asistanOturumuSuruyor, asistanSayfasiMi, doktorSayfasiMi, mikrofonEtiketi, sayfaHastaId, sesAktifMi, yuzenBaslaticiGorunur, yuzenPanelGorunur, type YuzenPanelGirdisi } from './yuzenPanel'
 
 const bos: YuzenPanelGirdisi = { sesDurumu: 'idle', sesMesajiVar: false, yaziliAcik: false, yaziliDoktorMesajiVar: false, pathname: '/dashboard/doktor' }
 
@@ -37,6 +37,35 @@ test('sesli seans sürerken başka sayfada panel görünür, /asistan sayfasınd
 
 test('yol bilinmiyorsa (ilk çizim) panel görünmez', () => {
   assert.equal(yuzenPanelGorunur({ ...bos, sesDurumu: 'listening', pathname: null }), false)
+})
+
+// NOTYA-ASISTAN-YUZEN-02: her doktor sayfasında oturum yokken "A" başlatıcı balonu.
+test('doktorSayfasiMi: yalnız doktor rotaları', () => {
+  assert.equal(doktorSayfasiMi('/dashboard/doktor'), true)
+  assert.equal(doktorSayfasiMi('/dashboard/doktor/randevular'), true)
+  assert.equal(doktorSayfasiMi('/doktor-tools/epikriz'), true)
+  assert.equal(doktorSayfasiMi('/asistan'), false)
+  assert.equal(doktorSayfasiMi('/portal/abc'), false)
+  assert.equal(doktorSayfasiMi('/mali'), false)
+  assert.equal(doktorSayfasiMi('/dashboard/doktorlar'), false)
+  assert.equal(doktorSayfasiMi(null), false)
+})
+
+test('yuzenBaslaticiGorunur: oturum yok + doktor sayfası → görünür; /asistan ve oturum sırasında görünmez', () => {
+  // Oturum yok, doktor sayfası → başlatıcı.
+  assert.equal(yuzenBaslaticiGorunur(bos), true)
+  assert.equal(yuzenBaslaticiGorunur({ ...bos, pathname: '/doktor-tools/hedef-boy' }), true)
+  // /asistan kendi yüzeyi — başlatıcı yok.
+  assert.equal(yuzenBaslaticiGorunur({ ...bos, pathname: '/asistan' }), false)
+  // Doktor dışı rota (mali/portal) — başlatıcı yok.
+  assert.equal(yuzenBaslaticiGorunur({ ...bos, pathname: '/mali' }), false)
+  // Oturum sürerken genişletilebilir panel devralır; başlatıcı gösterilmez (ikisi asla birlikte).
+  for (const sesDurumu of ['connecting', 'listening', 'speaking'] as const) {
+    assert.equal(yuzenBaslaticiGorunur({ ...bos, sesDurumu }), false, sesDurumu)
+    assert.equal(yuzenPanelGorunur({ ...bos, sesDurumu }) && yuzenBaslaticiGorunur({ ...bos, sesDurumu }), false, sesDurumu)
+  }
+  // Yol yoksa başlatıcı yok.
+  assert.equal(yuzenBaslaticiGorunur({ ...bos, pathname: null }), false)
 })
 
 test('yazılı sohbet: açık + doktor soru sormuş → görünür; yalnız açılış selamı ya da kapalı panel → görünmez', () => {
