@@ -99,3 +99,21 @@ chapter'ı) hâlâ pediatri'nin gerisinde ve post-demo kuyruğundadır (OPEN-COM
 `components/klinik/KlinikAracKabugu.tsx` · `lib/db/migrations/226_estetik_cerrahi_foto_cizim.sql` ·
 gold: `specialties/pediatri/*`, `lib/asi/onam/*`, `lib/doktor/aramaAltinSorular.ts`.
 Hiçbir PHI / gerçek hasta yoktur; tüm demo görselleri sentetik "ÖRNEK" silüettir.
+
+---
+
+## Ek: Plastik, Rekonstrüktif ve Estetik Cerrahi (TUS branşı — `plastik-cerrahi`)
+
+2026-12-06 tarihli ek (PR #741, branch `feat/cerrahi-derinlik`). Kaan: doktor demoda `plastik-cerrahi`'yi de görmek isteyebilir. Görsel iş akışı araçları (çizim tuvali, önce/sonra galeri, işleme özel onam/plan) iki cerrahi branşın ORTAK yeteneği olarak bir kez yazıldı ve her birine ayrı kapıyla verildi — başka branşa sızmaz.
+
+| Yetenek | Önce | Sonra (PR #741) | Kanıt / not |
+|---|---|---|---|
+| Foto zaman çizgisi (tarih/etiket) | **Partial** | **Partial** | mevcut `/doktor-tools/plastik-foto` (yalnız tarih+etiket; görsel/çizim yok) |
+| Yara/greft izlem · onam checklist · kohort | **Strong** | **Strong** | `specialties/plastik-cerrahi/*`, `/doktor-tools/plastik-{yara,onam,kohort}` |
+| **Ameliyat öncesi fotoğraf üzerine çizim** | **Missing** | **Strong** | yeni `/doktor-tools/plastik-planlama` → `CerrahiPlanlamaTuvali` (plastik örnek set) |
+| **Önce/sonra galeri + karşılaştırma** | **Missing** | **Strong** | yeni `/doktor-tools/plastik-once-sonra` → `OnceSonraGaleri` |
+| **İşleme özel onam + ameliyat planı + postop takvimi** | **Partial** | **Strong** | yeni `/doktor-tools/plastik-onam-plan` → `EstetikOnamStudyo` + `engines/postop.ts` |
+| Fotoğraf/çizim sunucu kalıcılığı | **Missing** | **Thin** | migration 226 iki branşa da uygun; uygulanmadı (demo localStorage) |
+| Chapter/Yaram klinik derinliği · Ayşe İlk 10 korpusu · intake seti · portal "Ameliyatım" · protokolKutuphanesi resmî kayıt | **Thin/Partial** | **Thin/Partial** | derinlik kuyruğu — OPEN-COMMITMENTS: CERRAHI-DERINLIK |
+
+Sınıflandırma: **iki cerrahi branşa özel** (estetik-cerrahi + plastik-cerrahi), 40 branşa core DEĞİL. Paylaşılan bileşen/motorlar fiziksel olarak `specialties/estetik-cerrahi/` altında ama iki branşa da kapılı; ileride tarafsız bir `cerrahi/` modülüne taşınabilir (OPEN-COMMITMENTS). Görsel araçlar cerrahi-dışı hiçbir branşta render edilmez (gated).
