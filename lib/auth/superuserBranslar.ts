@@ -41,6 +41,27 @@ export function bransDegistirebilir(userId: string | null | undefined): boolean 
 }
 
 /**
+ * BETA-BRANS-SECIM-01 (Kaan, 2026-12-07) — beta boyunca TEK bayrak: her kayıtlı test hekimi,
+ * Kaan ile Dr. Gökhan'daki 40 branş seçiciye ve branş değiştirmeye (tıp ↔ Özel Branş) kavuşur.
+ * Beta bitince tek yerden kapanır: Vercel/`.env.local` → `NEXT_PUBLIC_BETA_BRANS_SECIM` kaldır (ya da 0 yap).
+ * Karar sunucuda verilir (superuser-brans rotası + klinikErisim); bu yalnız o kararın okuduğu bayrak.
+ */
+export function betaBransSecimiAcikMi(): boolean {
+  const v = (process.env.NEXT_PUBLIC_BETA_BRANS_SECIM || '').trim().toLowerCase()
+  return v === '1' || v === 'true' || v === 'on' || v === 'acik' || v === 'açık'
+}
+
+/**
+ * Branş seçiciyi görebilir / branşını değiştirebilir mi? Üç doğrulanmış superuser HER ZAMAN;
+ * beta bayrağı açıkken ek olarak kimliği doğrulanmış HERHANGİ bir hekim (çağıran rota zaten oturum
+ * doğrular, buraya yalnız o oturumun user.id'si gelir). profession_type DEĞİŞMEZ — her şey slug sürer.
+ */
+export function bransSecebilir(userId: string | null | undefined): boolean {
+  if (bransDegistirebilir(userId)) return true
+  return betaBransSecimiAcikMi() && typeof userId === 'string' && userId.trim().length > 0
+}
+
+/**
  * Geçerli branş anahtarı mı? Kaynak, hekimin hesabı açarken seçtiği TEK kanonik kayıt:
  * `KAYIT_BRANS_ANAHTARLARI` (lib/onboarding/kayitBransi.ts) — 30 tıp branşı + 10 Özel Branş = 40,
  * `lib/doktor/specialties.ts` ve `lib/specialties/klinikDikey.ts` ile birebir aynı (kayitBransi.test.ts
@@ -54,10 +75,19 @@ export function gecerliBransMi(anahtar: unknown): anahtar is string {
 /** Üst menüdeki seçicinin iki grubu: "Tıp Branşları" ve altında "Özel Branşlar" — aynı kanonik kayıttan. */
 export type SuperuserBransGrubu = { baslik: string; secenekler: Array<{ anahtar: string; etiket: string }> }
 
-/** Açılır listenin kaynağı — kayıt kayıt aynı 40 branş, iki grup halinde, Türkçe etiketiyle. */
+/** Türkçe sıralama (ç/ğ/ı/i/ö/ş/ü doğru yerde) — seçicideki her grup etikete göre alfabetik. */
+const TR_SIRALAMA = new Intl.Collator('tr', { usage: 'sort' })
+
+/**
+ * Açılır listenin kaynağı — aynı 40 branş, iki grup halinde, Türkçe etiketiyle. Grup sırası sabit
+ * ("Tıp Branşları" önce, "Özel Branşlar" altında); HER grup içindeki seçenekler Türkçe alfabetik
+ * sıralanır — sabitlenmiş/pediatri-önce öğe YOK (Kaan, 2026-12-07).
+ */
 export function bransSecenekleri(): SuperuserBransGrubu[] {
   return KAYIT_BRANS_GRUPLARI.map((g) => ({
     baslik: g.baslik,
-    secenekler: g.secenekler.map((s) => ({ anahtar: s.anahtar, etiket: s.ad })),
+    secenekler: g.secenekler
+      .map((s) => ({ anahtar: s.anahtar, etiket: s.ad }))
+      .sort((a, b) => TR_SIRALAMA.compare(a.etiket, b.etiket)),
   }))
 }

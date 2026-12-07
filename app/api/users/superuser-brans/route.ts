@@ -8,7 +8,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { doktorOturum } from '@/lib/doktor/serverAuth'
-import { bransDegistirebilir, gecerliBransMi, bransSecenekleri } from '@/lib/auth/superuserBranslar'
+import { bransSecebilir, gecerliBransMi, bransSecenekleri } from '@/lib/auth/superuserBranslar'
 import { hekimProfilDusur } from '@/lib/doktor/hekimProfilOnbellek'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   if ('hata' in oturum) return oturum.hata
   const { user, supabase } = oturum
 
-  if (!bransDegistirebilir(user.id)) {
+  if (!bransSecebilir(user.id)) {
     return NextResponse.json({ yetkili: false })
   }
 
@@ -45,8 +45,8 @@ export async function POST(req: NextRequest) {
   if ('hata' in oturum) return oturum.hata
   const { user, supabase } = oturum
 
-  // Bağımsız, açık izin listesi kontrolü — atlanamaz.
-  if (!bransDegistirebilir(user.id)) {
+  // Bağımsız, açık yetki kontrolü — atlanamaz (3 superuser her zaman; beta bayrağı açıkken her hekim).
+  if (!bransSecebilir(user.id)) {
     return NextResponse.json({ error: YETKISIZ }, { status: 403 })
   }
 

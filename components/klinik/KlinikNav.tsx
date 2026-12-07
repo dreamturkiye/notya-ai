@@ -76,8 +76,9 @@ export default function KlinikNav({ clinicName, adminName }: KlinikNavProps) {
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-        {/* Yalnız NOTYA-SUPERUSER-BRANS-01 hesaplarında çizilir (kendini gizler); gerçek klinik yöneticisi için null —
-            Dr. Gökhan Özel Branş yüzündeyken buradan bir tıp branşına geri geçebilsin diye. */}
+        {/* Kendini gizler: yalnız sunucunun yetki verdiği hesapta çizilir (3 superuser her zaman; BETA-BRANS-SECIM-01
+            bayrağı açıkken her test hekimi) — Özel Branş yüzünden bir tıp branşına geri geçebilmek için. Gerçek klinik
+            yöneticisinde /api/users/superuser-brans → yetkili:false döner ve bileşen null çizer. */}
         <BransDegistir />
         <span style={{ fontSize: '13px', color: '#8b7d70' }}>{adminName}</span>
         <button onClick={logout} style={{

@@ -10,6 +10,8 @@ import assert from 'node:assert/strict'
 import {
   SUPERUSER_BRANS_IDS,
   bransDegistirebilir,
+  bransSecebilir,
+  betaBransSecimiAcikMi,
   gecerliBransMi,
   bransSecenekleri,
 } from './superuserBranslar'
@@ -99,6 +101,50 @@ test('açılır liste iki grup verir: 30 Tıp Branşı + 10 Özel Branş = 40, T
   }
   assert.ok(tip.some((s) => s.anahtar === 'pediatri' && s.etiket === 'Pediatri (Çocuk Sağlığı)'))
   assert.ok(tip.some((s) => s.anahtar === 'kadin-hastaliklari-dogum' && s.etiket === 'Kadın Hastalıkları ve Doğum'))
+})
+
+test('seçici Türkçe alfabetik sıralı — sabitlenmiş / pediatri-önce öğe YOK (Kaan, 2026-12-07)', () => {
+  const coll = new Intl.Collator('tr', { usage: 'sort' })
+  const [tipGrup, ozelGrup] = bransSecenekleri()
+
+  // Tıp Branşları: tam tr-alfabetik, pediatri başta değil.
+  const tipEtiket = tipGrup.secenekler.map((s) => s.etiket)
+  assert.deepEqual(tipEtiket, [...tipEtiket].sort((a, b) => coll.compare(a, b)), 'Tıp Branşları tr-alfabetik değil')
+  assert.notEqual(tipGrup.secenekler[0].anahtar, 'pediatri')
+  assert.notEqual(tipEtiket[0], 'Pediatri (Çocuk Sağlığı)')
+  assert.equal(tipEtiket[0], 'Acil Tıp') // Acil < Aile < Anesteziyoloji… — tr-alfabetik ilk
+
+  // Özel Branşlar da tam tr-alfabetik.
+  const ozelEtiket = ozelGrup.secenekler.map((s) => s.etiket)
+  assert.deepEqual(ozelEtiket, [...ozelEtiket].sort((a, b) => coll.compare(a, b)), 'Özel Branşlar tr-alfabetik değil')
+})
+
+test('BETA-BRANS-SECIM-01 — bayrak kapalıyken yalnız 3 superuser; açıkken her kimlikli hekim', () => {
+  const onceki = process.env.NEXT_PUBLIC_BETA_BRANS_SECIM
+  const NORMAL = '419386d9-88b6-455b-a12a-ac422b0cd296' // superuser OLMAYAN gerçekçi hekim kimliği
+
+  // Kapalı (varsayılan): eski davranış — yalnız allow-list.
+  delete process.env.NEXT_PUBLIC_BETA_BRANS_SECIM
+  assert.equal(betaBransSecimiAcikMi(), false)
+  assert.equal(bransSecebilir(KAAN), true)
+  assert.equal(bransSecebilir(GOKHAN2), true)
+  assert.equal(bransSecebilir(NORMAL), false)
+
+  // Açık: kimliği doğrulanmış her hekim; superuser yolu yine çalışır; boş/bozuk yine reddedilir.
+  process.env.NEXT_PUBLIC_BETA_BRANS_SECIM = '1'
+  assert.equal(betaBransSecimiAcikMi(), true)
+  assert.equal(bransSecebilir(KAAN), true)
+  assert.equal(bransSecebilir(NORMAL), true)
+  for (const kotu of [null, undefined, '', '   ']) {
+    assert.equal(bransSecebilir(kotu as string | null | undefined), false, String(kotu))
+  }
+
+  // Beta YALNIZ seçici kapısını açar — superuser allow-list büyümez, gecerliBransMi değişmez.
+  assert.equal(bransDegistirebilir(NORMAL), false)
+  assert.equal(SUPERUSER_BRANS_IDS.length, 3)
+
+  if (onceki === undefined) delete process.env.NEXT_PUBLIC_BETA_BRANS_SECIM
+  else process.env.NEXT_PUBLIC_BETA_BRANS_SECIM = onceki
 })
 
 test('Özel Branştan müttefik seçilince tanı/tetkik kilidi (muttefikMeslekMi) korunur', () => {
