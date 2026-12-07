@@ -1,25 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+// MALI-EKIP-01: staff-aware resolution — a logged-in office staff member acts for their employing müşavir
+// (not their own empty id), bounded by their role (central matrix) and mükellef scope. The müşavir is
+// resolved exactly as before.
+import { maliEkipKullanici, musteriKapsamindaMi } from '@/lib/mali/musteri-dosyasi/sunucu'
 
 const getSupabase = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 
-async function getUser(req: NextRequest) {
-  const auth = req.headers.get('Authorization')?.replace('Bearer ', '')
-  if (!auth) return null
-  const sb = getSupabase()
-  const { data: { user }, error } = await sb.auth.getUser(auth)
-  if (error || !user) return null
-  return user
-}
-
 export async function GET(req: NextRequest) {
   try {
-    const user = await getUser(req)
-    if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
     const sb = getSupabase()
+    const ekip = await maliEkipKullanici(req, sb)
+    if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
     const id = req.nextUrl.searchParams.get('id')
-    let q = sb.from('mali_musteriler').select('*').eq('musavir_id', user.id).eq('is_active', true).order('sirket_adi')
+    if (id && !musteriKapsamindaMi(ekip, id)) return NextResponse.json({ error: 'Müşteri bulunamadı.' }, { status: 404 })
+    let q = sb.from('mali_musteriler').select('*').eq('musavir_id', ekip.musavirId).eq('is_active', true).order('sirket_adi')
     if (id) q = (q as any).eq('id', id)
+    // A scoped staff member sees only the mükellefler in their allow-list.
+    if (!ekip.tumMusteriler) q = (q as any).in('id', ekip.musteriKapsami.length ? ekip.musteriKapsami : ['00000000-0000-0000-0000-000000000000'])
     const { data, error } = await q
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true, data })
@@ -28,12 +26,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getUser(req)
-    if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    const sb = getSupabase()
+    const ekip = await maliEkipKullanici(req, sb)
+    if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    const user = { id: ekip.musavirId }
     const body = await req.json()
     const { sirket_adi, vergi_no, yetkili_kisi, telefon, email, faaliyet_alani, sirket_turu, notlar } = body
     if (!sirket_adi?.trim()) return NextResponse.json({ error: 'Sirket adi gerekli' }, { status: 400 })
-    const sb = getSupabase()
     const { data, error } = await sb.from('mali_musteriler').insert({
       musavir_id: user.id,
       sirket_adi: sirket_adi.trim(),
@@ -53,11 +52,14 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
   try {
-    const user = await getUser(req)
-    if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    const sb0 = getSupabase()
+    const ekip = await maliEkipKullanici(req, sb0)
+    if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    const user = { id: ekip.musavirId }
     const body = await req.json()
     const id = body?.id
     if (!id) return NextResponse.json({ error: 'ID gerekli' }, { status: 400 })
+    if (!musteriKapsamindaMi(ekip, id)) return NextResponse.json({ error: 'Müşteri bulunamadı.' }, { status: 404 })
     const izin = ['sirket_adi', 'vergi_no', 'yetkili_kisi', 'telefon', 'email', 'faaliyet_alani', 'sirket_turu', 'notlar', 'muhasebe_sistemi', 'baglanti_tipi'] as const
     const guncel: Record<string, unknown> = { updated_at: new Date().toISOString() }
     for (const alan of izin) {
@@ -79,11 +81,14 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getUser(req)
-    if (!user) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    const sb = getSupabase()
+    const ekip = await maliEkipKullanici(req, sb)
+    if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+    // MALI-EKIP-01: silme (mükellef arşivleme) yalnız müşavire aittir; personel silemez.
+    if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Mükellef silme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
+    const user = { id: ekip.musavirId }
     const id = req.nextUrl.searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'ID gerekli' }, { status: 400 })
-    const sb = getSupabase()
     const { error } = await sb.from('mali_musteriler')
       .update({ is_active: false }).eq('id', id).eq('musavir_id', user.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
