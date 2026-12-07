@@ -17,7 +17,7 @@ import { readdirSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { TUM_DOKTOR_ARACLARI } from '@/lib/doktor/doktorAraclari'
 import { bransEtiketi } from '@/lib/doktor/bransAdlari'
-import { NAV_TOHUMLARI } from './navKaynak'
+import { NAV_TOHUMLARI, MALI_ARAC_SOZLUK } from './navKaynak'
 import type { YardimGirisi, YardimKb, YardimMeslek } from './tipler'
 
 /** app/** altında doğrudan bir sayfası olan (dinamik/[param] ve yazdır hariç) rota slug'larını toplar. */
@@ -108,18 +108,22 @@ export function yardimKbUret(kokDizin: string): YardimKb {
     })
   }
 
-  // 4) Mali / Avukat araç sayfaları — rota ağacından (menü hedefleri 1. adımda eklendi).
+  // 4) Mali / Avukat araç sayfaları — rota ağacından (menü hedefleri 1. adımda eklendi). Mali araçları
+  //    için KÜRATE sözlük (MALI_ARAC_SOZLUK) varsa gerçek başlık/özet/adım kullanılır; yoksa slug'dan
+  //    türetilir (yeni araç sayfası yine otomatik listelenir — kendini kurar, uydurma yok).
   for (const [meslek, dizin] of [['mali_musavirlik', 'app/mali-tools'], ['avukat', 'app/avukat']] as const) {
     for (const slug of aracSayfalari(kokDizin, dizin)) {
       const rota = `/${dizin.replace('app/', '')}/${slug}`
-      const baslik = slugBaslik(slug)
+      const kurate = meslek === 'mali_musavirlik' ? MALI_ARAC_SOZLUK[slug] : undefined
+      const baslik = kurate?.baslik ?? slugBaslik(slug)
+      const nasil = kurate?.nasil ?? [`Sol menüden Araçlar’a dokunun.`, `${baslik} aracını açın.`]
+      const ozet = kurate?.ozet ?? `${baslik}.`
+      const anahtarlar = kurate?.anahtarlar ?? [baslik.toLocaleLowerCase('tr'), ...slug.split('-')]
       ekle({
         id: anahtarlardanId(meslek, 'arac', slug),
         meslek, tur: 'arac', baslik, rota,
-        menuYolu: `Menü → Araçlar → ${baslik}`,
-        nasil: [`Menüden Araçlar’a dokunun.`, `${baslik} aracını açın.`],
-        ozet: `${baslik}.`,
-        anahtarlar: [baslik.toLocaleLowerCase('tr'), ...slug.split('-')],
+        menuYolu: `Sol menü → Araçlar → ${baslik}`,
+        nasil, ozet, anahtarlar,
         branslar: null,
       })
     }

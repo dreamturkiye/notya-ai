@@ -219,42 +219,375 @@ export const DOKTOR_AKIS: NavTohumu[] = [
   },
 ]
 
-/** MALİ MÜŞAVİRLİK — sol menü (MaliNav ile aynı rotalar). */
+/**
+ * MALİ MÜŞAVİRLİK — sol menü hedefleri (MaliChrome navItems ile BİREBİR aynı rotalar) + Ayarlar
+ * hub'ının tüm alt sayfaları. Her `rota` gerçek bir app/** sayfasına işaret eder (kapsam-mali testi
+ * bunu MaliChrome navItems'a ve app rota ağacına karşı doğrular). Mali Türkiye'ye özeldir
+ * (docs/ULKE-TASIMA-KUYRUGU.md) — ülke sürümlerine taşınmaz.
+ */
 export const MALI_NAV: NavTohumu[] = [
   {
-    tur: 'nav', anahtar: 'mali-asistan', baslik: 'Uzman Derya (Asistan)', rota: '/asistan/mali',
-    menuYolu: 'Menü → Uzman Derya',
-    nasil: ['Menüden Uzman Derya’ya dokunun.', 'Beyan takvimi, mevzuat arama ve müşteri soruları için sesli veya yazılı konuşun.'],
-    ozet: 'Mali müşavirlik asistanı ile sesli/yazılı çalışma.',
-    anahtarlar: ['derya', 'asistan', 'danış', 'sesli', 'sohbet'],
+    tur: 'nav', anahtar: 'mali-asistan', baslik: 'Uzman Derya (Sesli Asistan)', rota: '/asistan/mali',
+    menuYolu: 'Sol menü → Uzman Derya’ya sor',
+    nasil: [
+      'Sol menüden Uzman Derya’ya sor’a dokunun.',
+      'Mikrofona dokunup konuşun; Derya beyan takvimi, mevzuat ve mükellef soruları için sesli yanıt verir.',
+      'Bir işlemi onay kartıyla yaptırmak isterseniz Derya ile yazış ekranını kullanın (sesli yüzeyde kart gösterilmez).',
+    ],
+    ozet: 'Uzman Derya ile sesli çalışma ekranı.',
+    anahtarlar: ['derya', 'asistan', 'sesli', 'mikrofon', 'danış', 'konuş'],
   },
   {
-    tur: 'nav', anahtar: 'mali-araclar', baslik: 'Araçlar', rota: '/mali-tools',
-    menuYolu: 'Menü → Araçlar',
-    nasil: ['Menüden Araçlar’a dokunun.', 'Beyan takvimi, KDV iade, bordro, e-beyan gibi araçlar burada toplanır.'],
-    ozet: 'Mali müşavirlik araçları.',
-    anahtarlar: ['araç', 'araçlar', 'kdv', 'bordro', 'beyan', 'e-beyan'],
+    tur: 'nav', anahtar: 'mali-sohbet', baslik: 'Derya ile yazış', rota: '/dashboard/mali/sohbet',
+    menuYolu: 'Sol menü → Derya ile yazış',
+    nasil: [
+      'Sol menüden Derya ile yazış’a dokunun.',
+      'Üstten aktif mükellefi seçin; sonra bir iş isteyin ya da soru sorun.',
+      'Derya bir iş önerdiğinde onay kartını hazırlar — siz Kaydet’e dokununca kaydedilir (beyan gönderimi her zaman sizde kalır).',
+    ],
+    ozet: 'Derya ile yazılı, işlem kartlı sohbet ekranı.',
+    anahtarlar: ['yazış', 'yazılı', 'sohbet', 'derya ile yazış', 'onay kartı', 'işlem'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-anasayfa', baslik: 'Ana Sayfa', rota: '/dashboard/mali',
+    menuYolu: 'Sol menü → Ana Sayfa',
+    nasil: [
+      'Sol menüden Ana Sayfa’ya dokunun.',
+      'Yaklaşan beyan tarihlerini, bekleyen görevleri ve bir bakışta büro özetini görürsünüz.',
+    ],
+    ozet: 'Büroya bakış: yaklaşan beyanlar, görevler, özet.',
+    anahtarlar: ['ana sayfa', 'anasayfa', 'özet', 'gösterge', 'dashboard', 'bugün'],
   },
   {
     tur: 'nav', anahtar: 'mali-musteriler', baslik: 'Müşteriler', rota: '/dashboard/mali/musteriler',
-    menuYolu: 'Menü → Müşteriler',
-    nasil: ['Menüden Müşteriler’e dokunun.', 'Müşteri listesini ve dosyalarını yönetin; yeni müşteri için + Müşteri’yi kullanın.'],
-    ozet: 'Müşteri listesi ve dosyaları.',
-    anahtarlar: ['müşteri', 'müşteriler', 'mükellef', 'liste'],
+    menuYolu: 'Sol menü → Müşteriler',
+    nasil: [
+      'Sol menüden Müşteriler’e dokunun.',
+      'Listeden bir müşteriyi (mükellefi) seçince dosyası açılır: kimlik/vergi bilgileri, belgeler, beyan geçmişi ve görevler.',
+      'Yeni müşteri için Müşteri ekle’yi kullanın.',
+    ],
+    ozet: 'Müşteri (mükellef) listesi ve müşteri dosyaları.',
+    anahtarlar: ['müşteri', 'müşteriler', 'mükellef', 'liste', 'dosya', 'müşteri dosyası'],
   },
   {
-    tur: 'nav', anahtar: 'mali-rapor', baslik: 'Aylık Rapor', rota: '/dashboard/mali/aylik-rapor',
-    menuYolu: 'Menü → Rapor',
-    nasil: ['Menüden Rapor’a dokunun.', 'Aylık özet raporlarını görüntüleyin.'],
-    ozet: 'Aylık mali raporlar.',
-    anahtarlar: ['rapor', 'aylık', 'özet'],
+    tur: 'nav', anahtar: 'mali-musteri-ekle', baslik: 'Müşteri ekle', rota: '/dashboard/mali/musteri-ekle',
+    menuYolu: 'Sol menü → Müşteri ekle',
+    nasil: [
+      'Sol menüden Müşteri ekle’ye dokunun.',
+      'Unvan, vergi no, şirket türü ve iletişim bilgilerini girin.',
+      'Kaydedin — mükellef artık listenizde ve dosyası açıktır.',
+    ],
+    ozet: 'Yeni müşteri (mükellef) kaydı açma.',
+    anahtarlar: ['müşteri ekle', 'yeni müşteri', 'mükellef ekle', 'kayıt', 'vergi no'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-gorusme', baslik: 'Görüşme', rota: '/session/mali',
+    menuYolu: 'Sol menü → Görüşme',
+    nasil: [
+      'Sol menüden Görüşme’ye dokunun.',
+      'Mükellef görüşmesi/çalışma oturumunu burada yürütürsünüz; Derya anlattıklarınızı düzenli bir çıktıya çevirir.',
+    ],
+    ozet: 'Mükellef görüşme / çalışma oturumu alanı.',
+    anahtarlar: ['görüşme', 'oturum', 'session', 'çalışma'],
   },
   {
     tur: 'nav', anahtar: 'mali-belge', baslik: 'Belge Yükle', rota: '/dashboard/mali/ingestion',
-    menuYolu: 'Menü → Belge Yükle',
-    nasil: ['Menüden Belge Yükle’ye dokunun.', 'Müşteri belgelerini yükleyin; sistem işlemeye hazırlar.'],
-    ozet: 'Müşteri belgelerini yükleme.',
-    anahtarlar: ['belge', 'yükle', 'fiş', 'fatura', 'ingestion'],
+    menuYolu: 'Sol menü → Belge Yükle',
+    nasil: [
+      'Sol menüden Belge Yükle’ye dokunun.',
+      'Müşteri fiş, fatura, Z raporu veya banka ekstresini yükleyin.',
+      'Sistem belgeyi okur ve İnceleme kuyruğuna taslak olarak hazırlar.',
+    ],
+    ozet: 'Müşteri belgelerini (fiş/fatura/ekstre) yükleme.',
+    anahtarlar: ['belge', 'yükle', 'fiş', 'fatura', 'ekstre', 'ingestion', 'belge yükle'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-takvim', baslik: 'Takvim', rota: '/dashboard/mali/takvim',
+    menuYolu: 'Sol menü → Takvim',
+    nasil: [
+      'Sol menüden Takvim’e dokunun.',
+      'Tüm mükellefler için yaklaşan beyan ve bildirim tarihlerini takvim panosunda görürsünüz.',
+    ],
+    ozet: 'Büro takvim panosu — yaklaşan beyan ve görev tarihleri.',
+    anahtarlar: ['takvim', 'beyan takvimi', 'tarih', 'pano', 'son gün'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-gorevler', baslik: 'Görevler', rota: '/dashboard/mali/gorevler',
+    menuYolu: 'Sol menü → Görevler',
+    nasil: [
+      'Sol menüden Görevler’e dokunun.',
+      'Açık, biten ve mükellefe bağlı görevleri listeler; yeni görev ekleyebilir, durumlarını güncelleyebilirsiniz.',
+    ],
+    ozet: 'Büro görev listesi (mükellef bazlı iş takibi).',
+    anahtarlar: ['görev', 'görevler', 'iş', 'yapılacak', 'takip'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-hatirlatma', baslik: 'Hatırlatma', rota: '/dashboard/mali/hatirlatma',
+    menuYolu: 'Sol menü → Hatırlatma',
+    nasil: [
+      'Sol menüden Hatırlatma’ya dokunun.',
+      'Beyan son günü, ödeme veya mükellef işi için hatırlatma kurun; zamanı gelince uyarılırsınız.',
+    ],
+    ozet: 'Beyan/iş hatırlatmalarını kurma ve görme.',
+    anahtarlar: ['hatırlatma', 'hatırlat', 'uyarı', 'son gün', 'anımsat'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-rapor', baslik: 'Rapor', rota: '/dashboard/mali/aylik-rapor',
+    menuYolu: 'Sol menü → Rapor',
+    nasil: [
+      'Sol menüden Rapor’a dokunun.',
+      'Aylık büro özetini, mükellef hareketlerini ve beyan durumlarını görürsünüz.',
+    ],
+    ozet: 'Aylık mali/büro özet raporları.',
+    anahtarlar: ['rapor', 'aylık rapor', 'özet', 'rapor al'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-araclar', baslik: 'Araçlar', rota: '/mali-tools',
+    menuYolu: 'Sol menü → Araçlar',
+    nasil: [
+      'Sol menüden Araçlar’a dokunun.',
+      'Beyan takvimi, KDV/e-Beyan, bordro, MASAK, enflasyon muhasebesi, vergi cezası ve müşteri portalı gibi araçlar burada toplanır.',
+    ],
+    ozet: 'Mali müşavirlik araçlarının toplandığı sayfa.',
+    anahtarlar: ['araç', 'araçlar', 'tool', 'araç menüsü'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-arsiv', baslik: 'Arşiv', rota: '/dashboard/mali/belgeler',
+    menuYolu: 'Sol menü → Arşiv',
+    nasil: [
+      'Sol menüden Arşiv’e dokunun.',
+      'Yüklenmiş ve işlenmiş tüm belgeleri (Belge Arşivi) mükellefe ve tarihe göre arayıp görüntülersiniz.',
+    ],
+    ozet: 'İşlenmiş belgelerin arşivi (Belge Arşivi).',
+    anahtarlar: ['arşiv', 'belge arşivi', 'belgeler', 'geçmiş belge'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-inceleme', baslik: 'İnceleme', rota: '/dashboard/mali/review',
+    menuYolu: 'Sol menü → İnceleme',
+    nasil: [
+      'Sol menüden İnceleme’ye dokunun.',
+      'Yüklenen belgelerden çıkan taslakları (İnceleme Kuyruğu) okuyup onaylar ya da düzeltirsiniz; onaysız kayda geçmez.',
+    ],
+    ozet: 'Belge taslaklarının onay kuyruğu (İnceleme Kuyruğu).',
+    anahtarlar: ['inceleme', 'inceleme kuyruğu', 'onay', 'taslak', 'kontrol'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-mutabakat', baslik: 'Mutabakat', rota: '/dashboard/mali/mutabakat',
+    menuYolu: 'Sol menü → Mutabakat',
+    nasil: [
+      'Sol menüden Mutabakat’a dokunun.',
+      'Banka/POS ekstresi satırlarını Z raporu, fatura ve fişlerle eşleştirir; farkları görürsünüz.',
+    ],
+    ozet: 'Banka/POS mutabakatı — ekstre ile belge eşleştirme.',
+    anahtarlar: ['mutabakat', 'banka', 'ekstre', 'eşleştir', 'pos'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-sihirli-uclu', baslik: 'Sihirli Üçlü', rota: '/dashboard/mali/sihirli-uclu',
+    menuYolu: 'Sol menü → Araçlar → Z Raporu & Fiş',
+    nasil: [
+      'Z Raporu, gider fişi ve banka ekstresini yükleyin.',
+      'Sistem dip-toplamı doğrular ve otomatik fiş/yevmiye taslağı ile banka eşleştirmesi hazırlar.',
+      'Taslakları İnceleme’de onaylarsınız.',
+    ],
+    ozet: 'Z Raporu · Fiş · Banka — tek akışta işleme.',
+    anahtarlar: ['sihirli üçlü', 'z raporu', 'fiş', 'banka', 'yevmiye'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar', baslik: 'Ayarlar', rota: '/dashboard/mali/ayarlar',
+    menuYolu: 'Sol menü → Ayarlar',
+    nasil: [
+      'Sol menüden Ayarlar’a dokunun.',
+      'Hesap, Derya asistanı, bildirimler, iletişim, bağlantılar/kimlik kasası, ekip, plan ve KVKK ayarlarını buradan açarsınız.',
+    ],
+    ozet: 'Kurulum/idare kapısı: hesap, asistan, bildirim, iletişim, ekip, plan, KVKK.',
+    anahtarlar: ['ayar', 'ayarlar', 'kurulum', 'tercih'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-hesap', baslik: 'Hesabım', rota: '/dashboard/mali/ayarlar/hesap',
+    menuYolu: 'Sol menü → Ayarlar → Hesabım',
+    nasil: ['Ayarlar’ı açın, Hesabım’a gidin.', 'Ad, unvan, oda bilgisi ve profil fotoğrafınızı düzenlersiniz.'],
+    ozet: 'Müşavir hesap ve profil bilgileri.',
+    anahtarlar: ['hesap', 'hesabım', 'profil', 'ad', 'unvan'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-profil', baslik: 'Profil', rota: '/dashboard/mali/ayarlar/profil',
+    menuYolu: 'Sol menü → Ayarlar → Profil',
+    nasil: ['Ayarlar’ı açın, Profil’e gidin.', 'Büro/müşavir profil detaylarını düzenlersiniz.'],
+    ozet: 'Büro/müşavir profil detayları.',
+    anahtarlar: ['profil', 'büro bilgisi', 'müşavir profili'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-asistan', baslik: 'Derya ayarları', rota: '/dashboard/mali/ayarlar/asistan',
+    menuYolu: 'Sol menü → Ayarlar → Derya',
+    nasil: ['Ayarlar’ı açın, Derya’ya gidin.', 'Asistan tercihlerini (hitap, çalışma biçimi) ayarlarsınız.'],
+    ozet: 'Uzman Derya asistan tercihleri.',
+    anahtarlar: ['derya ayarı', 'asistan ayarı', 'hitap', 'tercih'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-ogrenme', baslik: 'Derya öğrenme & hafıza', rota: '/dashboard/mali/ayarlar/ogrenme',
+    menuYolu: 'Sol menü → Ayarlar → Derya öğrenme & hafıza',
+    nasil: ['Ayarlar’ı açın, Derya öğrenme & hafıza’ya gidin.', 'Derya’nın sizden öğrendiklerini görür ve yönetirsiniz.'],
+    ozet: 'Derya’nın öğrenme/hafıza kayıtları.',
+    anahtarlar: ['öğrenme', 'hafıza', 'derya hafıza', 'öğrendikleri'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-bildirimler', baslik: 'Bildirimler', rota: '/dashboard/mali/ayarlar/bildirimler',
+    menuYolu: 'Sol menü → Ayarlar → Bildirimler',
+    nasil: ['Ayarlar’ı açın, Bildirimler’e gidin.', 'Hangi hatırlatma ve uyarıların size geleceğini seçersiniz.'],
+    ozet: 'Bildirim/hatırlatma tercihleri.',
+    anahtarlar: ['bildirim', 'bildirimler', 'uyarı tercihi'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-iletisim', baslik: 'İletişim', rota: '/dashboard/mali/ayarlar/iletisim',
+    menuYolu: 'Sol menü → Ayarlar → İletişim',
+    nasil: ['Ayarlar’ı açın, İletişim’e gidin.', 'Müşterilere gidecek e-posta/WhatsApp gönderim ayarlarını yönetirsiniz.'],
+    ozet: 'Müşteri iletişimi (e-posta/WhatsApp) ayarları.',
+    anahtarlar: ['iletişim', 'e-posta', 'whatsapp', 'gönderim'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-baglantilar', baslik: 'Bağlantılar (Kimlik Kasası)', rota: '/dashboard/mali/ayarlar/baglantilar',
+    menuYolu: 'Sol menü → Ayarlar → Bağlantılar',
+    nasil: [
+      'Ayarlar’ı açın, Bağlantılar’a gidin.',
+      'GİB, e-Devlet, SGK gibi dış servis bağlantılarını ve kimlik/erişim bilgilerini (Kimlik Kasası) güvenle saklarsınız.',
+    ],
+    ozet: 'Dış servis bağlantıları ve Kimlik Kasası.',
+    anahtarlar: ['bağlantı', 'bağlantılar', 'kimlik kasası', 'entegrasyon', 'gib', 'e-devlet'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-ekip', baslik: 'Ekip (Büro kullanıcıları)', rota: '/dashboard/mali/ayarlar/ekip',
+    menuYolu: 'Sol menü → Ayarlar → Ekip',
+    nasil: ['Ayarlar’ı açın, Ekip’e gidin.', 'Büro kullanıcılarını ve rollerini yönetir, yeni kullanıcı eklersiniz.'],
+    ozet: 'Büro kullanıcıları ve roller.',
+    anahtarlar: ['ekip', 'kullanıcı', 'rol', 'büro kullanıcısı', 'personel'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-davet', baslik: 'Davet', rota: '/dashboard/mali/ayarlar/davet',
+    menuYolu: 'Sol menü → Ayarlar → Davet',
+    nasil: ['Ayarlar’ı açın, Davet’e gidin.', 'Büroya yeni bir kullanıcıyı davet bağlantısıyla çağırırsınız.'],
+    ozet: 'Büroya kullanıcı daveti.',
+    anahtarlar: ['davet', 'davet et', 'kullanıcı davet'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-plan', baslik: 'Plan', rota: '/dashboard/mali/ayarlar/plan',
+    menuYolu: 'Sol menü → Ayarlar → Plan',
+    nasil: ['Ayarlar’ı açın, Plan’a gidin.', 'Aboneliğinizi ve plan detaylarını görürsünüz.'],
+    ozet: 'Abonelik/plan bilgisi.',
+    anahtarlar: ['plan', 'abonelik', 'paket'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-veri-kvkk', baslik: 'Veri & KVKK', rota: '/dashboard/mali/ayarlar/veri-kvkk',
+    menuYolu: 'Sol menü → Ayarlar → Veri & KVKK',
+    nasil: ['Ayarlar’ı açın, Veri & KVKK’ya gidin.', 'KVKK/veri tercihlerini ve veri işleme ayarlarını yönetirsiniz.'],
+    ozet: 'Veri ve KVKK ayarları.',
+    anahtarlar: ['kvkk', 'veri', 'gizlilik', 'veri işleme'],
+  },
+  {
+    tur: 'nav', anahtar: 'mali-ayarlar-disa-aktar', baslik: 'Dışa Aktar', rota: '/dashboard/mali/ayarlar/disa-aktar',
+    menuYolu: 'Sol menü → Ayarlar → Dışa Aktar',
+    nasil: ['Ayarlar’ı açın, Dışa Aktar’a gidin.', 'Büro/mükellef verilerini dışa aktarırsınız.'],
+    ozet: 'Veri dışa aktarma.',
+    anahtarlar: ['dışa aktar', 'export', 'veri aktar', 'indir'],
+  },
+]
+
+/** MALİ MÜŞAVİRLİK — temel akışlar (nasıl yapılır). Araçlar/menü hedefinden farklı: birden çok ekrana yayılır. */
+export const MALI_AKIS: NavTohumu[] = [
+  {
+    tur: 'akis', anahtar: 'musteri-ekle', baslik: 'Yeni müşteri (mükellef) ekleme', rota: '/dashboard/mali/musteri-ekle',
+    menuYolu: 'Sol menü → Müşteri ekle',
+    nasil: [
+      'Sol menüden Müşteri ekle’ye dokunun.',
+      'Unvan, vergi no, şirket türü ve iletişim bilgilerini girin.',
+      'Kaydedin — ya da Derya ile yazış’ta “yeni mükellef ekle…” deyin, Derya onay kartını hazırlasın.',
+    ],
+    ozet: 'Müşteri ekle ekranından ya da Derya’ya söyleyerek yeni mükellef açma.',
+    anahtarlar: ['müşteri ekle', 'mükellef ekle', 'yeni müşteri', 'yeni mükellef', 'müşteri kaydı', 'mükellef aç'],
+  },
+  {
+    tur: 'akis', anahtar: 'musteri-dosyasi', baslik: 'Müşteri dosyasını açma', rota: '/dashboard/mali/musteriler',
+    menuYolu: 'Sol menü → Müşteriler → müşteri seç',
+    nasil: [
+      'Sol menüden Müşteriler’e dokunun.',
+      'Listeden mükellefi seçin; dosyası açılır (kimlik/vergi, belgeler, beyan geçmişi, görevler).',
+    ],
+    ozet: 'Müşteriler listesinden bir mükellefin dosyasını açma.',
+    anahtarlar: ['müşteri dosyası', 'mükellef dosyası', 'dosya aç', 'müşteri aç', 'müşteri bul'],
+  },
+  {
+    tur: 'akis', anahtar: 'belge-yukle', baslik: 'Belge yükleme', rota: '/dashboard/mali/ingestion',
+    menuYolu: 'Sol menü → Belge Yükle',
+    nasil: [
+      'Sol menüden Belge Yükle’ye dokunun.',
+      'Fiş, fatura, Z raporu ya da banka ekstresini yükleyin.',
+      'Belge okunup İnceleme kuyruğuna taslak olarak düşer; oradan onaylarsınız.',
+    ],
+    ozet: 'Belge Yükle → İnceleme kuyruğunda onay.',
+    anahtarlar: ['belge yükle', 'fiş yükle', 'fatura yükle', 'ekstre yükle', 'belge ekle'],
+  },
+  {
+    tur: 'akis', anahtar: 'portal-ver', baslik: 'Müşteri portalını (PIN/OTP) mükellefe verme', rota: '/mali-tools/portal',
+    menuYolu: 'Sol menü → Araçlar → Müşteri Portalı',
+    nasil: [
+      'Araçlar → Müşteri Portalı’nı açın.',
+      'Mükellefi seçin; isterseniz erişim için bir PIN belirleyin.',
+      'Portal bağlantısını mükellefe iletin — mükellef PIN ve e-posta OTP ile güvenle girer, Uzman Derya’ya 7/24 soru sorar.',
+    ],
+    ozet: 'Araçlar → Müşteri Portalı → mükellefe bağlantı + PIN/OTP erişimi.',
+    anahtarlar: ['müşteri portalı', 'portal ver', 'portal', 'pin', 'otp', 'müşteriye portal', 'müşteri erişimi'],
+  },
+  {
+    tur: 'akis', anahtar: 'hatirlatma-kur', baslik: 'Hatırlatma kurma', rota: '/dashboard/mali/hatirlatma',
+    menuYolu: 'Sol menü → Hatırlatma',
+    nasil: [
+      'Sol menüden Hatırlatma’ya dokunun.',
+      'Beyan son günü, ödeme ya da mükellef işi için tarih ve not girip hatırlatma kurun.',
+      'Ya da Derya ile yazış’ta “… için … tarihinde hatırlat” deyin; Derya onay kartını hazırlar.',
+    ],
+    ozet: 'Hatırlatma ekranından ya da Derya’ya söyleyerek hatırlatma kurma.',
+    anahtarlar: ['hatırlatma kur', 'hatırlat', 'anımsat', 'son gün hatırlat', 'uyarı kur'],
+  },
+  {
+    tur: 'akis', anahtar: 'mutabakat-yap', baslik: 'Banka mutabakatı (eşleştirme)', rota: '/dashboard/mali/mutabakat',
+    menuYolu: 'Sol menü → Mutabakat',
+    nasil: [
+      'Sol menüden Mutabakat’a dokunun.',
+      'Banka/POS ekstresini yükleyin; sistem satırları Z raporu, fatura ve fişlerle eşleştirir.',
+      'Eşleşmeyen farkları gözden geçirip düzeltirsiniz.',
+    ],
+    ozet: 'Ekstre satırlarını belgelerle eşleştirip farkları görme.',
+    anahtarlar: ['mutabakat yap', 'banka eşleştir', 'ekstre eşleştir', 'pos eşleştir', 'banka mutabakatı'],
+  },
+  {
+    tur: 'akis', anahtar: 'gorev-olustur', baslik: 'Görev oluşturma', rota: '/dashboard/mali/gorevler',
+    menuYolu: 'Sol menü → Görevler',
+    nasil: [
+      'Sol menüden Görevler’e dokunun.',
+      'Yeni görev ekleyin: mükellef, iş ve son tarih; durumunu takip edin.',
+    ],
+    ozet: 'Büro görevini oluşturma ve takip.',
+    anahtarlar: ['görev oluştur', 'görev ekle', 'iş ekle', 'yapılacak ekle'],
+  },
+  {
+    tur: 'akis', anahtar: 'derya-is', baslik: 'Derya’ya iş yaptırma (onay kartı)', rota: '/dashboard/mali/sohbet',
+    menuYolu: 'Sol menü → Derya ile yazış',
+    nasil: [
+      'Sol menüden Derya ile yazış’a dokunun.',
+      'Aktif mükellefi seçip bir iş isteyin (örn. mükellef kaydı, bilgi güncelleme, hatırlatma, fiş/banka eşleştirme).',
+      'Derya onay kartını hazırlar; Kaydet’e dokununca işlenir — beyan gönderimi ve e-imza her zaman sizde kalır.',
+    ],
+    ozet: 'Derya ile yazış’ta iş isteyip onay kartıyla kaydetme.',
+    anahtarlar: ['derya iş', 'derya yaptır', 'onay kartı', 'iş yaptır', 'derya ile yaptır'],
+  },
+  {
+    tur: 'akis', anahtar: 'ekip-davet', baslik: 'Büroya kullanıcı davet etme', rota: '/dashboard/mali/ayarlar/ekip',
+    menuYolu: 'Sol menü → Ayarlar → Ekip',
+    nasil: [
+      'Ayarlar → Ekip’i açın.',
+      'Yeni kullanıcı ekleyip rolünü seçin; davet bağlantısı Davet ekranından gider.',
+    ],
+    ozet: 'Ekip ekranından büro kullanıcısı ekleme/davet.',
+    anahtarlar: ['kullanıcı ekle', 'ekip ekle', 'büroya davet', 'kullanıcı davet', 'rol ver'],
   },
 ]
 
@@ -269,8 +602,83 @@ export const AVUKAT_NAV: NavTohumu[] = [
   },
 ]
 
+/**
+ * MALİ ARAÇ SÖZLÜĞÜ — mali-tools/<slug> sayfaları için KÜRATE başlık/özet/adım/anahtar. Üreteç
+ * (uret.ts 4. adım) bir slug'ı app/mali-tools rota ağacında bulduğunda, burada bir karşılığı varsa onu
+ * kullanır; yoksa slug'dan türetir (kendini kurar: yeni araç sayfası geldiği gün yine listelenir).
+ * Başlıklar app/mali-tools/page.tsx tile kataloğundaki gerçek adlardır — uydurma yok.
+ */
+export interface MaliAracTohumu {
+  baslik: string
+  ozet: string
+  nasil?: string[]
+  anahtarlar?: string[]
+}
+export const MALI_ARAC_SOZLUK: Record<string, MaliAracTohumu> = {
+  'takvim': {
+    baslik: 'Beyan Takvimi',
+    ozet: 'Tüm mükellefler için yaklaşan KDV, Muhtasar ve kurumlar vergisi tarihleri.',
+    anahtarlar: ['beyan takvimi', 'takvim', 'kdv', 'muhtasar', 'son gün', 'beyan tarihi'],
+  },
+  'bordro': {
+    baslik: 'Bordro Hesaplayıcı',
+    ozet: '2026 parametreleriyle net maaş, SGK, kıdem ve işveren maliyeti hesabı.',
+    anahtarlar: ['bordro', 'maaş', 'sgk', 'kıdem', 'işveren maliyeti', 'net maaş'],
+  },
+  'ebeyan': {
+    baslik: 'GİB e-Beyan',
+    ozet: 'KDV hesaplama, iade tespiti ve GİB e-beyan sistemi entegrasyon rehberi.',
+    anahtarlar: ['e-beyan', 'ebeyan', 'gib', 'kdv hesaplama', 'beyan'],
+  },
+  'edevlet': {
+    baslik: 'e-Devlet Rehberi',
+    ozet: 'Vergi borcu, SGK prim, KOSGEB belgesi ve ticaret sicil sorgulama adım adım.',
+    anahtarlar: ['e-devlet', 'edevlet', 'vergi borcu', 'sgk prim', 'ticaret sicil', 'sorgula'],
+  },
+  'masak': {
+    baslik: 'MASAK Analiz',
+    ozet: '30.000 TL nakit sınırı ve şüpheli işlem uyumluluk kontrolü, anlık risk analizi.',
+    anahtarlar: ['masak', 'şüpheli işlem', 'nakit sınırı', 'uyum', 'risk analizi'],
+  },
+  'kdv-iade': {
+    baslik: 'KDV İade Takibi',
+    ozet: 'KDV iade sürecini ve tutar tespitini takip etme.',
+    anahtarlar: ['kdv iade', 'iade', 'kdv iadesi', 'iade takibi'],
+  },
+  'enflasyon': {
+    baslik: 'Enflasyon Muhasebesi',
+    ozet: 'VUK 555 TÜFE bazlı enflasyon düzeltme hesabı.',
+    anahtarlar: ['enflasyon', 'enflasyon muhasebesi', 'vuk 555', 'tüfe', 'düzeltme'],
+  },
+  'kkeg': {
+    baslik: 'Binek Araç KKEG',
+    ozet: 'Binek otomobil giderinde %70 indirim / %30 KKEG ayrımı (7194 s.K.); KKEG kısmına düşen KDV dâhil.',
+    anahtarlar: ['kkeg', 'binek araç', 'araç gideri', '7194', 'gider kısıtı'],
+  },
+  'vergi-cezasi': {
+    baslik: 'Vergi Cezası Hesaplayıcı',
+    ozet: 'Gecikme faizi, vergi ziyaı cezası ve usulsüzlük (2026 oranları).',
+    anahtarlar: ['vergi cezası', 'gecikme faizi', 'vergi ziyaı', 'usulsüzlük', 'ceza hesapla'],
+  },
+  'vergi-ceza': {
+    baslik: 'Vergi / Ceza',
+    ozet: 'Vergi ve ceza hesap aracı.',
+    anahtarlar: ['vergi ceza', 'ceza', 'vergi'],
+  },
+  'portal': {
+    baslik: 'Müşteri Portalı',
+    ozet: 'Müşterilerinize özel Uzman Derya Yılmaz — 7/24 soru-cevap; PIN ve e-posta OTP ile güvenli erişim.',
+    nasil: [
+      'Sol menüden Araçlar’a dokunun.',
+      'Müşteri Portalı aracını açın.',
+      'Mükellefi seçip isterseniz PIN belirleyin; portal bağlantısını mükellefe iletin (PIN + e-posta OTP ile girer).',
+    ],
+    anahtarlar: ['müşteri portalı', 'portal', 'pin', 'otp', 'müşteri erişimi', '7/24'],
+  },
+}
+
 export const NAV_TOHUMLARI: Record<YardimMeslek, NavTohumu[]> = {
   doktor: [...DOKTOR_NAV, ...DOKTOR_AKIS],
-  mali_musavirlik: MALI_NAV,
+  mali_musavirlik: [...MALI_NAV, ...MALI_AKIS],
   avukat: AVUKAT_NAV,
 }
