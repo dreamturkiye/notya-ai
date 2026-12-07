@@ -3,9 +3,9 @@ export const dynamic = 'force-dynamic'
 
 /**
  * MALI-ORKA-BAGLANTI — Birleşik Orka bağlantı sayfası.
- * Mali müşavir Orka'ı nasıl kullanıyorsa ona göre kurulum yapar:
- * - Yerel Orka (SQL Server) → Local Agent
- * - Resmi Orka API → baseUrl + ApiKey + ProtectString
+ * Mali müşavir Orka'ı nasıl kullanıyorsa ona göre kurulum yapar.
+ * Yerel Agent: arka planda, çift yönlü, minimum insan müdahalesi.
+ * Resmi API: doğrudan HTTP çağrıları.
  */
 import { useState } from 'react'
 import { MaliAyarForm, type AyarAlan } from '@/components/mali/MaliAyarForm'
@@ -24,7 +24,7 @@ export default function OrkaBaglantiPage() {
       anahtar: 'sqlDatabase',
       etiket: 'Veritabanı adı',
       tip: 'metin',
-      aciklama: 'Orka’nın kullandığı veritabanı (firma bazlı olabilir)',
+      aciklama: 'Orka’nın kullandığı veritabanı (firma bazlı olabilir, örn. ORKA_0001_2026)',
     },
     {
       anahtar: 'sqlUser',
@@ -45,6 +45,16 @@ export default function OrkaBaglantiPage() {
     {
       anahtar: 'syncFisler',
       etiket: 'Yevmiye fişlerini senkronize et',
+      tip: 'mantik',
+    },
+    {
+      anahtar: 'syncCari',
+      etiket: 'Cari hesapları senkronize et',
+      tip: 'mantik',
+    },
+    {
+      anahtar: 'syncFatura',
+      etiket: 'Faturaları senkronize et',
       tip: 'mantik',
     },
     {
@@ -81,6 +91,11 @@ export default function OrkaBaglantiPage() {
     {
       anahtar: 'syncFisler',
       etiket: 'Yevmiye fişlerini senkronize et',
+      tip: 'mantik',
+    },
+    {
+      anahtar: 'syncCari',
+      etiket: 'Cari hesapları senkronize et',
       tip: 'mantik',
     },
   ]
@@ -129,8 +144,8 @@ export default function OrkaBaglantiPage() {
         </div>
         <p style={{ fontSize: 12, color: '#6d6055', marginTop: 8 }}>
           {baglantiTipi === 'local'
-            ? 'Ofisinizde SQL Server üzerinde çalışan Orka için. Agent ofiste çalışır.'
-            : 'Orka’nın resmi API lisansı olan kurulumlar için.'}
+            ? 'Ofisinizde SQL Server üzerinde çalışan Orka. Agent arka planda, minimum insan müdahalesiyle çalışır.'
+            : 'Orka’nın resmi API lisansı olan kurulumlar için doğrudan bağlantı.'}
         </p>
       </div>
 
@@ -138,24 +153,24 @@ export default function OrkaBaglantiPage() {
         bolum="localOrka"
         baslik="Orka Bağlantısı"
         aciklama={baglantiTipi === 'local'
-          ? 'Yerel Orka SQL Server kurulumunuz ile Notya arasında çift yönlü veri aktarımı için ofiste çalışan küçük bir agent kurulumu.'
-          : 'Resmi Orka API bilgilerinizi girin. Notya doğrudan API üzerinden senkron yapar.'}
+          ? 'Yerel Orka SQL Server ile Notya arasında çift yönlü, arka planda senkron. Hesap planı, fiş, cari ve fatura desteklenir.'
+          : 'Resmi Orka API ile doğrudan senkron. Login, hesap planı, fiş yazma ve cari işlemleri desteklenir.'}
         alanlar={alanlar}
       />
 
       {baglantiTipi === 'local' && (
         <div style={{ marginTop: 28, maxWidth: 560, fontSize: 14, lineHeight: 1.6 }}>
-          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Yerel Orka Agent nasıl çalışır?</h2>
+          <h2 style={{ fontSize: 18, marginBottom: 8 }}>Yerel Orka Agent — Agentic Çalışma</h2>
           <ol style={{ paddingLeft: 20 }}>
-            <li>Yukarıdaki formu doldurup Kaydet’e basın. Agent token otomatik üretilir.</li>
-            <li>Aşağıdaki agent dosyasını ofis bilgisayarına indirin.</li>
-            <li>Ofiste Node.js kurulu olmalı. Terminalde <code>node agent.js</code> çalıştırın.</li>
-            <li>Agent, SQL Server’a bağlanıp Notya ile hesap planı ve fiş senkronu yapar.</li>
+            <li>Formu doldurup Kaydet’e basın. Agent token otomatik üretilir.</li>
+            <li>Agent dosyasını ofis bilgisayarına indirin.</li>
+            <li>Ofiste Node.js + <code>npm install mssql</code> sonrası <code>node agent.js</code> çalıştırın.</li>
+            <li>Agent arka planda her 5 dakikada bir hesap planı, fiş, cari ve fatura senkronu yapar. Tablo keşfi de yapar.</li>
           </ol>
 
           <div style={{ marginTop: 16, padding: 14, background: '#f7f5f2', borderRadius: 12 }}>
-            <strong>Hızlı beta yolu (Excel):</strong><br />
-            Orka’nın kendi Excel Transfer özelliği ile muhasebe fişlerini ve hesap planını dışa aktarıp Notya’ya yükleyebilirsiniz. Agent hazır olana kadar bu yöntem en güvenlisi.
+            <strong>Excel yedek yolu:</strong><br />
+            Orka’nın TRANSFERLER → Excel Transfer özelliği ile hesap planı, fiş, cari, fatura, banka ekstre ve mizan aktarılabilir. Agent hazır olana kadar kullanılabilir.
           </div>
 
           <div style={{ marginTop: 16 }}>
@@ -167,7 +182,7 @@ export default function OrkaBaglantiPage() {
               Local Orka Agent’i İndir
             </a>
             <span style={{ marginLeft: 12, fontSize: 13, color: '#6d6055' }}>
-              (Node.js + mssql paketi gerekir)
+              (Node.js + mssql gerekir)
             </span>
           </div>
         </div>
@@ -176,8 +191,7 @@ export default function OrkaBaglantiPage() {
       {baglantiTipi === 'api' && (
         <div style={{ marginTop: 28, maxWidth: 560, fontSize: 14, lineHeight: 1.6, padding: 14, background: '#f7f5f2', borderRadius: 12 }}>
           <strong>Resmi Orka API</strong><br />
-          Base URL, ApiKey ve ProtectString bilgilerinizi Orka destek ekibinden veya lisansınızdan alabilirsiniz.
-          Bağlantı kaydedildikten sonra Notya doğrudan API üzerinden hesap planı ve fiş senkronu yapabilir.
+          Base URL, ApiKey ve ProtectString bilgilerinizi Orka destek / lisansınızdan alın. Kaydettikten sonra Notya doğrudan Auth, hesap planı, fiş yazma ve cari işlemlerini yapabilir. Çift yönlü senkron arka planda çalışır.
         </div>
       )}
     </div>
