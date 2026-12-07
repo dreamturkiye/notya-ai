@@ -1,32 +1,25 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Fraunces, Outfit } from "next/font/google";
-import "../doktor/utilities.css";
-import "../doktor/landing.css";
+import { Sora, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import "./mali-landing.css";
 import { sayfaMetadata } from "@/lib/pazarlama/site";
 import ZiyaretSayaci from "@/components/ziyaret/ZiyaretSayaci";
 
-const fraunces = Fraunces({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-fraunces",
-  display: "swap",
-});
+/**
+ * NOTYA-MALI-LANDING-2026 — the /mali vertical is its OWN brand (Notya Mali, navy + teal) with its own
+ * landing design, loaded through the `.ml-lp` scope + `mali-landing.css`. It no longer borrows the
+ * doctor landing's fonts or CSS — so nothing here can touch /doktor, and /doktor touches nothing here.
+ * Fonts: Sora (display), IBM Plex Sans (body), IBM Plex Mono (ledger figures / labels). latin-ext covers
+ * Turkish (ç ğ ı İ ö ş ü). Kept noindex/follow — the mali vertical stays outside Notya's public SEO scope.
+ */
+const sora = Sora({ subsets: ["latin", "latin-ext"], variable: "--font-sora", display: "swap", weight: ["400", "500", "600", "700"] });
+const plex = IBM_Plex_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-plex", display: "swap", weight: ["400", "500", "600"] });
+const plexMono = IBM_Plex_Mono({ subsets: ["latin", "latin-ext"], variable: "--font-plex-mono", display: "swap", weight: ["400", "500"] });
 
-const outfit = Outfit({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-outfit-face",
-  display: "swap",
-});
-
-// NOTYA-MALI-GORUNUM-01 (2026-12-06): /mali now shares the Türkiye landing design, fonts, compiled utilities and the
-// `doktor-lp` scope with /doktor, /demo and /notya-klinik — one look (görünüm paritesi). Kept noindex/follow: the
-// financial-advisor vertical stays outside Notya's current public SEO scope (doktor + Notya Klinik) so it does not
-// compete with the physician pages for notya.io's relevance (the same reason the old template was noindex).
-// NOTYA-MALI-LOGO-01: mali-specific favicon / app icon (the Notya Mali mark) and OpenGraph/Twitter image.
 const temelMeta = sayfaMetadata({
-  baslik: "Mali Müşavirin Akıllı Meslektaşı | Notya",
+  baslik: "Mali Müşavirin Yapay Zekâ Meslektaşı | Notya Mali",
   aciklama:
-    "Notya mali müşavir: beyan takvimini takip eder, KDV özeti ve bordro hesaplar, belgeleri sınıflar, müşteri sorularını yanıtlar. VUK, KDV, GVK ve SGK mevzuatına özel. Her işlem müşavir onaylı.",
+    "Notya Mali: Z raporunu, fişi ve faturayı okur, yevmiye taslağını çıkarır, banka ekstresini mutabık kılar. Beyan takvimi, bordro, MASAK ve mevzuat tek yerde. VUK, KDV, GVK ve SGK mevzuatına özel. Her işlem müşavir onaylı.",
   yol: "/mali",
   dizine: false,
 });
@@ -43,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function MaliLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`doktor-lp ${fraunces.variable} ${outfit.variable}`}>
+    <div className={`ml-lp ${sora.variable} ${plex.variable} ${plexMono.variable}`}>
       {children}
       <ZiyaretSayaci />
     </div>
