@@ -6,7 +6,14 @@ import { LINKS } from "./content";
 // Content-driven so the SAME footer serves every vertical (doktor default, mali injects its own columns) — görünüm
 // paritesi, never a fork.
 export type FooterSutun = { baslik: string; baglantilar: readonly { ad: string; href: string }[] };
-export type FooterIcerik = { tagline: string; sutunlar: readonly FooterSutun[] };
+export type FooterIcerik = {
+  tagline: string;
+  sutunlar: readonly FooterSutun[];
+  /** Wordmark text (default "notya"); a vertical injects its own. */
+  marka?: string;
+  /** Logo image shown in place of the wordmark text (a vertical injects its own full lockup). */
+  logoSrc?: string;
+};
 
 const DOKTOR_SUTUNLAR: FooterSutun[] = [
   {
@@ -63,7 +70,12 @@ export function SiteFooter({ c = DOKTOR_FOOTER }: { c?: FooterIcerik } = {}) {
     <footer className="border-t border-line bg-paper">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 lg:grid-cols-5">
         <div>
-          <p className="font-display text-3xl italic">notya</p>
+          {c.logoSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={c.logoSrc} alt={c.marka ?? "Notya"} className="h-14 w-auto" />
+          ) : (
+            <p className="font-display text-3xl italic">{c.marka ?? "notya"}</p>
+          )}
           <p className="mt-2 max-w-xs font-outfit text-sm leading-relaxed text-ink-muted">{c.tagline}</p>
         </div>
         {c.sutunlar.map((s) => (

@@ -6311,3 +6311,18 @@ branches, NOT core-to-40. Open items:
   branches with Dr. Gökhan-verified editions (until then sources live in `engines/kaynaklar.ts`, no years).
   DONE in PR #741: procedure-specific **postop follow-up timelines** (`engines/postop.ts`), wired into the
   onam/plan studio on both branches.
+
+## NOTYA-MALI-LOGO-01 (mali vertical branding — logged + DONE 2026-12-06)
+Owner Claude. The Notya Mali logo (distinct from the doctor "notya" lockup) applied without any fork,
+on a base that INCLUDES the #739 shared mali console shell:
+- **Landing**: `components/doktor-landing/site-nav.tsx` + `site-footer.tsx` gained optional logo props
+  (`markSrc`/`wordmark`/`logoAria`, `logoSrc`/`marka`) that DEFAULT to the doctor lockup (doctor landing
+  byte-identical); `lib/mali/landingIcerik.ts` injects the mali mark/wordmark + footer lockup; `app/mali/layout.tsx`
+  gets mali favicon/app-icon + OpenGraph/Twitter image. Assets under `public/mali/`.
+- **Console**: the shared `components/doktor/KabukGorunumu.tsx` gained an optional `markaMark` prop
+  (default `/notya-mark.png` → doctor unchanged, byte-identical; the doctor-chrome baseline is unaffected),
+  and `components/mali/MaliChrome.tsx` passes `markaMark="/mali/notya-mali-mark.png"` + `marka="Notya Mali"`.
+  So the logged-in mali console shows the Notya Mali logo via the SHARED shell — NOT the old forked
+  `components/mali/MaliNav.tsx` (deleted on main in #739; NOT reintroduced here).
+Türkiye only (mali vertical is not in the 6 country builds — exempt, nothing to carry). ses-kilit untouched.
+Status: DONE (branch feat/cerrahi-ve-mali-logo-temiz).
