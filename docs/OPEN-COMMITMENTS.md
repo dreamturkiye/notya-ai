@@ -6235,3 +6235,36 @@ so none ports to the six country builds.
 - **MALI-KDV-TABLO-01** — move the hard-coded KDV/tevkifat/stopaj rates (prose in `pipeline.ts`,
   `lib/accounting/stopaj.ts`) into date-ranged reference tables for the voucher engine (§15.1; M1
   historical 6xx tevkifat codes to confirm against GİB's current list).
+
+## ESTETIK-CERRAHI-EXCEPTIONAL (Özel Branş estetik-cerrahi — logged 2026-12-06, demo 2026-12-07 10:00 ET)
+
+Branş-specific work (estetik-cerrahi only; branş-gated, no shared-spine change). PR #740
+(branch feat/estetik-cerrahi-demo). Shipped the demo happy path: on-photo surgical planning /
+drawing (ui/CerrahiPlanlamaTuvali + engines/planlama), before/after gallery + compare
+(ui/OnceSonraGaleri + engines/galeri), per-procedure TPRECD/SB onam + op-plan note
+(ui/EstetikOnamStudyo + engines/onam), clinical sources (engines/kaynaklar), seeded "ÖRNEK"
+case (demo/ornek), three branş-gated tiles. tsc clean; 28 new tests pass.
+
+Open items (do NOT block the demo — demo runs client-side on sample + localStorage):
+- **ESTETIK-CERRAHI-FOTO-KALICILIK** — 2026-12-06 — owner **Claude (migration) + main session (apply)**.
+  Real patient persistence for photos + annotation layers. Migration written:
+  `lib/db/migrations/226_estetik_cerrahi_foto_cizim.sql` (tables `estetik_foto`, `estetik_cizim`;
+  RLS mirrors `ozel_brans_plan`/177 — `doctor_id = auth.uid()` + patient-ownership restrictive
+  policy). **NOT applied.** Main session: apply via Supabase MCP (prod + active country projects)
+  and verify via information_schema/pg_policies, per Kaan's standing migration rule; renumber if 226
+  is already taken. Then wire server routes: extend `/api/ozel-brans/foto` (currently hard-gated to
+  sac-ekimi — add an estetik-cerrahi branch using the vault, with full `hasta-izolasyon` inventory +
+  `lib/security/hasta-izolasyon.test.ts` VAKALAR cases) and a `/api/ozel-brans/cizim` route for the
+  annotation layer; then point the two UI components at them instead of localStorage. Photo bytes
+  reuse the existing Kasa/vault (KVKK masking) via `belge_id`.
+- **ESTETIK-CERRAHI-PROTOKOL** — 2026-12-06 — owner **Claude + Dr. Gökhan (verify editions)**.
+  Formally register estetik-cerrahi sources in `lib/kaynaklar/protokolKutuphanesi` with VERIFIED
+  edition years (TPRECD/EPCD docs; ASPS/ASAPS, ISAPS, WHO Safe Surgery). Until then sources live in
+  `specialties/estetik-cerrahi/engines/kaynaklar.ts` (Türkiye order; "latest edition", NO invented
+  years — the citation lock is respected). `KLINIK_TURKISH_REFS['estetik-cerrahi']` already carries the
+  5-slot TR stack.
+- **ESTETIK-CERRAHI-DERINLIK** — 2026-12-06 — owner **Claude**. Depth-to-pediatri-parity items not
+  needed for the first demo (see docs/PLASTIK-CERRAHI-AUDIT.md gap matrix): branş-özel intake form set,
+  richer Ayşe clinical-answer corpus (İlk 10 → audit), hasta portalı "Ameliyatım" chapter deepening
+  beyond the shared Takip bolt-on, procedure-specific postop timelines beyond the 1/7/14/42 base,
+  and a shareable audit HTML. Finish post-demo; none are Turkey-only regulatory.
