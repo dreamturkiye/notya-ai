@@ -50,6 +50,8 @@ interface MaliNavItem {
 const navItems: MaliNavItem[] = [
   { label: "Uzman Derya'ya sor", route: '/asistan/mali', ikon: 'asistan', grup: 'asistan' },
   { label: 'Ana Sayfa', route: '/dashboard/mali', ikon: 'anaSayfa', grup: 'calisma' },
+  // MALI-DERYA-EYLEM-01: Derya yazılı sohbet — işlem kartlarıyla (sesli yüzey kilitli olduğundan eylem burada).
+  { label: 'Derya ile yazış', route: '/dashboard/mali/sohbet', ikon: 'mesajlar', grup: 'calisma' },
   { label: 'Müşteriler', route: '/dashboard/mali/musteriler', ikon: 'hastalar', grup: 'calisma' },
   { label: 'Müşteri ekle', route: '/dashboard/mali/musteri-ekle', ikon: 'hastalar', grup: 'calisma' },
   { label: 'Görüşme', route: '/session/mali', ikon: 'mesajlar', grup: 'calisma' },
@@ -60,6 +62,8 @@ const navItems: MaliNavItem[] = [
   { label: 'Arşiv', route: '/dashboard/mali/belgeler', ikon: 'belge', grup: 'diger' },
   { label: 'İnceleme', route: '/dashboard/mali/review', ikon: 'gelenBelgeler', grup: 'diger' },
   { label: 'Mutabakat', route: '/dashboard/mali/mutabakat', ikon: 'belge', grup: 'diger' },
+  // MALI-AYARLAR-01: müşavir kurulum/idare kapısı (doktor Ayarlar hub'ına paralel).
+  { label: 'Ayarlar', route: '/dashboard/mali/ayarlar', ikon: 'ayarlar', grup: 'diger' },
 ];
 
 const ANA_SAYFA = '/dashboard/mali';

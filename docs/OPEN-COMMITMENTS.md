@@ -6500,3 +6500,30 @@ the mali dashboard.
   central fix covers all mali pages (dashboard, mali-tools, asistan, session). Doctor pages untouched.
 - Derya avatar assets already in repo: `public/derya-avatar.png` / `.jpg`, `public/doctors/dr_derya.jpg`
   (no fabrication needed).
+
+## MALI-DERYA-EYLEM-01 — Derya can ACT (agentic eylem layer) + MALI-AYARLAR-01 — comprehensive mali Ayarlar (2026-12-07)
+Branch `feat/mali-derya-eylem-ayarlar` (PR against main, NOT merged). Türkiye-only; voice/ses-omurga lock UNTOUCHED (ses-kilit --denetle green, manifest 42/unchanged).
+
+**Problem fixed:** Derya refused operations ("...veri girişi yapma gibi bir yetkim yok... sadece bilgi/danışmanlık veririm") while the doctor assistant Ayşe performs them. Derya now acts like Ayşe: PREPARES an action, the müşavir CONFIRMS with one tap, then it is committed.
+
+**What shipped (Priority 1 — agentic actions):**
+- `lib/mali/eylem/*` — mali action layer MIRRORING the doctor framework `core/eylemler` (same "prepares/confirms/commits" contract, same tahmin→eksik-alan structural safety), REUSING the domain-neutral `core/eylemler/sema.ts` (semaYap/veriNormalize/aracSemasi) and field types — NOT a fork of those. Subject is the MÜKELLEF (müşteri), not a hasta. Files: `tipler.ts`, `yasakli.ts` (T3 guard), `eylemler.ts` (4 actions), `kayit.ts` (registry + load-time dup/T3 guards), `araclar.ts` (tool catalog), `oneri.ts` (model action → taslak), `onayla.ts` (commit/vazgec/geri_al), `istem.ts` (prompt block).
+- 4 actions, each wired to an EXISTING engine (no new engine): `musteri_olustur` (T1 → shared `lib/mali/musteriOlustur.ts`, extracted from /api/mali/musteri-intake so both share ONE write path), `musteri_bilgi_guncelle` (T2 diff → mali_musteriler), `beyan_hatirlatmasi_olustur` (T1 → mali_beyan_takvimi), `is_kuyruguna_al` (T1 → shared `lib/mali/musteri-dosyasi/isKuyruk.ts`, extracted from /api/mali/musteri-dosyasi/is — enqueues fatura_cek/z_raporu/banka_karsilastir/eksik_tespit/taslak_yaz/mizan_muavin into mali_worker_isleri through the existing consent gate + approval-queue model).
+- `app/api/mali/eylem/route.ts` — onayla | vazgec | geri_al + GET pending; musavir_id-scoped.
+- `/api/asistan/mali-chat` wired: offers the action catalog, turns the model's `action` into a taslak proposal, returns `eylemOnerileri`; mükellef resolved SERVER-SIDE (no model-supplied id).
+- `app/dashboard/mali/sohbet/page.tsx` — NEW Derya WRITTEN chat surface with confirm cards (`components/mali/MaliEylemKarti.tsx`), + nav entry "Derya ile yazış". This is the lock-safe agentic surface (voice can't render cards).
+- Persona: `lib/mali/derya/beyin.ts` (DERYA_UZMAN_KURALLARI) + `lib/mali/maliPersonaEngine.ts` updated so Derya OFFERS+executes with confirmation and never refuses with "yetkim yok". GÖNDERİM/İMZA stay with the müşavir.
+- Migration **232_mali_derya_eylem.sql** — `mali_eylem_onerileri` + `mali_eylem_kayitlari` (RLS on, no policy = mali pattern; app-code musavir_id isolation). **FLAG: apply on Supabase (after 231), then verify via information_schema.**
+- Isolation: every query scoped by musavir_id; commit re-checks mükellef ownership (müşavir B cannot load/commit/undo müşavir A's öneri — tested).
+- T3 (beyan/bildirim GÖNDERİMİ, e-imza, ödeme, silme, dışa aktarma) is ENFORCED by absence from the registry + a load-time guard (`lib/mali/eylem/yasakli.ts`); Derya only drafts and points to the screen.
+
+**What shipped (Priority 2 — Ayarlar):**
+- `app/dashboard/mali/ayarlar/*` — hub + sections: profil (SMMM/YMM, büro, oda, ruhsat), Derya/asistan (ses, tek beyin, proaktif fısıltı), bildirimler, bağlantılar & kimlik kasası (→ Müşteri Dosyası), veri & KVKK, ekip, plan + nav entry "Ayarlar". Reuses doctor chrome tokens (görünüm paritesi); doctor Ayarlar untouched.
+- Migration **233_mali_musavir_ayarlari.sql** — `mali_musavir_ayarlari` (RLS on, no policy) + `/api/mali/ayarlar` (GET/PUT). **FLAG: apply on Supabase (after 232).**
+
+**Gates:** `tsc --noEmit` PASS; new tests PASS (lib/mali/eylem/{kayit,araclar,oneri,onayla}.test.ts — 14/14, incl. müşavir isolation + T3 guard + tahmin-drop); `hasta-izolasyon-envanter` PASS; `node scripts/ses-kilit.mjs --denetle` PASS (42/unchanged). Lint ignored during Vercel build.
+
+**DEFERRED / FLAG for Kaan:**
+- **VOICE-side Derya actions (sesli eylem)** — NOT built. The mali voice path is the ElevenLabs Custom-LLM "mouth" and `app/api/asistan/mali-signed-url/route.ts`, both FOUNDER-LOCKED (ses-kilit). Wiring Derya's actions into the voice turn (as the doctor's `app/api/asistan/ses-eylem` does) would require a locked-file change. Per ses-omurga-kilidi.mdc this needs Kaan's explicit written "go" for that specific change — Kaan's earlier voice-bug go does NOT cover it. Owner: Kaan. Until then, Derya acts on the WRITTEN surface (`/dashboard/mali/sohbet`); in voice she can still describe the action and ask the müşavir to confirm it on screen.
+- **Migrations 232 + 233 NOT yet applied to Supabase** — write-only here; apply + verify. Owner: Claude (main session).
+- Ayarlar `ekip` and `plan` sections are honest info pages (pre-revenue, multi-user not built) — functional sub-pages when those features land. Owner: later.

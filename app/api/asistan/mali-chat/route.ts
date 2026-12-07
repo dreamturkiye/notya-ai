@@ -6,6 +6,10 @@ import { toAddressableUser } from "@/lib/userProfile"
 import { aiCagir } from "@/lib/ai/cagir"
 import { gecmisiKirp } from "@/lib/ai/modeller"
 import { hafizaYukle, seansIsle, type HafizaOzeti } from "@/lib/doktor/hafiza"
+import { maliAracTanimlari } from "@/lib/mali/eylem/araclar"
+import { maliEylemIstemBlogu } from "@/lib/mali/eylem/istem"
+import { maliOneriHazirla } from "@/lib/mali/eylem/oneri"
+import { maliBugun, type MukellefOzeti } from "@/lib/mali/eylem/tipler"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -60,31 +64,61 @@ export async function POST(req: NextRequest) {
     const persona = MALI_PERSONAS[getMaliPersona()]
     const sistem = buildMaliSystemPromptParcalari(persona, prefs, musteri || null, (userRow ? { id: String((userRow as { id?: string }).id ?? ''), name: String((userRow as { full_name?: string }).full_name ?? '') } : null), beyin)
 
+    // MALI-DERYA-EYLEM-01: Derya acts like Ayşe — she PREPARES actions, the müşavir CONFIRMS. The action
+    // catalog goes in the prompt; the model's `action` becomes a taslak confirm card (nothing is written here).
+    // mükellef (müşteri) is resolved SERVER-SIDE from musteriId; a model-supplied id never reaches an action.
+    const mukellef: MukellefOzeti | null = musteri
+      ? { id: String((musteri as { id: string }).id), ad: String((musteri as { sirket_adi?: string }).sirket_adi ?? ''), vergiNo: ((musteri as { vergi_no?: string }).vergi_no ?? null), sirketTuru: ((musteri as { sirket_turu?: string }).sirket_turu ?? null) }
+      : null
+    const araclar = maliAracTanimlari({ mukellefVar: Boolean(mukellef) })
+    const eylemBlogu = maliEylemIstemBlogu(araclar)
+
     // NOTYA-MALIYET-01: mevzuat tavsiyesi (sohbet-uzman; LUNAPRO-01: birincil Luna-Pro)
     const aiResponse = await aiCagir({
       gorev: "sohbet-uzman",
       doctorId: user.id,
-      // prompt caching: kimlik + kurallar bloğu önbellekli; öğrenilenler / aktif kayıt arkasından
-      system: [{ metin: sistem.sabit, onbellek: true }, { metin: sistem.degisken }],
+      // prompt caching: kimlik + kurallar bloğu önbellekli; öğrenilenler / aktif kayıt + eylem kataloğu arkasından
+      system: [{ metin: sistem.sabit, onbellek: true }, { metin: sistem.degisken + eylemBlogu }],
       messages: gecmisiKirp(session.messages as { role: 'user' | 'assistant', content: string }[]).concat([{ role: "user", content: message }])
     })
 
     const rawText = aiResponse.content[0].type === "text" ? aiResponse.content[0].text : "{}"
-    const { speech, action, proactiveWarning } = JSON.parse(rawText)
+    let speech = ''
+    let action: { type?: string; payload?: Record<string, unknown>; alan_kaynaklari?: unknown } | null = null
+    let proactiveWarning: string | null = null
+    try {
+      const parsed = JSON.parse(rawText)
+      speech = String(parsed.speech ?? '')
+      action = parsed.action ?? null
+      proactiveWarning = parsed.proactiveWarning ?? null
+    } catch { speech = rawText.trim() }
 
-    if (action) {
-      await supabase.from("mali_actions").insert({
-        mali_session_id: session.id,
-        action_type: action.type,
-        input_text: message,
-        ai_response: speech,
-        action_data: action
-      })
+    // MALI-DERYA-EYLEM-01: a model action → taslak onay kartı. HİÇBİR ŞEY YAZILMAZ.
+    const eylemOnerileri: unknown[] = []
+    if (action?.type) {
+      try {
+        const girdi: Record<string, unknown> = { ...(action.payload || {}), alan_kaynaklari: action.alan_kaynaklari }
+        const oneri = await maliOneriHazirla({
+          ctx: { supabase, musavirId: user.id, mukellef, oneriId: '', bugun: maliBugun() },
+          anahtar: String(action.type),
+          girdi,
+          yuzey: 'sohbet',
+          suzgec: { mukellefVar: Boolean(mukellef) },
+        })
+        if (oneri) eylemOnerileri.push(oneri)
+      } catch (e) { console.error('[mali-chat] eylem önerisi', e) }
     }
+
+    // Log for continuity (mevcut mali_actions tablosu).
+    if (action?.type) {
+      await supabase.from("mali_actions").insert({ mali_session_id: session.id, action_type: action.type, input_text: message, ai_response: speech, action_data: action })
+    }
+
+    if (!speech && eylemOnerileri.length) speech = 'Kartı hazırladım — onaylarsanız işleme alıyorum.'
 
     await supabase.from("mali_sessions").update({ messages: [...session.messages, { role: "user", content: message }, { role: "assistant", content: speech }] }).eq("id", session.id)
 
-    return NextResponse.json({ success: true, data: { speech, proactiveWarning, action, maliSessionId: session.id } })
+    return NextResponse.json({ success: true, data: { speech, proactiveWarning, action, eylemOnerileri, maliSessionId: session.id } })
   } catch (error) {
     return NextResponse.json({ success: false, error: "Internal server error" }, { status: 500 })
   }
