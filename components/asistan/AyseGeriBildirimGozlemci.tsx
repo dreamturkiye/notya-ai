@@ -34,7 +34,7 @@ export default function AyseGeriBildirimGozlemci() {
   const sesGozle = useGeriBildirimGozlem((metin) => {
     setOnay(true);
     void geriBildirimSesIlet(doktorFetch, '/api/doktor/feedback/gozlem', { metin, ekran, brans });
-  });
+  }, 'ayse-ses');
   const sonSes = useMemo(() => {
     for (let i = o.messages.length - 1; i >= 0; i--) if (o.messages[i].role === 'user') return o.messages[i];
     return null;
@@ -44,7 +44,7 @@ export default function AyseGeriBildirimGozlemci() {
   }, [sonSes, sesGozle]);
 
   // YAZI ifadesi — sunucu (/api/asistan/chat) yakalar; burada YALNIZ onay gösterilir (POST yok).
-  const yaziGozle = useGeriBildirimGozlem(() => setOnay(true));
+  const yaziGozle = useGeriBildirimGozlem(() => setOnay(true), 'ayse-yazi');
   const sonYazi = useMemo(() => {
     const d = o.yazili.mesajlar.filter((m) => m.rol === 'doktor');
     return d.length ? d[d.length - 1] : null;
