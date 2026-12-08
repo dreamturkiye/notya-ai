@@ -103,14 +103,14 @@ export class OrkaConnector implements IAccountingConnector {
     }
     if (this.cfg.mode === 'local') {
       return {
-        durum: 'basarili',
+        durum: 'bagli',
         mesaj: 'Local Orka Agent modu aktif. Ofiste agent çalıştığında senkron başlar.',
         eksikler: [],
       }
     }
     try {
       await apiCall(this.cfg, '/Auth/GetCompanyCodes')
-      return { durum: 'basarili', mesaj: 'Orka API bağlantısı başarılı.', eksikler: [] }
+      return { durum: 'bagli', mesaj: 'Orka API bağlantısı başarılı.', eksikler: [] }
     } catch (err: any) {
       return {
         durum: 'hata',
@@ -144,10 +144,10 @@ export class OrkaConnector implements IAccountingConnector {
     if (!this.hazir) throw new BaglantiBekliyorError(this.ad, eksikler(this.cfg))
     const payload = orkaFisPayload(fis)
     const res = await apiCall(this.cfg, '/ERP/Accounting/AddDetailedReceipts', 'POST', payload)
-    return { durum: 'basarili', mesaj: 'Fiş Orka’ya gönderildi', detay: res }
+    return { durum: 'yazildi', mesaj: 'Fiş Orka’ya gönderildi', hedefFisId: res?.id || null }
   }
 
   async fisDurum(_firmaKodu: string, _transferKey: string): Promise<FisYazimSonucu> {
-    return { durum: 'bilinmiyor', mesaj: 'Orka API’de durum sorgulama henüz eşlenmedi' }
+    return { durum: 'hata', mesaj: 'Orka API’de durum sorgulama henüz eşlenmedi' }
   }
 }
