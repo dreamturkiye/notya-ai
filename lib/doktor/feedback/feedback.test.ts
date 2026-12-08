@@ -2,11 +2,14 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { feedbackSinifla } from '@/lib/mali/feedback/siniflandir'
 import { feedbackSatiriKur, ekranMaskele, ozetKirp } from './yakala'
-import { telegramMetniKur } from './telegram'
+import { telegramMetniKur, telegramGonder } from './telegram'
+import { telegramGonder as maliTelegramGonder } from '@/lib/mali/feedback/telegram'
 import { feedbackTuruMu } from './tipler'
 
 // DOKTOR-BETA-FEEDBACK-01: doctor feedback reuses the mali classifier + sanitizer; these tests pin the
-// doctor-side row builder (PHI boundary, uuid masking) and the shared Telegram "DOKTOR" product prefix.
+// doctor-side row builder (PHI boundary, uuid masking) and the "Notya Doktor" product prefix. The doctor
+// side now has its OWN Telegram bot (TELEGRAM_DOKTOR_BOT_TOKEN/_CHAT_ID); product isolation is pinned
+// below (doctor never falls back to the mali bot, and vice versa).
 
 describe('sınıflandırıcı yeniden kullanımı (mali feedbackSinifla)', () => {
   it('çökme / boş ekran notunu hata + kritik sayar (KRİTİK ön eki için)', () => {
@@ -73,15 +76,15 @@ describe('feedbackSatiriKur — PHI/KVKK sınırı', () => {
   })
 })
 
-describe('telegramMetniKur — DOKTOR ürün ön eki, hasta verisi yok', () => {
+describe('telegramMetniKur — "Notya Doktor" ürün ön eki, hasta verisi yok', () => {
   const temel = {
     doktor_id: 'd-1', ekran: '/dashboard/doktor/randevular', kaynak: 'ayse_paneli',
     brans: 'pediatri', tur: 'hata' as const, kritik: false, ozet: 'Kaydet çalışmıyor',
     baglam_json: { yuzey: 'ayse_paneli' } as Record<string, string | number | boolean>,
   }
-  it('kritik değilse "DOKTOR", kritikse "KRİTİK — DOKTOR" ile başlar', () => {
-    assert.ok(telegramMetniKur(temel).startsWith('DOKTOR'))
-    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('KRİTİK — DOKTOR'))
+  it('kritik değilse "Notya Doktor", kritikse "KRİTİK — Notya Doktor" ile başlar', () => {
+    assert.ok(telegramMetniKur(temel).startsWith('Notya Doktor'))
+    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('KRİTİK — Notya Doktor'))
   })
   it('ekran, tür, doktor, branş ve hekimin notunu içerir', () => {
     const t = telegramMetniKur(temel)
@@ -90,6 +93,80 @@ describe('telegramMetniKur — DOKTOR ürün ön eki, hasta verisi yok', () => {
     assert.ok(t.includes('Doktor: d-1'))
     assert.ok(t.includes('Branş: pediatri'))
     assert.ok(t.includes('Geri bildirim: Kaydet çalışmıyor'))
+  })
+})
+
+// Doktor KENDİ botunu kullanır (TELEGRAM_DOKTOR_BOT_TOKEN/_CHAT_ID). telegramGonder gerçek fetch'i
+// çağırmaz; global.fetch stub'lanır ve hangi token/chat id'ye POST edildiği doğrulanır.
+describe('telegramGonder — ürün izolasyonu (doktor kendi botu; cross-ürün fallback YOK)', () => {
+  const temel = {
+    doktor_id: 'd-1', ekran: '/dashboard/doktor/randevular', kaynak: 'ayse_paneli',
+    brans: 'pediatri', tur: 'hata' as const, kritik: false, ozet: 'Kaydet çalışmıyor',
+    baglam_json: {} as Record<string, string | number | boolean>,
+  }
+
+  it('doktor TELEGRAM_DOKTOR_BOT_TOKEN + TELEGRAM_DOKTOR_CHAT_ID kullanır; mali env’e dokunmaz', async () => {
+    const eskiEnv = { ...process.env }
+    const eskiFetch = global.fetch
+    let url = ''
+    let chatId: unknown
+    global.fetch = (async (u: unknown, opt: { body?: string } = {}) => {
+      url = String(u); chatId = JSON.parse(opt.body ?? '{}').chat_id
+      return { ok: true, json: async () => ({ ok: true }) }
+    }) as unknown as typeof fetch
+    process.env.TELEGRAM_DOKTOR_BOT_TOKEN = 'DBOT'
+    process.env.TELEGRAM_DOKTOR_CHAT_ID = 'DCHAT'
+    process.env.TELEGRAM_BOT_TOKEN = 'MBOT'            // mali seti dolu olsa bile dokunulmaz
+    process.env.TELEGRAM_FEEDBACK_CHAT_ID = 'MCHAT'
+    try {
+      const r = await telegramGonder(temel)
+      assert.equal(r.ok, true)
+      assert.ok(url.includes('/botDBOT/'))             // doktor botu
+      assert.ok(!url.includes('MBOT'))                 // mali botuna ASLA gitmedi
+      assert.equal(chatId, 'DCHAT')
+    } finally { global.fetch = eskiFetch; process.env = eskiEnv }
+  })
+
+  it('doktor chat id yoksa KUYRUKTA kalır (atlandi); mali seti dolu olsa bile mali botuna düşmez', async () => {
+    const eskiEnv = { ...process.env }
+    const eskiFetch = global.fetch
+    let cagrildi = false
+    global.fetch = (async () => { cagrildi = true; return { ok: true, json: async () => ({ ok: true }) } }) as unknown as typeof fetch
+    delete process.env.TELEGRAM_DOKTOR_BOT_TOKEN
+    delete process.env.TELEGRAM_DOKTOR_CHAT_ID
+    process.env.TELEGRAM_BOT_TOKEN = 'MBOT'            // mali dolu
+    process.env.TELEGRAM_FEEDBACK_CHAT_ID = 'MCHAT'
+    try {
+      const r = await telegramGonder(temel)
+      assert.equal(r.ok, false)
+      assert.equal(r.atlandi, true)                    // satır kuyrukta kalır
+      assert.equal(cagrildi, false)                    // hiç fetch YOK → mali botuna düşülmedi
+    } finally { global.fetch = eskiFetch; process.env = eskiEnv }
+  })
+
+  it('mali telegramGonder mali env kullanır (doktor env’e düşmez)', async () => {
+    const eskiEnv = { ...process.env }
+    const eskiFetch = global.fetch
+    let url = ''
+    let chatId: unknown
+    global.fetch = (async (u: unknown, opt: { body?: string } = {}) => {
+      url = String(u); chatId = JSON.parse(opt.body ?? '{}').chat_id
+      return { ok: true, json: async () => ({ ok: true }) }
+    }) as unknown as typeof fetch
+    process.env.TELEGRAM_BOT_TOKEN = 'MBOT'
+    process.env.TELEGRAM_FEEDBACK_CHAT_ID = 'MCHAT'
+    process.env.TELEGRAM_DOKTOR_BOT_TOKEN = 'DBOT'     // doktor seti dolu olsa bile dokunulmaz
+    process.env.TELEGRAM_DOKTOR_CHAT_ID = 'DCHAT'
+    try {
+      const r = await maliTelegramGonder({
+        musavir_id: 'm-1', musteri_id: 'c-9', ekran: 'mali-chat', kaynak: 'derya_chat',
+        tur: 'hata', kritik: false, ozet: 'Fiş kaydolmuyor', baglam_json: {},
+      })
+      assert.equal(r.ok, true)
+      assert.ok(url.includes('/botMBOT/'))             // mali botu
+      assert.ok(!url.includes('DBOT'))                 // doktor botuna ASLA gitmedi
+      assert.equal(chatId, 'MCHAT')
+    } finally { global.fetch = eskiFetch; process.env = eskiEnv }
   })
 })
 

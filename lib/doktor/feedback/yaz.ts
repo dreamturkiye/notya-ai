@@ -71,7 +71,8 @@ export interface KuyrukSonuc { aday: number; gonderildi: number; basarisiz: numb
  */
 export async function feedbackKuyrukGonder(sb: SupabaseClient, limit = 50): Promise<KuyrukSonuc> {
   const sonuc: KuyrukSonuc = { aday: 0, gonderildi: 0, basarisiz: 0, atlandi: false }
-  if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_FEEDBACK_CHAT_ID) {
+  // Doktor KENDİ botunu kullanır (mali env'e ASLA düşmez). Hedef eksikse boşuna denemeyelim.
+  if (!process.env.TELEGRAM_DOKTOR_BOT_TOKEN || !process.env.TELEGRAM_DOKTOR_CHAT_ID) {
     sonuc.atlandi = true
     return sonuc
   }

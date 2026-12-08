@@ -2,16 +2,19 @@
  * NOTYA-FEEDBACK-TELEGRAM — ürün-bağımsız beta geri bildirim Telegram göndericisi (OPERATÖRE / Kaan'a).
  *
  * Hem Notya Mali (lib/mali/feedback/telegram.ts) hem Notya Doktor (lib/doktor/feedback/telegram.ts) bu
- * tek göndericiyi kullanır — AYNI bot (TELEGRAM_BOT_TOKEN + TELEGRAM_FEEDBACK_CHAT_ID). Ürünler mesajın
- * İLK satırındaki `urunEtiket` ile ayrışır (ör. "DOKTOR" / "KRİTİK — DOKTOR" ve "Notya Mali Beta" /
- * "KRİTİK — Notya Mali Beta"), böylece Kaan aynı sohbette doktor ile mali geri bildirimini ayırt eder.
+ * tek göndericiyi kullanır. Bot token + chat id artık PARAMETRE olarak geçirilir (`TelegramHedef`); her
+ * ürün KENDİ env değerlerini verir — mali: TELEGRAM_BOT_TOKEN + TELEGRAM_FEEDBACK_CHAT_ID; doktor:
+ * TELEGRAM_DOKTOR_BOT_TOKEN + TELEGRAM_DOKTOR_CHAT_ID (ayrı bot "Notyadoktorbot"). Ürünler ayrıca mesajın
+ * İLK satırındaki `urunEtiket` ile ayrışır ("Notya Doktor" / "KRİTİK — Notya Doktor" ve "Notya Mali Beta" /
+ * "KRİTİK — Notya Mali Beta"). ÜRÜNLER İZOLEDİR: bir ürünün hedefi (token/chat id) tanımsızsa gönderim
+ * ATLANIR — ASLA diğer ürünün botuna/sohbetine düşülmez (cross-ürün fallback YOK).
  *
  * Sunucu tarafı HTTPS POST → https://api.telegram.org/bot<TOKEN>/sendMessage. Mesaj operatör-facing
  * (Kaan okur) olduğundan düz Türkçe olabilir.
  *
  * KVKK (kritik): mesaj YALNIZCA çağıranın verdiği alanlardan (urunEtiket, ekran, tür, kimlik satırları,
  * kullanıcının kendi ozet'i, baglam id'leri) kurulur. Buradan DB'ye gidip bir hasta/mükellef kaydı
- * ÇEKİLMEZ. Token hiçbir yere loglanmaz / yazılmaz. Env yoksa gönderim ATLANIR (satır kuyrukta kalır).
+ * ÇEKİLMEZ. Token hiçbir yere loglanmaz / yazılmaz. Hedef yoksa gönderim ATLANIR (satır kuyrukta kalır).
  */
 
 /** Beş ürün-nötr geri bildirim türü (hem mali hem doktor tabloları aynı enum'u kullanır). */
@@ -25,9 +28,20 @@ const TUR_ETIKET: Record<string, string> = {
 
 export interface TelegramSonuc {
   ok: boolean
-  /** Env eksik → gönderim atlandı (hata değil; satır kuyrukta kalır). */
+  /** Hedef (token/chat id) eksik → gönderim atlandı (hata değil; satır kuyrukta kalır). */
   atlandi?: boolean
   hata?: string
+}
+
+/**
+ * Ürüne özel gönderim hedefi: bot token + chat id. Her ürün KENDİ env değerlerini verir; böylece
+ * ürünler izole kalır (bir ürünün hedefi eksikse diğerinin botuna ASLA düşülmez).
+ */
+export interface TelegramHedef {
+  /** Ürüne özel bot token (mali: TELEGRAM_BOT_TOKEN, doktor: TELEGRAM_DOKTOR_BOT_TOKEN). */
+  token: string | null | undefined
+  /** Ürüne özel chat id (mali: TELEGRAM_FEEDBACK_CHAT_ID, doktor: TELEGRAM_DOKTOR_CHAT_ID). */
+  chatId: string | null | undefined
 }
 
 /** Kimlik/bağlam satırı: etiket + değer (ör. { etiket: 'Doktor', deger: '<uuid>' }). Değer boşsa atlanır. */
@@ -75,13 +89,15 @@ export function telegramMetniKurGenel(g: GenelMesajGirdisi): string {
 }
 
 /**
- * Telegram'a bir geri bildirim mesajını gönderir. Non-blocking kullanım çağırana aittir (void + catch).
- * Env eksikse { ok:false, atlandi:true }. Ağ/HTTP hatası → { ok:false, hata }.
+ * Telegram'a bir geri bildirim mesajını gönderir. Bot token + chat id çağırandan (ürüne özel `hedef`)
+ * gelir — bu gönderici env OKUMAZ, böylece ürünler izole kalır (cross-ürün fallback YOK).
+ * Non-blocking kullanım çağırana aittir (void + catch).
+ * Hedef eksikse { ok:false, atlandi:true }. Ağ/HTTP hatası → { ok:false, hata }.
  */
-export async function telegramGonderGenel(g: GenelMesajGirdisi): Promise<TelegramSonuc> {
-  const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = process.env.TELEGRAM_FEEDBACK_CHAT_ID
-  if (!token || !chatId) return { ok: false, atlandi: true, hata: 'TELEGRAM_BOT_TOKEN/TELEGRAM_FEEDBACK_CHAT_ID tanımlı değil' }
+export async function telegramGonderGenel(g: GenelMesajGirdisi, hedef: TelegramHedef): Promise<TelegramSonuc> {
+  const token = hedef.token
+  const chatId = hedef.chatId
+  if (!token || !chatId) return { ok: false, atlandi: true, hata: 'Telegram bot token / chat id tanımlı değil' }
 
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

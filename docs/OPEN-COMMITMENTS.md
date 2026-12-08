@@ -6765,3 +6765,17 @@ sistemce eklenmez. **Beta kapısı:** affordance `NEXT_PUBLIC_BETA_BRANS_SECIM` 
   (:20) kuyruğu boşaltır. `TELEGRAM_FEEDBACK_CHAT_ID` kurulumu mali `telegram-setup` yardımcısıyla aynıdır. Owner: Kaan.
 - **Ülke taşıması** — Türkiye (main) önce; us/gb/ca/au/nz/uz'ye bu değişiklikte taşınmadı. `docs/ULKE-TASIMA-KUYRUGU.md`
   kuyruğuna eklendi. Owner: later (ülke kuyruğu taşınırken).
+
+**UPDATE 2026-12-08 — DOKTOR-BETA-FEEDBACK-02 (doktor geri bildirimine AYRI bot).** Doktor beta geri bildirimi
+artık KENDİ Telegram botunu ("Notyadoktorbot") kullanır: `TELEGRAM_DOKTOR_BOT_TOKEN` + `TELEGRAM_DOKTOR_CHAT_ID`.
+Mali, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_FEEDBACK_CHAT_ID` üzerinde DEĞİŞMEDEN kaldı (çıktı birebir aynı, mali testi
+yeşil). Ortak gönderici (`lib/feedback/telegram.ts`) token + chat id'yi artık PARAMETRE (`TelegramHedef`) olarak
+alır; her ürün kendi env'ini verir (`doktorTelegramHedefi` / `maliTelegramHedefi`) — tek gönderici korundu, mantık
+çatallanmadı. **Cross-ürün fallback YOK:** doktor hedefi (token ya da chat id) tanımsızsa satır KUYRUKTA kalır
+(`gonderildi=false`) ve ASLA mali botuna/sohbetine düşülmez; mali için de simetrik (unit testlerle sabitlendi).
+Doktor mesaj ön eki `DOKTOR` → **`Notya Doktor`** ("KRİTİK — Notya Doktor" kritikte). Saatlik flush cron doktor
+env'iyle gate'lenir. Yeni çözücü rota `GET /api/doktor/feedback/telegram-setup` (CRON_SECRET bearer, mali
+`telegram-setup` şeklinin birebir aynısı) → `getUpdates`'ten distinct chat id'leri döner; owner Notyadoktorbot'a
+Start bastıktan sonra `TELEGRAM_DOKTOR_CHAT_ID` böyle okunur. Founder ses kilidi dokunulmadı. **DEFERRED:**
+`TELEGRAM_DOKTOR_CHAT_ID` Vercel'de AYARLANACAK (token zaten set); gelince saatlik flush kuyruğu boşaltır. Owner:
+Kaan. Country-neutral infra — ülke portu gerekmez.
