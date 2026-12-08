@@ -19,8 +19,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { feedbackSinifla } from '@/lib/mali/feedback/siniflandir'
-import { feedbackYazArkaPlan as doktorYazArkaPlan } from '@/lib/doktor/feedback/yaz'
-import { feedbackYazArkaPlan as maliYazArkaPlan } from '@/lib/mali/feedback/yaz'
+import { feedbackYaz as doktorYaz } from '@/lib/doktor/feedback/yaz'
+import { feedbackYaz as maliYaz } from '@/lib/mali/feedback/yaz'
 import type { FeedbackTur } from '@/lib/mali/feedback/tipler'
 
 export type GeriBildirimUrun = 'doktor' | 'mali'
@@ -50,6 +50,14 @@ export interface GozlemSonucu {
   feedback: boolean
   tur: FeedbackTur
   kritik: boolean
+  /**
+   * NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): the background write + INLINE Telegram send promise (pre-caught,
+   * never rejects). feedback=false → undefined. Fire-and-forget callers (chat / mali-chat routes that then await
+   * a long assistant turn) may ignore it; the thin voice gözlem routes `await` it (or waitUntil it) so the
+   * Telegram send finishes before the serverless function freezes — without it the send was cut off and only
+   * the hourly flush cron delivered voice feedback.
+   */
+  yazim?: Promise<unknown>
 }
 
 /**
@@ -66,9 +74,12 @@ export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
   if (!sinif.feedback) return { feedback: false, tur: sinif.tur, kritik: sinif.kritik }
 
   const yuzey = g.yuzey || 'sohbet'
+  let yazim: Promise<unknown> | undefined
   if (g.urun === 'doktor') {
     if (!g.doktorId) return bos
-    doktorYazArkaPlan(g.supabase, {
+    // feedbackYaz writes the row AND attempts the Telegram send INLINE; the promise is pre-caught so an
+    // un-awaited caller never triggers an unhandled rejection (keeps the old fire-and-forget behaviour).
+    yazim = doktorYaz(g.supabase, {
       doktorId: g.doktorId,
       ekran: g.ekran ?? null,
       kaynak: g.kaynak ?? 'ayse_asistan',
@@ -77,10 +88,10 @@ export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
       kritik: sinif.kritik,
       ozet: metin, // hekimin KENDİ sözleri — sistem hasta kaydı EKLEMEZ (PHI/KVKK)
       baglam: { yuzey },
-    })
+    }).catch(() => undefined)
   } else {
     if (!g.musavirId) return bos
-    maliYazArkaPlan(g.supabase, {
+    yazim = maliYaz(g.supabase, {
       musavirId: g.musavirId,
       musteriId: g.musteriId ?? null,
       ekran: g.ekran ?? null,
@@ -89,7 +100,7 @@ export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
       kritik: sinif.kritik,
       ozet: metin, // müşavirin KENDİ sözleri — sistem mükellef kaydı EKLEMEZ (KVKK)
       baglam: { yuzey },
-    })
+    }).catch(() => undefined)
   }
-  return { feedback: true, tur: sinif.tur, kritik: sinif.kritik }
+  return { feedback: true, tur: sinif.tur, kritik: sinif.kritik, yazim }
 }

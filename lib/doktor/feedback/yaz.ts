@@ -14,6 +14,24 @@ import { MAKS_GONDERIM_DENEMESI, type FeedbackGirdisi, type DoktorBetaFeedback }
 const DEDUP_GUN = 7
 const GUN_MS = 86_400_000
 
+/**
+ * NOTYA-FEEDBACK-TELEGRAM-GORUNUM-01: beta testçisinin (hekim) KENDİ mesleki adı (users.full_name). Hasta
+ * verisi DEĞİL — operatör mesajında gösterilir. Hata/yokluk → null (gönderici "#id6"e düşer). Hiç throw etmez.
+ */
+async function testciAdi(sb: SupabaseClient, doctorId: string): Promise<string | null> {
+  try {
+    const { data } = await sb.from('users').select('full_name, first_name, last_name').eq('id', doctorId).maybeSingle()
+    if (!data) return null
+    const r = data as { full_name?: string | null; first_name?: string | null; last_name?: string | null }
+    const tam = (r.full_name ?? '').trim()
+    if (tam) return tam
+    const ad = `${(r.first_name ?? '').trim()} ${(r.last_name ?? '').trim()}`.trim()
+    return ad || null
+  } catch {
+    return null
+  }
+}
+
 export interface FeedbackYazSonuc {
   ok: boolean
   atlandi?: boolean // dedup ya da env eksik
@@ -39,11 +57,15 @@ export async function feedbackYaz(sb: SupabaseClient, girdi: FeedbackGirdisi): P
       if (mevcut) return { ok: true, atlandi: true }
     }
 
-    const { data, error } = await sb.from('doktor_beta_feedback').insert(satir).select('id').single()
+    const { data, error } = await sb.from('doktor_beta_feedback').insert(satir).select('id, created_at').single()
     if (error || !data) return { ok: false, hata: error?.message ?? 'kayıt yazılamadı' }
     const id = String((data as { id: string }).id)
+    const createdAt = (data as { created_at?: string | null }).created_at ?? null
 
-    const t = await telegramGonder(satir)
+    // NOTYA-FEEDBACK-TELEGRAM-GORUNUM-01: resolve the beta tester's own professional name (NOT patient data)
+    // service-role side so the Telegram message shows it. Best-effort — a missing name falls back to "#id6".
+    const ad = await testciAdi(sb, satir.doktor_id)
+    const t = await telegramGonder(satir, { ad, createdAt })
     if (t.ok) {
       await sb.from('doktor_beta_feedback').update({ gonderildi: true }).eq('id', id)
       return { ok: true, id, gonderildi: true }
@@ -78,16 +100,16 @@ export async function feedbackKuyrukGonder(sb: SupabaseClient, limit = 50): Prom
   }
 
   const { data } = await sb.from('doktor_beta_feedback')
-    .select('id, doktor_id, ekran, kaynak, brans, tur, kritik, ozet, baglam_json, gonderim_denemesi')
+    .select('id, doktor_id, ekran, kaynak, brans, tur, kritik, ozet, baglam_json, gonderim_denemesi, created_at')
     .eq('gonderildi', false).lt('gonderim_denemesi', MAKS_GONDERIM_DENEMESI)
     .order('created_at', { ascending: true }).limit(limit)
 
   const satirlar = (data || []) as Array<Pick<DoktorBetaFeedback,
-    'id' | 'doktor_id' | 'ekran' | 'kaynak' | 'brans' | 'tur' | 'kritik' | 'ozet' | 'baglam_json' | 'gonderim_denemesi'>>
+    'id' | 'doktor_id' | 'ekran' | 'kaynak' | 'brans' | 'tur' | 'kritik' | 'ozet' | 'baglam_json' | 'gonderim_denemesi' | 'created_at'>>
   sonuc.aday = satirlar.length
 
   for (const f of satirlar) {
-    const t = await telegramGonder(f)
+    const t = await telegramGonder(f, { ad: await testciAdi(sb, f.doktor_id), createdAt: f.created_at })
     if (t.ok) {
       await sb.from('doktor_beta_feedback').update({ gonderildi: true, son_hata: null }).eq('id', f.id)
       sonuc.gonderildi++
