@@ -1,7 +1,7 @@
 {
   "kural": ".cursor/rules/ses-omurga-kilidi.mdc",
-  "onay": "Kaan-onay: 2026-12-06 GO: SES-OMURGA-V2 mali/avukat/klinik signed-url rotalarina uygulandi (konusma arg: turn_v3, asr quality:high, skip_turn, TR soft-timeout, dil tr); doktor rotasi degismedi",
-  "guncelleme": "2026-12-06",
+  "onay": "Kaan-onay: 2026-12-08 Derya first_message override — Uzman desin",
+  "guncelleme": "2026-12-08",
   "dosyalar": {
     ".cursor/rules/ses-omurga-kilidi.mdc": "fa7dcef64483f66ea83cebd1b9b6286bfccd5b16ccabc611366ffcc257ef80fa",
     "app/api/asistan/avukat-signed-url/route.ts": "0008067c7d60f36c1aae2e02e8826b63fcb6dff63bb58cbe7ca7b559310f9915",
@@ -29,7 +29,7 @@
     "lib/asistan/sesJetonu.ts": "85bb35764748cf5d28485bcb7b6db8bf423a3f26c308e2928b1534859c56580c",
     "lib/asistan/sesKilit.test.ts": "6b9de8c9790adc5280b1da35a17342e7074394e63cfa8f5997cd32c2391b0df9",
     "lib/asistan/sesLlm.ts": "503664fed58ad42a5856e0c90a07351c35c1c8027363d9c0a8d770a7cb8017f9",
-    "lib/asistan/sesMotoru.ts": "9bdf18877ecf0dbc4e672d4df99d29f8b114a352bced5a9f00302d91ac1c8c0f",
+    "lib/asistan/sesMotoru.ts": "c282b32abd284faa2e76507f28f10785a11fd70ba4efcf5ca6da137f94ba1fc6",
     "lib/asistan/sesOmurgaV2.test.ts": "0de49871754d245b0861b24f34134cb84e4e872c889f217050da687090ef77d6",
     "lib/asistan/sesSaglik.ts": "c102040a63302c3028798e106173e063ddb8914bf72ae5396105ca3bb812bb6e",
     "lib/asistan/sesTurKapisi.ts": "2adbf29d9ac1590cb6fa5f8fc8c6a11ef55d6a77b51fde8e913b4733357c8792",

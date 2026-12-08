@@ -60,3 +60,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-06 GO: SES-OMURGA-V2 mali/avukat/klinik signed-url rotalarina uygulandi (konusma arg: turn_v3, asr quality:high, skip_turn, TR soft-timeout, dil tr); doktor rotasi degismedi`
 - Taban commit: `595ce0ba`
 - Değişen kilitli dosyalar: `app/api/asistan/avukat-signed-url/route.ts`, `app/api/asistan/klinik-signed-url/route.ts`, `app/api/asistan/mali-signed-url/route.ts`
+
+## 2026-12-08 — Derya first_message override — Uzman desin
+
+- Onay satırı: `Kaan-onay: 2026-12-08 Derya first_message override — Uzman desin`
+- Taban commit: `dc8dbd90`
+- Değişen kilitli dosyalar: `lib/asistan/sesMotoru.ts`
