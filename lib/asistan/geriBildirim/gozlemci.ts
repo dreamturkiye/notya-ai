@@ -65,6 +65,18 @@ export interface GozlemSonucu {
  * ARKA PLANDA (non-blocking) tetikler. Asistan cevabını asla bloklamaz/değiştirmez. Girdi eksikse
  * (metin yok / ürün kimliği yok) sessizce { feedback:false } döner.
  */
+/**
+ * NOTYA-ASISTAN-GERI-02 (Kaan, 2026-12-08): stable content-based dedup key so a branch switch (which calls
+ * window.location.reload()) does NOT re-send the last captured feedback. feedbackYaz dedupes on
+ * (doktor_id / musavir_id, dedup_anahtar) within 7 gun; keying on the utterance text makes a reload idempotent.
+ */
+function obsAnahtar(metin: string): string {
+  const norm = metin.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 400)
+  let h = 5381
+  for (let i = 0; i < norm.length; i++) h = ((h << 5) + h + norm.charCodeAt(i)) >>> 0
+  return `obs:${h.toString(36)}`
+}
+
 export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
   const bos: GozlemSonucu = { feedback: false, tur: 'diger', kritik: false }
   const metin = typeof g.metin === 'string' ? g.metin.trim() : ''
@@ -87,6 +99,7 @@ export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
       tur: sinif.tur,
       kritik: sinif.kritik,
       ozet: metin, // hekimin KENDİ sözleri — sistem hasta kaydı EKLEMEZ (PHI/KVKK)
+      dedupAnahtar: obsAnahtar(metin),
       baglam: { yuzey },
     }).catch(() => undefined)
   } else {
@@ -99,6 +112,7 @@ export function geriBildirimGozle(g: GozlemGirdisi): GozlemSonucu {
       tur: sinif.tur,
       kritik: sinif.kritik,
       ozet: metin, // müşavirin KENDİ sözleri — sistem mükellef kaydı EKLEMEZ (KVKK)
+      dedupAnahtar: obsAnahtar(metin),
       baglam: { yuzey },
     }).catch(() => undefined)
   }
