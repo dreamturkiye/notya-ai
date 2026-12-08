@@ -3,9 +3,9 @@
  * Normal müşteri oluşturma ile aynı insert yolunu kullanır (DB id üretir).
  * Örnek olduğunu `notlar` içindeki sentinel ile işaretler.
  *
- * FK: mali_musteriler.musavir_id → users(id) (veya başka tablo).
+ * FK: mali_musteriler.musavir_id → users(id).
  * Auth kullanıcısı public.users'ta yoksa önce minimal satır oluşturulur.
- * Insert başarısız olursa hata response'a eklenir.
+ * users.full_name NOT NULL — auth metadata veya email'den türetilir.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { servisSupabase, maliEkipKullanici } from '@/lib/mali/musteri-dosyasi/sunucu'
@@ -13,7 +13,21 @@ import { ORNEK_SIRKET_ADI, ORNEK_VKN, ORNEK_YETKILI, ORNEK_TELEFON, ORNEK_EMAIL,
 
 export const dynamic = 'force-dynamic'
 
-async function usersSatiriGarantiEt(sb: ReturnType<typeof servisSupabase>, userId: string, email?: string | null): Promise<string | null> {
+function fullNameTuret(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined): string {
+  const meta = user?.user_metadata || {}
+  const ad = String(meta.full_name || meta.name || meta.ad || '').trim()
+  if (ad) return ad
+  const email = String(user?.email || '').trim()
+  if (email) return email.split('@')[0] || 'Mali Müşavir'
+  return 'Mali Müşavir'
+}
+
+async function usersSatiriGarantiEt(
+  sb: ReturnType<typeof servisSupabase>,
+  userId: string,
+  email?: string | null,
+  fullName?: string,
+): Promise<string | null> {
   const { data: mevcut, error: selErr } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
   if (selErr) return 'users select: ' + selErr.message
   if (mevcut) return null
@@ -21,6 +35,7 @@ async function usersSatiriGarantiEt(sb: ReturnType<typeof servisSupabase>, userI
   const { error: insErr } = await sb.from('users').insert({
     id: userId,
     email: email || null,
+    full_name: fullName || 'Mali Müşavir',
     profession_type: 'mali_musavir',
   })
   if (insErr) {
@@ -49,7 +64,8 @@ export async function POST(req: NextRequest) {
   if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Örnek müşteri ekleme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
 
-  const usersHata = await usersSatiriGarantiEt(sb, ekip.musavirId, ekip.user?.email)
+  const fullName = fullNameTuret(ekip.user)
+  const usersHata = await usersSatiriGarantiEt(sb, ekip.musavirId, ekip.user?.email, fullName)
   if (usersHata) {
     return NextResponse.json({
       error: 'Örnek müşteri oluşturulamadı: ' + usersHata + ' (musavirId=' + ekip.musavirId + ')',
