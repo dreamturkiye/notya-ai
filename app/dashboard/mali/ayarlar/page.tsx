@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic'
 import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 
 const BOLUMLER = [
+  { baslik: 'Veri Yönetimi', aciklama: 'Ayşe ile Excel auto-mapping ve dışa aktarma', rota: '/dashboard/mali/ayarlar/veri-yonetimi', ikon: '📂' },
   { baslik: 'Hesabım', aciklama: 'Profil fotoğrafı, e-posta ve şifre', rota: '/dashboard/mali/ayarlar/hesap', ikon: '🔑' },
   { baslik: 'Müşavir profili', aciklama: 'Ünvan, SMMM/YMM, büro bilgileri, oda ve ruhsat', rota: '/dashboard/mali/ayarlar/profil', ikon: '🪪' },
   { baslik: 'Derya / asistan ayarları', aciklama: 'Ses aç/kapa, tek beyin, proaktif fısıltı', rota: '/dashboard/mali/ayarlar/asistan', ikon: '✦' },
