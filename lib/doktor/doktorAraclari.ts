@@ -12,6 +12,7 @@ import { KADIN_HASTALIKLARI_DOGUM_KISA_ETIKETI } from '@/lib/doktor/specialties'
 import { bransEtiketi } from '@/lib/doktor/bransAdlari'
 import type { SpecialtyKey } from '@/lib/asistan/turkishSpecialtyRefs'
 import { DOZ_TUS_BRANSLARI } from '@/lib/doktor/dozHesap'
+import { muttefikMeslekMi, muttefikAracGizliMi } from '@/lib/specialties/klinikDikey'
 
 export type DoktorArac = {
   circleColor: string
@@ -362,7 +363,15 @@ export function doktorAraciBransaUygun(
 /** Filtered Araçlar grid for /doktor-tools. */
 export function doktorAraclariListesi(doktorBransi: string | null | undefined): DoktorArac[] {
   const key = doktorAracBransi(doktorBransi)
+  // MÜTTEFIK-KILIT (29.03.2025 md.16 + ÖZEL-BRANS-PARITE-01): the five allied-health Özel Branşlar
+  // (fizyoterapi, klinik-psikolog, diyetisyen, ergoterapi, odyoloji) cannot prescribe, order tests, or
+  // touch SGK/Medula/e-Nabız/ICD. When such an account previews its branch inside the doctor application,
+  // the prescription family (klinikDikey.RECETE_ARAC_YOLLARI) is hidden — the lock keys on the slug, so it
+  // holds here exactly as it does in the Klinik shell. Hekim-klinik branches (saç ekimi, estetik cerrahi,
+  // medikal estetik, klinik dermatoloji, longevity) are physicians and keep the full catalog.
+  const muttefik = muttefikMeslekMi(doktorBransi)
   return TUM_DOKTOR_ARACLARI.filter((a) => {
+    if (muttefik && muttefikAracGizliMi(a.route)) return false
     if (!a.branslar) return true
     return !!key && a.branslar.includes(key)
   })

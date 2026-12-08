@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const LONGEVITY_PROFILE = {
+export const LONGEVITY_PROFILE: KlinikSpecialtyProfile = {
   key: 'longevity',
   etiket: 'Longevity & Wellness',
   resmiUnvan: 'Longevity & Wellness',

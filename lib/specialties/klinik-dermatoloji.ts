@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const KLINIK_DERMATOLOJI_PROFILE = {
+export const KLINIK_DERMATOLOJI_PROFILE: KlinikSpecialtyProfile = {
   key: 'klinik-dermatoloji',
   etiket: 'Dermatoloji Merkezi',
   resmiUnvan: 'Dermatoloji Merkezi',

@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const MEDIKAL_ESTETIK_PROFILE = {
+export const MEDIKAL_ESTETIK_PROFILE: KlinikSpecialtyProfile = {
   key: 'medikal-estetik',
   etiket: 'Medikal Estetik',
   resmiUnvan: 'Medikal Estetik',

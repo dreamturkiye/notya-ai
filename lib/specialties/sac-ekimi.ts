@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const SAC_EKIMI_PROFILE = {
+export const SAC_EKIMI_PROFILE: KlinikSpecialtyProfile = {
   key: 'sac-ekimi',
   etiket: 'Saç Ekimi',
   resmiUnvan: 'Saç Ekimi',

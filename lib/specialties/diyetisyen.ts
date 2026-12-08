@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const DIYETISYEN_PROFILE = {
+export const DIYETISYEN_PROFILE: KlinikSpecialtyProfile = {
   key: 'diyetisyen',
   etiket: 'Diyetisyen',
   resmiUnvan: 'Diyetisyen',

@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const KLINIK_PSIKOLOG_PROFILE = {
+export const KLINIK_PSIKOLOG_PROFILE: KlinikSpecialtyProfile = {
   key: 'klinik-psikolog',
   etiket: 'Klinik Psikoloji',
   resmiUnvan: 'Klinik Psikoloji',
