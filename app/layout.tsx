@@ -4,6 +4,7 @@ import "./globals.css"
 import TurkceDogrulama from "@/components/core/TurkceDogrulama"
 import { AsistanOturumProvider } from "@/components/asistan/AsistanOturumContext"
 import AsistanYuzenPanel from "@/components/asistan/AsistanYuzenPanel"
+import AyseGeriBildirimGozlemci from "@/components/asistan/AyseGeriBildirimGozlemci"
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -53,6 +54,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AsistanOturumProvider>
           {children}
           <AsistanYuzenPanel />
+          {/* NOTYA-ASISTAN-GERI-01: Ayşe konuşma içi otomatik geri bildirim gözlemcisi (ses+yazı, /asistan dahil). */}
+          <AyseGeriBildirimGozlemci />
         </AsistanOturumProvider>
         <script dangerouslySetInnerHTML={{__html:`
           if ('serviceWorker' in navigator) {

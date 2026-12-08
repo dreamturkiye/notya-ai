@@ -36,11 +36,21 @@ const HATA_ISARETLERI = [
   'gondermiyor', 'guncellemiyor', 'duzgun degil', 'bozuk', 'sorun var', 'problem var', 'olmadi',
 ]
 
-/** ÖNERİ sinyalleri — keşke / olsa / ekleyin. */
+/** ÖNERİ sinyalleri — keşke / olsa / ekleyin + uygulama/arayüz geliştirme dileği ("… daha detaylı olmalı"). */
 const ONERI_ISARETLERI = [
-  'oneri', 'onerim', 'keske', 'olsa', 'olsaydi', 'ekleyin', 'ekleseniz', 'eklense', 'ekler misiniz',
+  // NOT: bare 'oneri' BİLİNÇLİ olarak yok — klinik "ne önerirsin / önerir misin" bir İSTEKTİR, geri
+  // bildirim değil. Yalnız kullanıcının KENDİ önerisini veren isim/ifade kalıpları: 'önerim', 'bir öneri'.
+  'onerim', 'bir oneri', 'oneri olarak', 'su oneri', 'keske', 'olsa', 'olsaydi', 'ekleyin', 'ekleseniz', 'eklense', 'ekler misiniz',
   'yapsaniz', 'yapsak', 'yapilabilir mi', 'olabilir mi', 'ozellik', 'istek', 'rica etsem',
   'guzel olurdu', 'iyi olurdu', 'sart olsa', 'ihtiyacim var', 'eksikligi', 'imkani olsa', 'secenek olsa',
+  // NOTYA-ASISTAN-GERI-01: yaygın uygulama/arayüz geri bildirimi kalıpları (çekim eklerine dayanıklı
+  // kısa kökler + çok-sözcüklü ifadeler). "bu sayfadaki X bölüm daha detaylı olmalı" gibi dilekler yakalanır.
+  // Çok-sözcüklü ifadeler (klinik dikteyle karışmasın diye bilinçli olarak bare "olmalı" EKLENMEZ).
+  'daha detayli', 'detayli olmali', 'detayli olsa', 'daha kapsamli', 'daha ayrintili', 'ayrintili olmali',
+  'daha iyi olmali', 'daha iyi olsa', 'daha anlasilir', 'daha kullanisli', 'daha pratik olsa',
+  'kolaylastir', 'sadelestir',
+  // Uygulama yüzeyine açık gönderme (hekim/müşavir hastasından/mükellefinden değil, EKRANDAN söz eder).
+  'bu sayfa', 'bu ekran', 'bu bolum', 'su sayfa', 'su ekran', 'su bolum', 'bu kisim', 'bu buton', 'butonu',
 ]
 
 /** KAFA KARIŞIKLIĞI sinyalleri — anlamadım / karıştı / nerede. */

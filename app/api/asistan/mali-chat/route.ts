@@ -15,11 +15,11 @@ import { maliBugun, type MukellefOzeti } from "@/lib/mali/eylem/tipler"
 // bu yalnız yazılı mali-chat'te, LLM çağrısından ÖNCE çalışır. Reuse: doktor tarafındaki yardimCevapla.
 import { maliYardimNiyeti, maliNavRehberBlogu } from "@/lib/mali/derya/rehber"
 import { yardimCevapla } from "@/lib/asistan/yardim/yardimCevapla"
-// MALI-BETA-FEEDBACK-01: müşavir mesajı bir geri bildirim (hata/öneri/kafa karışıklığı) ise, Derya
-// normal cevabını vermeye devam eder; geri bildirim AYRICA mali_beta_feedback'e yazılır + Telegram'a
-// iletilir. EK LLM çağrısı YOK (ucuz heuristik), non-blocking yan-etki (sohbeti asla bloklamaz).
-import { feedbackSinifla } from "@/lib/mali/feedback/siniflandir"
-import { feedbackYazArkaPlan } from "@/lib/mali/feedback/yaz"
+// MALI-BETA-FEEDBACK-01 → NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): müşavir mesajı bir geri bildirim
+// (hata/öneri/kafa karışıklığı) ise, Derya normal cevabını vermeye devam eder; geri bildirim AYRICA
+// mali_beta_feedback'e yazılır + mali Telegram botuna iletilir. EK LLM çağrısı YOK (ucuz heuristik),
+// non-blocking yan-etki (sohbeti asla bloklamaz). Artık Ayşe ile AYNI birleşik gözlemciyi kullanır.
+import { geriBildirimGozle } from "@/lib/asistan/geriBildirim/gozlemci"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -61,19 +61,16 @@ export async function POST(req: NextRequest) {
     // veya normal sohbet) mesaj bir geri bildirimse non-blocking olarak loglanır + Telegram'a gider.
     // Derya yine normal cevabını verir; bu yalnız bir yan-etkidir. ozet = müşavirin KENDİ sözleri.
     if (typeof message === "string") {
-      const sinif = feedbackSinifla(message)
-      if (sinif.feedback) {
-        feedbackYazArkaPlan(supabase, {
-          musavirId: user.id,
-          musteriId: musteriId || null,
-          ekran: (typeof ekran === "string" && ekran.trim() ? ekran : "mali-chat"),
-          kaynak: "derya_chat",
-          tur: sinif.tur,
-          kritik: sinif.kritik,
-          ozet: message,
-          baglam: { yuzey: "sohbet" },
-        })
-      }
+      geriBildirimGozle({
+        urun: "mali",
+        supabase,
+        metin: message,
+        musavirId: user.id,
+        musteriId: musteriId || null,
+        ekran: (typeof ekran === "string" && ekran.trim() ? ekran : "mali-chat"),
+        kaynak: "derya_chat",
+        yuzey: "sohbet",
+      })
     }
 
     // NOTYA-MALI-REHBER-01: "nasıl yapılır / nerede" niyeti → grounded KB cevabı + tappable "götür"

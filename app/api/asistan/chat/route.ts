@@ -9,6 +9,11 @@ import { saatDilimiSec } from "@/lib/randevu/tarihCozumle"
 // omurgası (ayseCevapla, SES-KILIT) hiç değiştirilmez; yönlendirme bu kilitsiz rotada, çağrıdan ÖNCE yapılır.
 import { yardimNiyeti } from "@/lib/asistan/yardim/niyet"
 import { yardimCevapla } from "@/lib/asistan/yardim/yardimCevapla"
+// NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): yazılı Ayşe ifadesi bir uygulama geri bildirimiyse (hata /
+// "şu bölüm daha detaylı olmalı" / özellik isteği), Ayşe normal cevabını DEĞİŞTİRMEDEN verir; geri bildirim
+// AYRICA doktor_beta_feedback'e yazılır + doktor Telegram botuna iletilir. Additif, non-blocking yan-etki
+// (ortak gözlemci); ses-kilit yolu hiç çağrılmaz. Onay ("Not aldım…") kilitsiz UI'da (AsistanYuzenPanel).
+import { geriBildirimGozle } from "@/lib/asistan/geriBildirim/gozlemci"
 
 // NOTYA-TEK-BEYIN: yazılı Ayşe — bütün boru hattı (hasta çözümü, dosya paketi, kimlik cevabı, branş kilitleri, doz /
 // kaynak kilidi, eylem kartları, hafıza) lib/asistan/ayseCevapla.ts'te; sesli Ayşe (/api/asistan/ses-llm) aynı
@@ -43,6 +48,22 @@ export async function POST(req: NextRequest) {
       personaId: requestedPersona,
       saatDilimi,
     } = body
+
+    // NOTYA-ASISTAN-GERI-01: her yazılı ifade additif olarak gözlenir (hangi cevap yolu çalışırsa çalışsın —
+    // yardım ya da normal sohbet). Geri bildirimse non-blocking yazılır + Telegram'a gider; Ayşe cevabı
+    // değişmez/gecikmez. ozet = hekimin KENDİ sözleri; hasta verisi EKLENMEZ (PHI/KVKK).
+    if (typeof message === "string") {
+      geriBildirimGozle({
+        urun: "doktor",
+        supabase,
+        metin: message,
+        doktorId: user.id,
+        ekran: typeof (body as { ekran?: unknown }).ekran === "string" && (body as { ekran?: string }).ekran?.trim() ? (body as { ekran?: string }).ekran! : "ayse-yazi",
+        kaynak: "ayse_yazi",
+        brans: typeof specialty === "string" ? specialty : null,
+        yuzey: "yazi",
+      })
+    }
 
     // NOTYA-YARDIM-01: uygulama/nasıl-yapılır niyeti (yüksek kesinlik; açık hasta ya da klinik sinyal varsa
     // asla yardıma gitmez) → Ayşe aynı sohbette, kendini kuran KB'den adım adım cevap verir.

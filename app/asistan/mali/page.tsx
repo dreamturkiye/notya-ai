@@ -6,6 +6,11 @@ import { Conversation } from '@/components/AsistanConversation'
 import { useMaliKompakt } from '@/components/mali/MaliChrome'
 import { SES_CALAR } from '@/lib/asistan/sesCalar'
 import { CHROME_RENK, CHROME_FONT, CHROME_FONT_HREF } from '@/lib/doktor/chromeTheme'
+// NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): Derya SES ifadesi bir uygulama geri bildirimiyse OTOMATİK
+// yakalanır (ayrı buton yok). Kilitli ses yoluna DOKUNULMAZ — ElevenLabs'in zaten verdiği kullanıcı mesajını
+// (onMessage) pure sınıflandırıcıdan geçirir; geri bildirimse onay gösterir ve kilitsiz gözlem ucuna iletir.
+import GeriBildirimOnay from '@/components/asistan/GeriBildirimOnay'
+import { geriBildirimMi, geriBildirimSesIlet } from '@/lib/asistan/geriBildirim/istemci'
 
 // supabase: init inside async functions only
 type CS = 'idle'|'connecting'|'listening'|'speaking'|'error'
@@ -26,6 +31,8 @@ export default function MaliAsistanPage() {
   const [messages, setMessages] = useState<Msg[]>([])
   const [errorMsg, setErrorMsg] = useState('')
   const [token, setToken] = useState<string|null>(null)
+  const [onay, setOnay] = useState(false)
+  const tokenRef = useRef<string|null>(null)
   const convRef = useRef<AC|null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   // NOTYA-MALI-SES-SAFARI-01: a page-owned AudioContext unlocked on the user gesture (see sesKilidiAc).
@@ -37,6 +44,7 @@ export default function MaliAsistanPage() {
     const session = raw ? JSON.parse(raw) : null
     if (!session?.access_token) { router.push('/giris/mali'); return }
     setToken(session.access_token)
+    tokenRef.current = session.access_token
     return () => { void endConv() }
   }, [])
 
@@ -45,6 +53,20 @@ export default function MaliAsistanPage() {
   function addMsg(role: 'user'|'ai', text: string) {
     if (!text?.trim()) return
     setMessages(p => [...p, { id: Date.now()+'-'+Math.random(), role, text: text.trim() }])
+    // NOTYA-ASISTAN-GERI-01: yalnız MÜŞAVİRİN kendi söylediği (role=user) ifade — Derya'nın cevabı değil —
+    // pure sınıflandırıcıdan geçer. Geri bildirimse onay gösterilir + kilitsiz gözlem ucuna iletilir
+    // (yazım + Telegram orada). Ses davranışı değişmez; kilitli hiçbir dosya çağrılmaz. KVKK: yalnız kendi sözü.
+    if (role === 'user' && geriBildirimMi(text)) {
+      setOnay(true)
+      const t = tokenRef.current
+      if (t) {
+        void geriBildirimSesIlet(
+          (url, init) => fetch(url, { ...init, headers: { ...(init.headers as Record<string,string>), Authorization: 'Bearer ' + t } }),
+          '/api/mali/feedback/gozlem',
+          { metin: text.trim(), ekran: '/asistan/mali' },
+        )
+      }
+    }
   }
 
   async function endConv() {
@@ -135,8 +157,12 @@ export default function MaliAsistanPage() {
     <>
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel='stylesheet' href={CHROME_FONT_HREF} />
-      <div style={{height:'100%',minHeight:0,background:R.cream,display:'flex',flexDirection:'column',fontFamily:CHROME_FONT.sans,color:R.ink,overflow:'hidden',userSelect:'none'}}>
+      <div style={{height:'100%',minHeight:0,background:R.cream,display:'flex',flexDirection:'column',fontFamily:CHROME_FONT.sans,color:R.ink,overflow:'hidden',userSelect:'none',position:'relative'}}>
       <style>{'@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}'}</style>
+      {/* NOTYA-ASISTAN-GERI-01: geri bildirim yakalanınca küçük onay satırı (kilitli ses motorundan bağımsız). */}
+      <div style={{position:'absolute',insetInlineStart:0,insetInlineEnd:0,insetBlockStart:12,display:'flex',justifyContent:'center',zIndex:50,pointerEvents:'none',paddingInline:12}}>
+        <GeriBildirimOnay acik={onay} onKapat={() => setOnay(false)} arka={R.pine} />
+      </div>
       <div style={{padding:'12px 16px',display:'flex',alignItems:'center',gap:'12px',borderBottom:`1px solid ${R.border}`,background:R.paper}}>
         <div onClick={() => { void endConv(); router.push('/dashboard/mali') }} style={{color:R.muted,cursor:'pointer',fontSize:'24px',padding:'4px'}}>&#8249;</div>
         <div style={{flex:1}}>
