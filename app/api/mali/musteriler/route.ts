@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-// MALI-EKIP-01: staff-aware resolution — a logged-in office staff member acts for their employing müşavir
-// (not their own empty id), bounded by their role (central matrix) and mükellef scope. The müşavir is
-// resolved exactly as before.
 import { maliEkipKullanici, musteriKapsamindaMi } from '@/lib/mali/musteri-dosyasi/sunucu'
 
 const getSupabase = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 
-async function usersSatiriGarantiEt(sb: ReturnType<typeof getSupabase>, userId: string, email?: string | null) {
+function fullNameTuret(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined): string {
+  const meta = user?.user_metadata || {}
+  const ad = String(meta.full_name || meta.name || meta.ad || '').trim()
+  if (ad) return ad
+  const email = String(user?.email || '').trim()
+  if (email) return email.split('@')[0] || 'Mali Müşavir'
+  return 'Mali Müşavir'
+}
+
+async function usersSatiriGarantiEt(sb: ReturnType<typeof getSupabase>, userId: string, email?: string | null, fullName?: string) {
   const { data: mevcut } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
   if (mevcut) return
   await sb.from('users').insert({
     id: userId,
     email: email || null,
+    full_name: fullName || 'Mali Müşavir',
     profession_type: 'mali_musavir',
   }).then(({ error }) => {
     if (error && !/duplicate|already exists/i.test(error.message || '')) {
@@ -30,7 +37,6 @@ export async function GET(req: NextRequest) {
     if (id && !musteriKapsamindaMi(ekip, id)) return NextResponse.json({ error: 'Müşteri bulunamadı.' }, { status: 404 })
     let q = sb.from('mali_musteriler').select('*').eq('musavir_id', ekip.musavirId).eq('is_active', true).order('sirket_adi')
     if (id) q = (q as any).eq('id', id)
-    // A scoped staff member sees only the mükellefler in their allow-list.
     if (!ekip.tumMusteriler) q = (q as any).in('id', ekip.musteriKapsami.length ? ekip.musteriKapsami : ['00000000-0000-0000-0000-000000000000'])
     const { data, error } = await q
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -44,7 +50,7 @@ export async function POST(req: NextRequest) {
     const ekip = await maliEkipKullanici(req, sb)
     if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
     const user = { id: ekip.musavirId }
-    await usersSatiriGarantiEt(sb, user.id, ekip.user?.email)
+    await usersSatiriGarantiEt(sb, user.id, ekip.user?.email, fullNameTuret(ekip.user))
     const body = await req.json()
     const { sirket_adi, vergi_no, yetkili_kisi, telefon, email, faaliyet_alani, sirket_turu, notlar } = body
     if (!sirket_adi?.trim()) return NextResponse.json({ error: 'Sirket adi gerekli' }, { status: 400 })
@@ -99,7 +105,6 @@ export async function DELETE(req: NextRequest) {
     const sb = getSupabase()
     const ekip = await maliEkipKullanici(req, sb)
     if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
-    // MALI-EKIP-01: silme (mükellef arşivleme) yalnız müşavire aittir; personel silemez.
     if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Mükellef silme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
     const user = { id: ekip.musavirId }
     const id = req.nextUrl.searchParams.get('id')
