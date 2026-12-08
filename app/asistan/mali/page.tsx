@@ -114,9 +114,13 @@ export default function MaliAsistanPage() {
       const body = await r.json()
       const signed_url = body.signed_url as string
       if (!signed_url) throw new Error('Bağlantı adresi alınamadı')
+      // NOTYA-DERYA-SES-BEYIN-01: when mali-signed-url minted a Custom-LLM token, hand it to the agent as
+      // customLlmExtraBody (same as the doctor path) so Derya's voice is driven by OUR mali brain. Absent → hosted.
+      const tekBeyin = Boolean(body.tek_beyin && body.notya_jeton)
       const conv = await Conversation.startSession({
         signedUrl: signed_url, connectionType: 'websocket',
         ...SES_CALAR,
+        ...(tekBeyin ? { customLlmExtraBody: { notya_jeton: body.notya_jeton as string } } : {}),
         overrides: {
           agent: {
             language: 'tr',

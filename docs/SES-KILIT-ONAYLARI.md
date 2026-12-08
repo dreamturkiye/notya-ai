@@ -72,3 +72,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-08 Ayşe/Derya voice — no app-hallucination + defer-to-feedback + spoken ack + turn-order (voice-lock go)`
 - Taban commit: `11e9e165`
 - Değişen kilitli dosyalar: `lib/asistan/sesLlm.ts`
+
+## 2026-12-08 — Derya mali voice Custom-LLM brain (voice-lock go)
+
+- Onay satırı: `Kaan-onay: 2026-12-08 Derya mali voice Custom-LLM brain (voice-lock go)`
+- Taban commit: `301ac932`
+- Değişen kilitli dosyalar: `app/api/asistan/mali-signed-url/route.ts`
