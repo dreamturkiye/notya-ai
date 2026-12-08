@@ -9,9 +9,10 @@ const getSB = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.
 
 /**
  * DOKTOR-BETA-FEEDBACK-01 — Telegram kuyruk flush. gonderildi=false ve gonderim_denemesi < MAKS olan
- * doktor_beta_feedback satırlarını tekrar gönderir. TELEGRAM_FEEDBACK_CHAT_ID ayarlandıktan sonra kuyrukta
- * biriken geri bildirimler böyle akar. CRON_SECRET bearer ile korunur (mali-feedback-flush gibi).
- * TÜRKİYE (main) önce.
+ * doktor_beta_feedback satırlarını DOKTOR botuna (TELEGRAM_DOKTOR_BOT_TOKEN + TELEGRAM_DOKTOR_CHAT_ID)
+ * tekrar gönderir. TELEGRAM_DOKTOR_CHAT_ID ayarlandıktan sonra kuyrukta biriken geri bildirimler böyle
+ * akar; chat id yoksa flush ATLANIR (mali botuna ASLA düşmez). CRON_SECRET bearer ile korunur
+ * (mali-feedback-flush gibi). TÜRKİYE (main) önce.
  */
 export async function GET(req: NextRequest) {
   if (!cronYetkiliMi(req)) return NextResponse.json({ error: 'Yetkisiz' }, { status: 401 })
