@@ -1,26 +1,22 @@
 /**
- * MALI-ORNEK-01 — "Örnek Müşteri" seed endpoint for the Notya Mali beta.
- *
- *   POST   /api/mali/ornek  → create the sample client (idempotent: one örnek per müşavir).
- *   DELETE /api/mali/ornek  → remove it and every child row (clean, by the örnek müşteri id).
- *   GET    /api/mali/ornek  → whether an örnek müşteri currently exists (+ its id).
- *
- * Owner-only (müşavir): mirrors the mükellef-delete gate — office staff may not seed/remove it.
+ * MALI-ORNEK-01 — "Örnek Müşteri" seed endpoint.
+ * Normal müşteri oluşturma yolunu kullanır, sonra zengin veri eklemeyi dener.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { servisSupabase, maliEkipKullanici } from '@/lib/mali/musteri-dosyasi/sunucu'
 import { ornekMusteriId } from '@/lib/mali/ornek/kimlik'
 import { ornekMusteriPlani, ORNEK_COCUK_TABLOLAR } from '@/lib/mali/ornek/veri'
+import { ORNEK_SIRKET_ADI, ORNEK_VKN, ORNEK_YETKILI, ORNEK_TELEFON, ORNEK_EMAIL, ORNEK_FAALIYET, ORNEK_SIRKET_TURU, ORNEK_SENTINEL } from '@/lib/mali/ornek/sabitler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const sb = servisSupabase()
   const ekip = await maliEkipKullanici(req, sb)
-  if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
+  if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı.' }, { status: 401 })
   const musteriId = ornekMusteriId(ekip.musavirId)
   const { data } = await sb.from('mali_musteriler').select('id, is_active').eq('id', musteriId).eq('musavir_id', ekip.musavirId).maybeSingle()
-  return NextResponse.json({ success: true, mevcut: !!(data && (data as { is_active?: boolean }).is_active !== false), musteriId })
+  return NextResponse.json({ success: true, mevcut: !!(data && (data as any).is_active !== false), musteriId })
 }
 
 export async function POST(req: NextRequest) {
@@ -29,74 +25,75 @@ export async function POST(req: NextRequest) {
   if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Örnek müşteri ekleme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
 
-  const plan = ornekMusteriPlani(ekip.musavirId)
+  const musteriId = ornekMusteriId(ekip.musavirId)
 
-  // Idempotent: one örnek per müşavir.
-  const { data: mevcut } = await sb.from('mali_musteriler').select('id').eq('id', plan.musteriId).eq('musavir_id', ekip.musavirId).maybeSingle()
-  if (mevcut) return NextResponse.json({ success: true, zatenVar: true, musteriId: plan.musteriId, mesaj: 'Örnek müşteri zaten mevcut.' })
+  // Zaten varsa dön
+  const { data: mevcut } = await sb.from('mali_musteriler').select('id').eq('id', musteriId).eq('musavir_id', ekip.musavirId).maybeSingle()
+  if (mevcut) {
+    return NextResponse.json({ success: true, zatenVar: true, musteriId, mesaj: 'Örnek müşteri zaten mevcut.' })
+  }
 
-  // Temel müşteri kaydı (zorunlu alanlar)
+  // Normal müşteri oluşturma ile aynı minimal insert
   const temel = {
-    id: plan.musteri.id,
-    musavir_id: plan.musteri.musavir_id,
-    sirket_adi: plan.musteri.sirket_adi,
-    vergi_no: plan.musteri.vergi_no,
-    yetkili_kisi: plan.musteri.yetkili_kisi,
-    telefon: plan.musteri.telefon,
-    email: plan.musteri.email,
-    faaliyet_alani: plan.musteri.faaliyet_alani,
-    sirket_turu: plan.musteri.sirket_turu,
+    id: musteriId,
+    musavir_id: ekip.musavirId,
+    sirket_adi: ORNEK_SIRKET_ADI,
+    vergi_no: ORNEK_VKN,
+    yetkili_kisi: ORNEK_YETKILI,
+    telefon: ORNEK_TELEFON,
+    email: ORNEK_EMAIL,
+    faaliyet_alani: ORNEK_FAALIYET,
+    sirket_turu: ORNEK_SIRKET_TURU,
     is_active: true,
-    notlar: plan.musteri.notlar,
+    notlar: `${ORNEK_SENTINEL} Beta tanıtımı için otomatik oluşturulmuş örnek mükellef. Tamamı kurgusaldır.`,
   }
 
-  let { error: me } = await sb.from('mali_musteriler').insert(plan.musteri)
-  if (me) {
-    // Bazı opsiyonel kolonlar yoksa temel kayıtla tekrar dene
-    const retry = await sb.from('mali_musteriler').insert(temel)
-    me = retry.error
-  }
-  if (me) return NextResponse.json({ error: 'Örnek müşteri oluşturulamadı: ' + me.message }, { status: 500 })
-
-  const sayim: Record<string, number> = {}
-  const ekle = async (tablo: string, rows: Record<string, unknown>[]) => {
-    if (!rows.length) { sayim[tablo] = 0; return null }
-    const { error } = await sb.from(tablo).insert(rows)
-    sayim[tablo] = error ? 0 : rows.length
-    return error ? `${tablo}: ${error.message}` : null
+  const { data: inserted, error: insertErr } = await sb.from('mali_musteriler').insert(temel).select('id').single()
+  if (insertErr || !inserted) {
+    return NextResponse.json({ error: 'Örnek müşteri oluşturulamadı: ' + (insertErr?.message || 'bilinmeyen hata') }, { status: 500 })
   }
 
-  const hatalar = (await Promise.all([
-    ekle('mali_musteri_yetki', [plan.yetki]),
-    ekle('normalized_transactions', plan.transactions),
-    ekle('mali_belgeler', plan.belgeler),
-    ekle('mali_beyan_takvimi', plan.beyanTakvimi),
-    ekle('mali_gorevler', plan.gorevler),
-    ekle('mali_onay_kuyrugu', plan.onayKuyrugu),
-    ekle('mali_worker_isleri', plan.workerIsleri),
-    ekle('mali_ekstre_satirlari', plan.ekstreSatirlari),
-    ekle('mali_hesap_kodu_ogrenme', plan.hesapKoduOgrenme),
-  ])).filter(Boolean)
+  // Zengin veri eklemeyi dene (başarısız olsa da müşteri oluşmuş olur)
+  const uyarilar: string[] = []
+  try {
+    const plan = ornekMusteriPlani(ekip.musavirId)
+    const ekle = async (tablo: string, rows: Record<string, unknown>[]) => {
+      if (!rows.length) return
+      const { error } = await sb.from(tablo).insert(rows)
+      if (error) uyarilar.push(`${tablo}: ${error.message}`)
+    }
+    await ekle('mali_musteri_yetki', [plan.yetki])
+    await ekle('normalized_transactions', plan.transactions)
+    await ekle('mali_belgeler', plan.belgeler)
+    await ekle('mali_beyan_takvimi', plan.beyanTakvimi)
+    await ekle('mali_gorevler', plan.gorevler)
+    await ekle('mali_onay_kuyrugu', plan.onayKuyrugu)
+    await ekle('mali_worker_isleri', plan.workerIsleri)
+    await ekle('mali_ekstre_satirlari', plan.ekstreSatirlari)
+    await ekle('mali_hesap_kodu_ogrenme', plan.hesapKoduOgrenme)
+  } catch (e: any) {
+    uyarilar.push('Zengin veri eklenemedi: ' + (e?.message || 'hata'))
+  }
 
   return NextResponse.json({
-    success: true, musteriId: plan.musteriId, sayim, bordro: plan.bordroOzet,
-    uyarilar: hatalar, mesaj: 'Örnek müşteri eklendi.',
+    success: true,
+    musteriId,
+    mesaj: 'Örnek müşteri eklendi.',
+    uyarilar,
   })
 }
 
 export async function DELETE(req: NextRequest) {
   const sb = servisSupabase()
   const ekip = await maliEkipKullanici(req, sb)
-  if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
-  if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Örnek müşteri kaldırma yetkisi yalnızca müşavire aittir.' }, { status: 403 })
+  if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı.' }, { status: 401 })
+  if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Yetki yok.' }, { status: 403 })
 
   const musteriId = ornekMusteriId(ekip.musavirId)
-
   for (const tablo of ORNEK_COCUK_TABLOLAR) {
-    try { await sb.from(tablo).delete().eq('musavir_id', ekip.musavirId).eq('musteri_id', musteriId) } catch { /* ignore */ }
+    try { await sb.from(tablo).delete().eq('musavir_id', ekip.musavirId).eq('musteri_id', musteriId) } catch {}
   }
   const { error } = await sb.from('mali_musteriler').delete().eq('id', musteriId).eq('musavir_id', ekip.musavirId)
-  if (error) return NextResponse.json({ error: 'Örnek müşteri kaldırılamadı: ' + error.message }, { status: 500 })
-
-  return NextResponse.json({ success: true, musteriId, mesaj: 'Örnek müşteri ve tüm örnek kayıtları kaldırıldı.' })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ success: true, musteriId, mesaj: 'Örnek müşteri kaldırıldı.' })
 }
