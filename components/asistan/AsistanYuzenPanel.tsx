@@ -8,24 +8,28 @@
  *
  * NOTYA-ASISTAN-YUZEN-02 (Kaan, 2026-12-07) — oturum YOKKEN de her doktor sayfasında sağ altta "A"
  * (Ayşe'ye sor) başlatıcı balonu görünür; dokununca küçük bir panelde "Ayşe'ye sor" (→ /asistan, mevcut
- * Ayşe yüzeyini açar) ve beta test hekimleri için açık "Geri bildirim" bestesi çıkar. Başlatıcı yalnız
- * doktor rotalarında (dashboard/doktor, doktor-tools) ve oturum yokken görünür — oturum başlayınca yukarıdaki
- * genişletilebilir panel devralır. DOKTOR-BETA-FEEDBACK-01: geri bildirim AÇIK bir eylemdir (bu buton),
- * Ayşe klinik sohbeti ASLA pasif taranmaz; hasta verisi gönderilmez (bkz. AyseGeriBildirim.tsx).
+ * Ayşe yüzeyini açar) çıkar. Başlatıcı yalnız doktor rotalarında ve oturum yokken görünür — oturum
+ * başlayınca yukarıdaki genişletilebilir panel devralır.
+ *
+ * NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08) — ayrı "Geri bildirim" butonu KALDIRILDI. Hekim "A" ile
+ * konuşurken (SES veya YAZI) bir uygulama geri bildirimi söylerse, bu panel asistanın ZATEN gösterdiği
+ * son kullanıcı baloncuğunu (o.messages / o.yazili.mesajlar) pure sınıflandırıcıyla okur; geri bildirimse
+ * küçük bir onay satırı gösterir ("Not aldım. Teşekkür ederim."). SES ifadeleri ayrıca kilitsiz gözlem
+ * ucuna (/api/doktor/feedback/gozlem) iletilir; YAZI ifadeleri sunucuda (/api/asistan/chat) zaten
+ * yakalandığı için yalnız onaylanır (çift yazımı önler). Bu bir GÖZLEMdir — kilitli ses/yazı motoruna
+ * (ses-kilit) DOKUNMAZ, asistan cevabını değiştirmez; Ayşe klinik sohbeti ASLA içeriğiyle taranmaz, yalnız
+ * hekimin asistana söylediği ifadeye bakılır ve hasta verisi gönderilmez.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import HafifMarkdown from '@/components/asistan/HafifMarkdown';
-import AyseGeriBildirim from '@/components/doktor/AyseGeriBildirim';
 import { EylemKarti, EylemToplu, type EylemHasta, type EylemOneriGorunumu } from '@/components/core/EylemKarti';
 import { CHROME_RENK, CHROME_FONT } from '@/lib/doktor/chromeTheme';
 import { formatColleagueTabLabel } from '@/lib/colleagueAddress';
-import { betaBransSecimiAcikMi } from '@/lib/auth/superuserBranslar';
-import { hekimProfilOturumOku } from '@/lib/doktor/hekimProfilIstemci';
 import { useAsistanOturum, type Yonlendirme } from '@/components/asistan/AsistanOturumContext';
-import { doktorSayfasiMi, mikrofonEtiketi, yuzenBaslaticiGorunur, yuzenPanelGorunur } from '@/lib/asistan/yuzenPanel';
+import { mikrofonEtiketi, yuzenBaslaticiGorunur, yuzenPanelGorunur } from '@/lib/asistan/yuzenPanel';
 
 interface Satir { sira: number; doktor: boolean; metin: string; oneriler?: EylemOneriGorunumu[]; hasta?: EylemHasta; yonlendirme?: Yonlendirme | null }
 
@@ -35,7 +39,6 @@ export default function AsistanYuzenPanel() {
   const pathname = usePathname();
   const o = useAsistanOturum();
   const [acik, setAcik] = useState(false);
-  const [gbAcik, setGbAcik] = useState(false);
   const altRef = useRef<HTMLDivElement>(null);
 
   const gorunumGirdi = {
@@ -47,10 +50,6 @@ export default function AsistanYuzenPanel() {
   };
   const gorunur = yuzenPanelGorunur(gorunumGirdi);
   const baslatici = yuzenBaslaticiGorunur(gorunumGirdi);
-  // DOKTOR-BETA-FEEDBACK-01: "Geri bildirim" bestesi yalnız beta test hekimlerine ve yalnız doktor
-  // rotalarında. Beta bayrağı tek yerden (NEXT_PUBLIC_BETA_BRANS_SECIM) — beta bitince kapanır.
-  const betaGeri = betaBransSecimiAcikMi() && doktorSayfasiMi(pathname);
-  const gbEkran = pathname || 'ayse-paneli';
 
   // Sesli ve yazılı mesajlar tek zaman çizgisinde (sira), en yeniler altta.
   const satirlar = useMemo<Satir[]>(() => {
@@ -76,10 +75,9 @@ export default function AsistanYuzenPanel() {
     : CHROME_RENK.muted;
   const basHarf = persona.shortName.slice(0, 1).toUpperCase();
   const girdi = o.yazili.girdi;
-  const brans = hekimProfilOturumOku()?.specialty ?? null;
 
   // NOTYA-ASISTAN-YUZEN-02: oturum yok → her doktor sayfasında "A" başlatıcı balonu. Dokununca küçük
-  // panel: "Ayşe'ye sor" (mevcut Ayşe yüzeyini açar) + beta hekimlere açık "Geri bildirim".
+  // panel: "Ayşe'ye sor" (mevcut Ayşe yüzeyini açar).
   if (!gorunur) {
     return (
       <div
@@ -104,28 +102,18 @@ export default function AsistanYuzenPanel() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderBottom: `1px solid ${CHROME_RENK.border}`, background: '#faf6ee' }}>
               <div style={{ width: 32, height: 32, borderRadius: '50%', background: persona.color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>{basHarf}</div>
               <div style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{formatColleagueTabLabel(persona.name)}</div>
-              <button type="button" onClick={() => { setAcik(false); setGbAcik(false); }} aria-label="Kapat" title="Kapat"
+              <button type="button" onClick={() => setAcik(false)} aria-label="Kapat" title="Kapat"
                 style={{ width: 44, height: 44, border: 'none', background: 'transparent', color: CHROME_RENK.muted, fontSize: 22, cursor: 'pointer', flexShrink: 0, lineHeight: 1 }}>–</button>
             </div>
-            {gbAcik ? (
-              <AyseGeriBildirim ekran={gbEkran} brans={brans} onKapat={() => setGbAcik(false)} />
-            ) : (
-              <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontSize: 12.5, color: CHROME_RENK.muted, lineHeight: 1.5 }}>
-                  Bir sorunuz mu var? {formatColleagueTabLabel(persona.name)} yanınızda.
-                </div>
-                <Link href="/asistan" onClick={() => setAcik(false)}
-                  style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, background: CHROME_RENK.pine, color: '#faf6ee', fontSize: 13.5, fontWeight: 700, textDecoration: 'none' }}>
-                  Ayşe&apos;ye sor
-                </Link>
-                {betaGeri && (
-                  <button type="button" onClick={() => setGbAcik(true)}
-                    style={{ minHeight: 44, borderRadius: 10, background: 'transparent', border: `1px solid ${CHROME_RENK.border}`, color: CHROME_RENK.ink, fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}>
-                    Geri bildirim
-                  </button>
-                )}
+            <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 12.5, color: CHROME_RENK.muted, lineHeight: 1.5 }}>
+                Bir sorunuz mu var? {formatColleagueTabLabel(persona.name)} yanınızda.
               </div>
-            )}
+              <Link href="/asistan" onClick={() => setAcik(false)}
+                style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, background: CHROME_RENK.pine, color: '#faf6ee', fontSize: 13.5, fontWeight: 700, textDecoration: 'none' }}>
+                Ayşe&apos;ye sor
+              </Link>
+            </div>
           </div>
         ) : (
           <button
@@ -176,16 +164,10 @@ export default function AsistanYuzenPanel() {
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{etiket}{o.yazili.aktifHasta ? ` · aktif hasta: ${o.yazili.aktifHasta}` : ''}</span>
               </div>
             </div>
-            <button type="button" onClick={() => { setAcik(false); setGbAcik(false); }} aria-label="Paneli küçült" title="Küçült"
+            <button type="button" onClick={() => setAcik(false)} aria-label="Paneli küçült" title="Küçült"
               style={{ width: 44, height: 44, border: 'none', background: 'transparent', color: CHROME_RENK.muted, fontSize: 22, cursor: 'pointer', flexShrink: 0, lineHeight: 1 }}>–</button>
           </div>
 
-          {/* DOKTOR-BETA-FEEDBACK-01: beta hekim oturum sırasında da açık "Geri bildirim" bestesine ulaşır. */}
-          {gbAcik ? (
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-              <AyseGeriBildirim ekran={gbEkran} brans={brans} onKapat={() => setGbAcik(false)} />
-            </div>
-          ) : (<>
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {satirlar.length === 0 && (
               <div style={{ fontSize: 12.5, color: CHROME_RENK.muted, lineHeight: 1.5 }}>Görüşme sürüyor — sorunuzu yazabilirsiniz.</div>
@@ -229,14 +211,6 @@ export default function AsistanYuzenPanel() {
             <button type="submit" disabled={o.yazili.bekliyor || !girdi.trim()}
               style={{ minHeight: 44, background: '#0F9B8E', border: 'none', color: 'white', borderRadius: 10, padding: '0 14px', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: o.yazili.bekliyor || !girdi.trim() ? 0.5 : 1, flexShrink: 0 }}>Gönder</button>
           </form>
-          </>)}
-
-          {betaGeri && !gbAcik && (
-            <button type="button" onClick={() => setGbAcik(true)}
-              style={{ marginInline: 12, marginBlockEnd: 8, minHeight: 40, borderRadius: 10, background: 'transparent', border: `1px solid ${CHROME_RENK.border}`, color: CHROME_RENK.ink, fontSize: 12.5, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>
-              Geri bildirim
-            </button>
-          )}
 
           <div style={{ display: 'flex', gap: 8, padding: '0 12px 12px', flexShrink: 0 }}>
             <Link href="/asistan" style={{ flex: 1, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, background: CHROME_RENK.pine, color: '#FAF8F4', fontSize: 13.5, fontWeight: 700, textDecoration: 'none' }}>

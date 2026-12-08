@@ -12,6 +12,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CHROME_RENK as R, CHROME_FONT } from '@/lib/doktor/chromeTheme'
 import { MaliEylemKarti, type MaliOneriKart } from '@/components/mali/MaliEylemKarti'
+// NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): yazılı Derya ifadesi geri bildirimse SUNUCUDA (mali-chat)
+// yakalanır; burada yalnız onay satırı ("Not aldım…") gösterilir (çift yazımı önlemek için POST yok).
+import GeriBildirimOnay from '@/components/asistan/GeriBildirimOnay'
+import { geriBildirimMi } from '@/lib/asistan/geriBildirim/istemci'
 
 type Yonlendirme = { etiket: string; yol: string }
 type Msg = { id: string; role: 'user' | 'ai'; text: string; oneriler?: MaliOneriKart[]; yonlendirme?: Yonlendirme | null }
@@ -27,6 +31,7 @@ export default function DeryaSohbetPage() {
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [hata, setHata] = useState('')
+  const [onay, setOnay] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -47,6 +52,8 @@ export default function DeryaSohbetPage() {
     setInput(''); setHata(''); setGonderiliyor(true)
     const myId = Date.now() + '-u'
     setMessages((p) => [...p, { id: myId, role: 'user', text: metin }])
+    // NOTYA-ASISTAN-GERI-01: müşavirin kendi yazısı geri bildirimse onay göster (sunucu zaten yazar).
+    if (geriBildirimMi(metin)) setOnay(true)
     try {
       const r = await fetch('/api/asistan/mali-chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -64,7 +71,11 @@ export default function DeryaSohbetPage() {
   const musteriAdi = musteriler.find((m) => m.id === musteriId)?.sirket_adi
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, fontFamily: CHROME_FONT.sans, color: R.ink }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, fontFamily: CHROME_FONT.sans, color: R.ink, position: 'relative' }}>
+      {/* NOTYA-ASISTAN-GERI-01: geri bildirim onayı (kilitli ses motorundan bağımsız). */}
+      <div style={{ position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, insetBlockStart: 0, display: 'flex', justifyContent: 'center', zIndex: 50, pointerEvents: 'none' }}>
+        <GeriBildirimOnay acik={onay} onKapat={() => setOnay(false)} arka={R.pine} />
+      </div>
       <div style={{ marginBottom: 10 }}>
         <div style={{ fontFamily: CHROME_FONT.serif, fontStyle: 'italic', fontSize: 14, color: '#6d6055' }}>Mali</div>
         <h1 style={{ fontFamily: CHROME_FONT.serif, fontWeight: 500, fontSize: 26, margin: '0 0 2px', color: '#2e251d' }}>Derya ile yazış</h1>
