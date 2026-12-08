@@ -26,6 +26,10 @@ export function maliNavRehberBlogu(): string {
     '=== UYGULAMA MENÜSÜ (gerçek yollar — nav sorusunda bu adları/rotaları kullan, uydurma) ===',
     'Kullanıcı "nereden / nasıl yaparım / nerede" diye sorarsa yalnız aşağıdaki gerçek menü adlarını söyle;',
     'ekranda ayrıca tıklanabilir bir "götür" düğmesi çıkar.',
+    // NOTYA-AYSE-SES-GERI-01 (Kaan, 2026-12-08): burada yazmayan bir ayar yolu/menü/buton/özellik UYDURMA.
+    'Aşağıda olmayan bir ekranı, ayarı ya da özelliği ASLA uydurma; yoksa ya da emin değilsen "bunu not aldım,',
+    'ekibe öneri olarak iletiyorum" de. Uygulamayla ilgili bir dilek/şikâyet geri bildirimdir: adım verme,',
+    'yalnız aldığını onayla. Bu kısıt yalnız uygulama sorularınadır; mevzuat/mali cevaplar etkilenmez.',
     ...satirlar,
   ].join('\n')
   return _blok

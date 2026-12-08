@@ -12,12 +12,10 @@
  * process.env.TELEGRAM_BOT_TOKEN veya TELEGRAM_FEEDBACK_CHAT_ID yoksa gönderim ATLANIR (satır kuyrukta
  * kalır — honest); doktor botuna ASLA düşülmez. Token hiçbir yere loglanmaz / yazılmaz.
  */
-import { telegramGonderGenel, telegramMetniKurGenel, type TelegramHedef, type TelegramSonuc } from '@/lib/feedback/telegram'
+import { telegramGonderGenel, telegramMetniKurGenel, type GenelMesajGirdisi, type TelegramHedef, type TelegramSonuc } from '@/lib/feedback/telegram'
 import type { MaliBetaFeedback } from './tipler'
 
 export type { TelegramSonuc }
-
-const URUN_ETIKET = 'Notya Mali Beta'
 
 /** Mali'ye özel Telegram hedefi (mali botu). Doktor env'e ASLA düşmez — izole. */
 export function maliTelegramHedefi(): TelegramHedef {
@@ -28,34 +26,35 @@ export function maliTelegramHedefi(): TelegramHedef {
 }
 
 type MaliMesaj = Pick<MaliBetaFeedback,
-  'musavir_id' | 'musteri_id' | 'ekran' | 'kaynak' | 'tur' | 'kritik' | 'ozet' | 'baglam_json'>
+  'musavir_id' | 'musteri_id' | 'ekran' | 'kaynak' | 'tur' | 'kritik' | 'ozet' | 'baglam_json'> & { created_at?: string | null }
 
-function genele(f: MaliMesaj) {
+/** NOTYA-FEEDBACK-TELEGRAM-GORUNUM-01: testçi (müşavir) adı + created_at send-path'ten geçer. */
+export interface TelegramEk { ad?: string | null; createdAt?: string | null }
+
+function genele(f: MaliMesaj, ek?: TelegramEk): GenelMesajGirdisi {
   return {
-    urunEtiket: URUN_ETIKET,
+    urun: 'mali',
     kritik: f.kritik,
     ekran: f.ekran,
     kaynak: f.kaynak,
     tur: f.tur,
-    // Yalnız iç kod/ID — mükellef adı/VKN/tutar YOK.
-    satirlar: [
-      { etiket: 'Müşavir', deger: f.musavir_id },
-      { etiket: 'Müşteri (kod/ID)', deger: f.musteri_id },
-    ],
     ozet: f.ozet,
-    baglam_json: f.baglam_json,
+    ad: ek?.ad ?? null,
+    kimlikId: f.musavir_id,
+    brans: null, // mali'de branş yok (mükellef verisi ASLA eklenmez)
+    createdAt: ek?.createdAt ?? f.created_at ?? null,
   }
 }
 
-/** Operatöre gidecek Türkçe mesajı kurar (pure, test edilebilir). Satır alanlarından; DB'ye gitmez. */
-export function telegramMetniKur(f: MaliMesaj): string {
-  return telegramMetniKurGenel(genele(f))
+/** Operatöre gidecek HTML mesajı kurar (pure, test edilebilir). Başlık "📊 Notya Mali · Geri Bildirim". */
+export function telegramMetniKur(f: MaliMesaj, ek?: TelegramEk): string {
+  return telegramMetniKurGenel(genele(f, ek))
 }
 
 /**
- * Telegram'a bir feedback satırını gönderir. Non-blocking kullanım çağırana aittir (void + catch).
- * Env eksikse { ok:false, atlandi:true }. Ağ/HTTP hatası → { ok:false, hata }.
+ * Telegram'a bir feedback satırını MALI botuna gönderir (HTML). Env eksikse { ok:false, atlandi:true };
+ * doktor botuna ASLA düşülmez. `ek` testçi adı + created_at taşır (opsiyonel).
  */
-export async function telegramGonder(f: MaliMesaj): Promise<TelegramSonuc> {
-  return telegramGonderGenel(genele(f), maliTelegramHedefi())
+export async function telegramGonder(f: MaliMesaj, ek?: TelegramEk): Promise<TelegramSonuc> {
+  return telegramGonderGenel(genele(f, ek), maliTelegramHedefi())
 }

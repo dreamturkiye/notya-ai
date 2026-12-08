@@ -82,17 +82,22 @@ describe('telegramMetniKur — "Notya Doktor" ürün ön eki, hasta verisi yok',
     brans: 'pediatri', tur: 'hata' as const, kritik: false, ozet: 'Kaydet çalışmıyor',
     baglam_json: { yuzey: 'ayse_paneli' } as Record<string, string | number | boolean>,
   }
-  it('kritik değilse "Notya Doktor", kritikse "KRİTİK — Notya Doktor" ile başlar', () => {
-    assert.ok(telegramMetniKur(temel).startsWith('Notya Doktor'))
-    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('KRİTİK — Notya Doktor'))
+  it('kritik değilse 🩺 biçimli başlık, kritikse 🔴 KRİTİK (HTML)', () => {
+    assert.ok(telegramMetniKur(temel).startsWith('🩺 <b>Notya Doktor · Geri Bildirim</b>'))
+    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('🔴 <b>KRİTİK · Notya Doktor</b>'))
   })
-  it('ekran, tür, doktor, branş ve hekimin notunu içerir', () => {
-    const t = telegramMetniKur(temel)
-    assert.ok(t.includes('Ekran: /dashboard/doktor/randevular'))
-    assert.ok(t.includes('Tür: Hata'))
-    assert.ok(t.includes('Doktor: d-1'))
-    assert.ok(t.includes('Branş: pediatri'))
-    assert.ok(t.includes('Geri bildirim: Kaydet çalışmıyor'))
+  it('tür ikonu + kahraman italik alıntı + 👤 ad·branş + 📍 dost ekran', () => {
+    const t = telegramMetniKur(temel, { ad: 'Dr. Ayşe Kaya' })
+    assert.ok(t.includes('🐞 Hata'))
+    assert.ok(t.includes('<i>"Kaydet çalışmıyor"</i>'))
+    assert.ok(t.includes('👤 Dr. Ayşe Kaya · Pediatri'), 'branş dost biçimde')
+    assert.ok(t.includes('📍 Hasta ekranı'))
+    assert.ok(!t.includes('Bağlam:'), 'ham bağlam satırı kaldırıldı')
+  })
+  it('ad verilmezse 👤 satırında #id6 fallback; dinamik alanlar HTML-escape', () => {
+    assert.ok(telegramMetniKur(temel).includes('👤 #'))
+    const t = telegramMetniKur({ ...temel, ozet: '<x> & <y>' })
+    assert.ok(t.includes('<i>"&lt;x&gt; &amp; &lt;y&gt;"</i>'))
   })
 })
 

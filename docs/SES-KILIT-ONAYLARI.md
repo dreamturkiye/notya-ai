@@ -66,3 +66,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-08 Derya first_message override — Uzman desin`
 - Taban commit: `dc8dbd90`
 - Değişen kilitli dosyalar: `lib/asistan/sesMotoru.ts`
+
+## 2026-12-08 — Ayşe/Derya voice — no app-hallucination + defer-to-feedback + spoken ack + turn-order (voice-lock go)
+
+- Onay satırı: `Kaan-onay: 2026-12-08 Ayşe/Derya voice — no app-hallucination + defer-to-feedback + spoken ack + turn-order (voice-lock go)`
+- Taban commit: `11e9e165`
+- Değişen kilitli dosyalar: `lib/asistan/sesLlm.ts`

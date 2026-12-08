@@ -109,12 +109,43 @@ export function yetimCevapYeri<T extends Balon>(prev: T[]): number | null {
  * In the trailing run of AI bubbles, the first one answers the user line in front of it; a poll reply (one that answers a real doctor sentence; pause / hidden turns carry no tag) after that
  * one has no doctor line of its own yet, so a new transcript goes in front of it. The greeting is never moved.
  */
-export function ekranYetimYeri<T extends Balon>(prev: T[]): number | null {
+export function ekranYetimYeri<T extends Balon>(prev: T[], t?: string): number | null {
   let bas = prev.length
   while (bas > 0 && prev[bas - 1].role === 'ai') bas--
   if (bas === prev.length || bas === 0) return null // no trailing AI run / greeting-only run: yetimCevapYeri's case
-  for (let i = bas + 1; i < prev.length; i++) if (prev[i].kaynak === 'ekran') return i
+  for (let i = bas + 1; i < prev.length; i++) {
+    if (prev[i].kaynak !== 'ekran') continue
+    // NOTYA-AYSE-SES-GERI-01 (Kaan live voice, 2026-12-08): a trailing poll reply that already remembers a
+    // DIFFERENT doctor line (`soru`: its own late transcript, not this one) must NOT pull a new, unrelated
+    // utterance in front of it — the new line is a LATER turn and belongs AFTER the reply (this was the
+    // "Anladım. Sağ ol." showing above the previous answer). Only claim the reply when it has no stored line,
+    // or the incoming text plausibly IS that line (reworded) — same question, not a different turn.
+    const soru = typeof (prev[i] as Balon).soru === 'string' ? String((prev[i] as Balon).soru) : ''
+    if (t && soru && !ayniSozMu(soru, t) && !anlamliOrtakSozMu(soru, t)) continue
+    return i
+  }
   return null
+}
+
+/**
+ * Two sentences share a meaningful content word → likely the SAME question reworded (ASR vs the stored line),
+ * not a different turn. Only tokens of length ≥ 4 count, so function words (var, mı, ve, bu) never match on
+ * their own. Used to tell a late transcript of a reply's own question apart from a new, unrelated utterance.
+ */
+export function anlamliOrtakSozMu(a: string, b: string): boolean {
+  const tok = (s: string) =>
+    new Set(
+      String(s || '')
+        .toLocaleLowerCase('tr-TR')
+        .split(/[^a-zçğıöşü0-9]+/i)
+        .filter((w) => w.length >= 4),
+    )
+  const A = tok(a)
+  if (!A.size) return false
+  const B = tok(b)
+  if (!B.size) return false
+  for (const w of A) if (B.has(w)) return true
+  return false
 }
 
 /** Two model generations of the same isolation (or a cut + replay) start the same way. */
@@ -199,7 +230,7 @@ export function kullaniciEkle<T extends Balon>(
   // NOTYA-SES-SIRA-02: no usable event order (poll AI has no olay) → still put the question before the orphan reply.
   if (at >= prev.length) {
     // NOTYA-AYSE-SAYI-SIRA-01: the reply that answers THIS sentence is already on screen → in front of it, on any turn.
-    const yetim = sorusuzCevapYeri(prev, t) ?? yetimCevapYeri(prev) ?? ekranYetimYeri(prev)
+    const yetim = sorusuzCevapYeri(prev, t) ?? yetimCevapYeri(prev) ?? ekranYetimYeri(prev, t)
     if (yetim != null) at = yetim
   }
   return siraAraya([...prev.slice(0, at), msg, ...prev.slice(at)], at)

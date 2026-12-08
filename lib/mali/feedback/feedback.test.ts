@@ -107,18 +107,29 @@ describe('telegramMetniKur', () => {
     baglam_json: { sinyal: 'x' } as Record<string, string | number | boolean>,
   }
 
-  it('kritik değilse düz başlık, kritikse KRİTİK ön eki', () => {
-    assert.ok(telegramMetniKur(temel).startsWith('Notya Mali Beta'))
-    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('KRİTİK — Notya Mali Beta'))
+  it('kritik değilse biçimli başlık, kritikse 🔴 KRİTİK (HTML)', () => {
+    assert.ok(telegramMetniKur(temel).startsWith('📊 <b>Notya Mali · Geri Bildirim</b>'))
+    assert.ok(telegramMetniKur({ ...temel, kritik: true }).startsWith('🔴 <b>KRİTİK · Notya Mali</b>'))
   })
 
-  it('ekran, tür, müşavir ve müşteri kodunu içerir; mükellef verisi eklemez', () => {
+  it('tür ikonu + kahraman italik alıntı + dost ekran; mükellef verisi (müşteri id) eklemez', () => {
     const t = telegramMetniKur(temel)
-    assert.ok(t.includes('Ekran: mali-chat'))
-    assert.ok(t.includes('Tür: Hata'))
-    assert.ok(t.includes('Müşavir: m-1'))
-    assert.ok(t.includes('Müşteri (kod/ID): c-9'))
-    assert.ok(t.includes('Geri bildirim: Fiş kaydolmuyor'))
+    assert.ok(t.includes('🐞 Hata'))
+    assert.ok(t.includes('<i>"Fiş kaydolmuyor"</i>'))
+    assert.ok(t.includes('📍 Derya sohbet'))
+    assert.ok(!t.includes('c-9'), 'müşteri id görünmez')
+    assert.ok(!t.includes('Bağlam:'), 'ham bağlam satırı kaldırıldı')
+  })
+
+  it('testçi adı verilince 👤 satırında görünür; verilmezse #id6 fallback', () => {
+    assert.ok(telegramMetniKur(temel, { ad: 'Mehmet Yılmaz' }).includes('👤 Mehmet Yılmaz'))
+    assert.ok(telegramMetniKur(temel).includes('👤 #'))
+  })
+
+  it('dinamik alanları HTML-escape eder (< > &)', () => {
+    const t = telegramMetniKur({ ...temel, ozet: 'a < b & c > d' }, { ad: 'Dr. <b>X</b>' })
+    assert.ok(t.includes('a &lt; b &amp; c &gt; d'))
+    assert.ok(t.includes('👤 Dr. &lt;b&gt;X&lt;/b&gt;'))
   })
 })
 

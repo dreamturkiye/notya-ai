@@ -45,6 +45,16 @@ import { elSonAsistan, elTurNo, sesTuruKarsila, type SesTurKaydi } from '@/lib/a
 import { asistaniKapatMi } from '@/lib/asistan/uyandirSoz'
 import { kesintiKalani, kesintiMesajiMi } from '@/lib/asistan/kesintiDevam'
 import { iptalMi } from '@/lib/ai/cagir'
+// NOTYA-AYSE-SES-GERI-01 (Kaan VOICE-LOCK GO 2026-12-08): voice app answers never fabricate — a clear
+// app/how-to utterance is answered from the grounded help KB (yardimCevapla), and app feedback gets the
+// deterministic spoken ack. Both persist through the single session writer (gecmisEkle) with turZamanlari so
+// the screen poll paints them in order. CLINICAL answering (ayseCevapla) is untouched.
+import { feedbackSinifla } from '@/lib/mali/feedback/siniflandir'
+import { GERI_BILDIRIM_ACK } from '@/lib/asistan/geriBildirim/sabit'
+import { yardimNiyeti } from '@/lib/asistan/yardim/niyet'
+import { yardimCevapla } from '@/lib/asistan/yardim/yardimCevapla'
+import { gecmisEkle } from '@/lib/asistan/oturumYaz'
+import { turZamanlari } from '@/lib/asistan/balonSirasi'
 
 const getSupabase = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -372,6 +382,36 @@ export async function sesLlmPost(req: NextRequest): Promise<Response> {
             olcum.rota = 'karar'
             await sesDevamAl(supabase, J.d, J.o).catch(() => null)
             return
+          }
+          // NOTYA-AYSE-SES-GERI-01 (Kaan VOICE-LOCK GO 2026-12-08): ground app answers, never fabricate. This gate
+          // fires ONLY for app/how-to or app feedback utterances; anything else (all clinical/medical turns) falls
+          // straight through to ayseCevapla UNCHANGED. A spoken short-circuit persists via the single writer so the
+          // screen poll shows it in order (helper below). The unlocked client observer still forwards feedback.
+          const sesKisaYolYaz = (soz: string) => {
+            // Mirror ayseCevapla's voice turn write: doctor line at its own time, reply strictly after; mark the
+            // turn answered (supersede-safe) and drop the per-turn keys. No konuşma context change (app/ack turn).
+            const z = turZamanlari(varis.toISOString())
+            arkaPlandaSurdur(gecmisEkle(supabase, {
+              oturumId: J.o, doktorId: J.d,
+              yeni: [
+                { role: 'user', content: m, kanal: 'ses', zaman: z.soru },
+                { role: 'assistant', content: soz, kanal: 'ses', zaman: z.cevap },
+              ],
+              sil: ['sesDevam', 'bekleyenKomut', 'sesTurKilit', 'sesSonSoz'],
+              turBas: varis.toISOString(),
+              ses: { cagri, tur: turNo, seq: ac.seq, soz },
+            }))
+          }
+          // (1) A clear app/how-to question → grounded steps from the help KB only (model never invents a path).
+          if (yardimNiyeti({ mesaj: m, acikHasta: !!J.p }) === 'yardim') {
+            const yardim = await yardimCevapla({ supabase, doktorId: J.d, mesaj: m, meslek: 'doktor', specialty: J.s, personaId: J.pe || null, asistanSessionId: J.o }).catch(() => null)
+            const soz = yardim ? String((yardim.veri as { speech?: unknown }).speech || '').trim() : ''
+            if (soz) { cevapYaz(soz); olcum.rota = 'yardim'; sesKisaYolYaz(soz); return }
+          }
+          // (2) App feedback ("… daha iyi olsun", a non-existent feature) → deterministic spoken ack, NOT invented
+          // steps. The client observer writes it to the product's feedback table + Telegram; here we only speak.
+          if (feedbackSinifla(m).feedback) {
+            cevapYaz(GERI_BILDIRIM_ACK); olcum.rota = 'geri-bildirim'; sesKisaYolYaz(GERI_BILDIRIM_ACK); return
           }
           // NOTYA-SES-ERKEN-01 / DEVAM-01: the VOICE turn ends at the guard; the screen answer keeps generating in the
           // background and the page reads the rest with a hidden [devam] turn.

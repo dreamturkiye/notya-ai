@@ -44,6 +44,20 @@ describe('geriBildirimGozle — geri bildirim vs istek kesinliği', () => {
     assert.ok(fromCalls.includes('doktor_beta_feedback'))
   })
 
+  it('Ayşe: "soldaki menüler/simgeler daha iyi görünsün" → geri bildirim (öneri) — adım verilmez', () => {
+    const { sb, fromCalls } = sahteSb()
+    const r = geriBildirimGozle({ urun: 'doktor', supabase: sb, metin: 'Soldaki menüler ve simgeler daha iyi görünsün', doktorId: 'd-1', yuzey: 'ses' })
+    assert.equal(r.feedback, true)
+    assert.equal(r.tur, 'oneri')
+    assert.ok(fromCalls.includes('doktor_beta_feedback'))
+  })
+
+  it('Ayşe: var olmayan bir özellik ("simge boyutunu nasıl artırırım") → geri bildirim (uydurma yok)', () => {
+    const { sb } = sahteSb()
+    const r = geriBildirimGozle({ urun: 'doktor', supabase: sb, metin: 'Simge boyutunu nasıl artırırım', doktorId: 'd-1', yuzey: 'ses' })
+    assert.equal(r.feedback, true)
+  })
+
   it('Ayşe: klinik/kullanım isteği geri bildirim DEĞİLDİR, hiçbir şey yazılmaz', () => {
     const { sb, fromCalls } = sahteSb()
     const r = geriBildirimGozle({ urun: 'doktor', supabase: sb, metin: '5 yaşında çocuk için parasetamol dozu nedir?', doktorId: 'd-1', yuzey: 'ses' })

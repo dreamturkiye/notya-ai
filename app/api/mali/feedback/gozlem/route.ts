@@ -45,5 +45,9 @@ export async function POST(req: NextRequest) {
     kaynak: 'derya_ses',
     yuzey: 'ses',
   })
+  // NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): send to Telegram INLINE (like text), not only via the hourly
+  // flush — await the pre-caught write+send so the function does not freeze before it completes. Queue + flush
+  // cron stay the retry backstop.
+  if (sonuc.yazim) await sonuc.yazim
   return NextResponse.json({ feedback: sonuc.feedback })
 }

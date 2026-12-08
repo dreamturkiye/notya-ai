@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ayniSozMu, benzerCevapMi, cevapEkle, kullaniciEkle, oturumOlaylariniSil, siraAraya, sorusuzCevapYeri, turZamanlari, yetimCevapYeri, type Balon } from './balonSirasi'
+import { anlamliOrtakSozMu, ayniSozMu, benzerCevapMi, cevapEkle, ekranYetimYeri, kullaniciEkle, oturumOlaylariniSil, siraAraya, sorusuzCevapYeri, turZamanlari, yetimCevapYeri, type Balon } from './balonSirasi'
 
 const ekle = (role: 'user' | 'ai', text: string, olay?: number): Balon => ({ role, text, ...(olay != null ? { olay } : {}) })
 
@@ -317,5 +317,35 @@ test('NOTYA-SES-SIRA-03: ekran cevabı döküm gelmeden önce geldiyse döküm c
     assert.ok(sirali.indexOf(Q) < sirali.indexOf(A), 'question above its answer')
     assert.ok(sirali.indexOf('ilk cevap') < sirali.indexOf(Q))
     assert.equal(sirali[0], G)
+  })
+
+  /* NOTYA-AYSE-SES-GERI-01 (Kaan live voice, 2026-12-08): the final closing utterance "Anladım. Sağ ol."
+     rendered ABOVE the previous answer, because a trailing poll reply whose own transcript was still pending
+     wrongly pulled the new, unrelated utterance in front of it. A late transcript of a reply's OWN question
+     still slots in front; a different, later turn goes AFTER. */
+  test('turn order: a new unrelated final utterance goes AFTER a trailing orphan reply, not above it', () => {
+    const { yeni } = sayfa2()
+    let l: B[] = [yeni('ai', G, 1)]
+    l = kullaniciEkle(l, 'ilk soru', 4, yeni)
+    l = cevapEkle(l, null, 'ilk cevap', yeni, 'ilk soru')
+    // Ayşe answered a second question by poll (orphan); its own transcript has not arrived yet.
+    l = cevapEkle(l, null, A, yeni, Q)
+    // The doctor now says an unrelated closing BEFORE that second transcript arrives.
+    l = kullaniciEkle(l, 'Anladım. Sağ ol.', 20, yeni)
+    assert.deepEqual(l.map((m) => m.text), [G, 'ilk soru', 'ilk cevap', A, 'Anladım. Sağ ol.'], 'closing after the answer')
+    assert.deepEqual(panel(l), l.map((m) => m.text), 'by sira too')
+  })
+
+  test('turn order: a reworded late transcript of a reply’s OWN question still slots in front of it', () => {
+    const { yeni } = sayfa2()
+    let l: B[] = [yeni('ai', G, 1)]
+    // poll painted the answer first (orphan), stored line differs in wording from the ASR transcript
+    l = cevapEkle(l, null, A, yeni, 'bugün randevumuz var mı')
+    l = kullaniciEkle(l, Q, 8, yeni) // 'Bugün bir randevumuz var hocam?' — same question, reworded
+    assert.deepEqual(l.map((m) => m.text), [G, Q, A], 'reworded transcript in front of its own answer')
+    assert.equal(anlamliOrtakSozMu('bugün randevumuz var mı', Q), true)
+    assert.equal(anlamliOrtakSozMu('bugün randevumuz var mı', 'Anladım. Sağ ol.'), false)
+    // ekranYetimYeri skips a reply whose stored line is a clearly different question
+    assert.equal(ekranYetimYeri([yeni('ai', G), { role: 'ai', text: A, soru: 'soru2', kaynak: 'ekran', sira: 99 } as B], 'Anladım. Sağ ol.'), null)
   })
 }

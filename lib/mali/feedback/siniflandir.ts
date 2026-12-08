@@ -28,7 +28,9 @@ function gecer(metin: string, kaliplar: string[]): boolean {
 
 /** HATA sinyalleri — bir şey bozuk / çalışmıyor / yanlış. */
 const HATA_ISARETLERI = [
-  'hata', 'bug', 'calismiyor', 'calismadi', 'acilmiyor', 'acilmadi', 'yuklenmiyor', 'yuklenmedi',
+  // NOT: 'bug' KALDIRILDI (Kaan, 2026-12-08) — token-öneki eşleşmesi "bugün" ile çakışıyordu ("bugün randevu
+  // var mı" yanlışlıkla geri bildirim sayılıyordu). Türkçe'de hata için 'hata/bozuk/çalışmıyor/sorun var' yeterli.
+  'hata', 'calismiyor', 'calismadi', 'acilmiyor', 'acilmadi', 'yuklenmiyor', 'yuklenmedi',
   'kayboldu', 'kayit gitti', 'veri gitti', 'silindi', 'bos ekran', 'bos geliyor', 'beyaz ekran',
   'cokuyor', 'coktu', 'donuyor', 'dondu', 'takildi', 'takiliyor', 'patladi', 'kilitlendi',
   'yanlis hesapladi', 'yanlis hesap', 'yanlis tutar', 'yanlis kdv', 'yanlis vergi', 'yanlis cikti',
@@ -49,8 +51,14 @@ const ONERI_ISARETLERI = [
   'daha detayli', 'detayli olmali', 'detayli olsa', 'daha kapsamli', 'daha ayrintili', 'ayrintili olmali',
   'daha iyi olmali', 'daha iyi olsa', 'daha anlasilir', 'daha kullanisli', 'daha pratik olsa',
   'kolaylastir', 'sadelestir',
+  // NOTYA-AYSE-SES-GERI-01 (Kaan VOICE-LOCK GO 2026-12-08): görünüm/arayüz dileği kalıpları — "soldaki
+  // menüler/simgeler daha iyi görünsün" gibi bir UI geri bildirimi (öneri) yakalanmalı; çok-sözcüklü +
+  // uygulama-yüzeyine özgü kökler (klinik diktede geçmeyen: simge/ikon). "daha iyi gorun" → görünsün/görünmeli.
+  'daha iyi gorun', 'daha guzel gorun', 'daha iyi gozuk', 'daha guzel gozuk', 'daha iyi dursun', 'daha sade gorun',
+  'simge', 'simgeler', 'ikon', 'gorunum daha', 'tasarim daha', 'arayuz daha',
   // Uygulama yüzeyine açık gönderme (hekim/müşavir hastasından/mükellefinden değil, EKRANDAN söz eder).
   'bu sayfa', 'bu ekran', 'bu bolum', 'su sayfa', 'su ekran', 'su bolum', 'bu kisim', 'bu buton', 'butonu',
+  'sol menu', 'soldaki menu', 'ust serit', 'kenar cubugu',
 ]
 
 /** KAFA KARIŞIKLIĞI sinyalleri — anlamadım / karıştı / nerede. */

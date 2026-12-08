@@ -10,12 +10,10 @@
  * PHI/KVKK: mesaj yalnız doktor_id, branş kodu, ekran/rota, hekimin kendi ozet'i ve baglam id'lerini
  * taşır — hasta verisi ASLA eklenmez.
  */
-import { telegramGonderGenel, telegramMetniKurGenel, type TelegramHedef, type TelegramSonuc } from '@/lib/feedback/telegram'
+import { telegramGonderGenel, telegramMetniKurGenel, type GenelMesajGirdisi, type TelegramHedef, type TelegramSonuc } from '@/lib/feedback/telegram'
 import type { DoktorBetaFeedback } from './tipler'
 
 export type { TelegramSonuc }
-
-const URUN_ETIKET = 'Notya Doktor'
 
 /** Doktor'a özel Telegram hedefi (KENDİ botu). Mali env'e ASLA düşmez — izole. */
 export function doktorTelegramHedefi(): TelegramHedef {
@@ -26,35 +24,35 @@ export function doktorTelegramHedefi(): TelegramHedef {
 }
 
 type DoktorMesaj = Pick<DoktorBetaFeedback,
-  'doktor_id' | 'ekran' | 'kaynak' | 'brans' | 'tur' | 'kritik' | 'ozet' | 'baglam_json'>
+  'doktor_id' | 'ekran' | 'kaynak' | 'brans' | 'tur' | 'kritik' | 'ozet' | 'baglam_json'> & { created_at?: string | null }
 
-function genele(f: DoktorMesaj) {
+/** NOTYA-FEEDBACK-TELEGRAM-GORUNUM-01: testçi adı (service-role ile çözülür) + created_at send-path'ten geçer. */
+export interface TelegramEk { ad?: string | null; createdAt?: string | null }
+
+function genele(f: DoktorMesaj, ek?: TelegramEk): GenelMesajGirdisi {
   return {
-    urunEtiket: URUN_ETIKET,
+    urun: 'doktor',
     kritik: f.kritik,
     ekran: f.ekran,
     kaynak: f.kaynak,
     tur: f.tur,
-    // Yalnız iç kod/ID ve branş kodu — hasta adı/kimlik YOK.
-    satirlar: [
-      { etiket: 'Doktor', deger: f.doktor_id },
-      { etiket: 'Branş', deger: f.brans },
-    ],
     ozet: f.ozet,
-    baglam_json: f.baglam_json,
+    ad: ek?.ad ?? null,
+    kimlikId: f.doktor_id,
+    brans: f.brans,
+    createdAt: ek?.createdAt ?? f.created_at ?? null,
   }
 }
 
-/** Operatöre gidecek Türkçe mesajı kurar (pure, test edilebilir). İlk satır "Notya Doktor" / "KRİTİK — Notya Doktor". */
-export function telegramMetniKur(f: DoktorMesaj): string {
-  return telegramMetniKurGenel(genele(f))
+/** Operatöre gidecek HTML mesajı kurar (pure, test edilebilir). Başlık "🩺 Notya Doktor · Geri Bildirim". */
+export function telegramMetniKur(f: DoktorMesaj, ek?: TelegramEk): string {
+  return telegramMetniKurGenel(genele(f, ek))
 }
 
 /**
- * Telegram'a bir feedback satırını DOKTOR botuna gönderir. Non-blocking kullanım çağırana aittir
- * (void + catch). Doktor hedefi eksikse { ok:false, atlandi:true } — mali botuna ASLA düşülmez.
- * Ağ/HTTP hatası → { ok:false, hata }.
+ * Telegram'a bir feedback satırını DOKTOR botuna gönderir (HTML). Doktor hedefi eksikse { ok:false, atlandi:true }
+ * — mali botuna ASLA düşülmez. `ek` testçi adı + created_at taşır (opsiyonel).
  */
-export async function telegramGonder(f: DoktorMesaj): Promise<TelegramSonuc> {
-  return telegramGonderGenel(genele(f), doktorTelegramHedefi())
+export async function telegramGonder(f: DoktorMesaj, ek?: TelegramEk): Promise<TelegramSonuc> {
+  return telegramGonderGenel(genele(f, ek), doktorTelegramHedefi())
 }

@@ -37,5 +37,10 @@ export async function POST(req: NextRequest) {
     brans: typeof body.brans === 'string' && body.brans.trim() ? body.brans : null,
     yuzey: 'ses',
   })
+  // NOTYA-ASISTAN-GERI-01 (Kaan, 2026-12-08): voice feedback must reach Telegram INLINE, like text — not only
+  // via the hourly flush. feedbackYaz already attempts the send; await it here so the serverless function does
+  // not freeze before the send completes (that freeze is why voice rows sat at gönderim_denemesi=0). Best-effort:
+  // the pre-caught promise never rejects, and the queue + flush cron stay the retry backstop if the send failed.
+  if (sonuc.yazim) await sonuc.yazim
   return NextResponse.json({ feedback: sonuc.feedback })
 }
