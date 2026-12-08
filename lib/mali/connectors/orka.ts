@@ -48,7 +48,7 @@ export function orkaFisPayload(fis: Fis, belgeTipi: number = ORKA_BELGE_TIPI.fat
       hesapKodu: s.hesapKodu,
       borcAlacak: s.borcKurus > 0 ? -1 : 1,
       tutar: (s.borcKurus > 0 ? s.borcKurus : s.alacakKurus) / 100,
-      aciklama: (s.aciklama ?? fis.aciklama || '').slice(0, 250),
+      aciklama: ((s.aciklama ?? fis.aciklama) || '').slice(0, 250),
     })),
   }
 }
