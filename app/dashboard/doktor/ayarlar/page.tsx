@@ -11,6 +11,7 @@ import IpucuAyari from '@/components/doktor/IpucuAyari';
 import IpucuBaloncugu from '@/components/doktor/IpucuBaloncugu';
 
 const BOLUMLER = [
+  { baslik: 'Veri Yönetimi', aciklama: 'Ayşe ile Excel auto-mapping, Smart OCR (kağıt/el yazısı) ve dışa aktarma', rota: '/dashboard/doktor/ayarlar/veri-yonetimi', ikon: '📂' },
   { baslik: 'Entegrasyonlar', aciklama: 'Takvim, e-posta ve dış sistem bağlantıları', rota: '/dashboard/doktor/entegrasyonlar', ikon: '🔌' },
   { baslik: 'Hesabım', aciklama: 'E-posta ve şifre', rota: '/dashboard/doktor/hesap', ikon: '🔑' },
   // HEKIM-PUSH (2026-11-25): Sağlığım ev verisi uyarıları hekimin telefonuna.
