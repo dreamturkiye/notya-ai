@@ -2,12 +2,30 @@
  * MALI-ORNEK-01 — "Örnek Müşteri" seed endpoint.
  * Normal müşteri oluşturma ile aynı insert yolunu kullanır (DB id üretir).
  * Örnek olduğunu `notlar` içindeki sentinel ile işaretler.
+ *
+ * FK: mali_musteriler.musavir_id → users(id). Auth kullanıcısı public.users'ta yoksa
+ * önce minimal satır oluşturulur (aksi halde FK ihlali olur).
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { servisSupabase, maliEkipKullanici } from '@/lib/mali/musteri-dosyasi/sunucu'
 import { ORNEK_SIRKET_ADI, ORNEK_VKN, ORNEK_YETKILI, ORNEK_TELEFON, ORNEK_EMAIL, ORNEK_FAALIYET, ORNEK_SIRKET_TURU, ORNEK_SENTINEL } from '@/lib/mali/ornek/sabitler'
 
 export const dynamic = 'force-dynamic'
+
+async function usersSatiriGarantiEt(sb: ReturnType<typeof servisSupabase>, userId: string, email?: string | null) {
+  const { data: mevcut } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
+  if (mevcut) return
+  // Minimal insert — yalnız FK için gerekli. Diğer kolonlar default alır.
+  const { error } = await sb.from('users').insert({
+    id: userId,
+    email: email || null,
+    profession_type: 'mali_musavir',
+  })
+  if (error && !/duplicate|already exists/i.test(error.message || '')) {
+    // Sessiz devam et; asıl insert zaten net hata dönecek
+    console.warn('users satiri olusturulamadi:', error.message)
+  }
+}
 
 export async function GET(req: NextRequest) {
   const sb = servisSupabase()
@@ -27,6 +45,9 @@ export async function POST(req: NextRequest) {
   const ekip = await maliEkipKullanici(req, sb)
   if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Örnek müşteri ekleme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
+
+  // FK için users satırını garanti et
+  await usersSatiriGarantiEt(sb, ekip.musavirId, ekip.user?.email)
 
   // Zaten varsa dön
   const { data: mevcut } = await sb.from('mali_musteriler')
