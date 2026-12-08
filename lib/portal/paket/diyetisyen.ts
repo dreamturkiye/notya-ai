@@ -34,6 +34,24 @@ export const DIYETISYEN_PAKETI: readonly PaketModulTanimi[] = [
     ayarlar: [{ id: 'plan', etiket: 'Haftalık plan (her satır: Gün | Öğün | yiyecekler, virgülle — "Her gün" tüm haftaya yazar)', tur: 'plan' }],
   },
   {
+    kod: 'diyet-ogun-ritim', brans: B, tur: 'gunluk', baslik: 'Öğün saatlerim ve alışkanlıklarım',
+    aciklama: 'Kahvaltı, öğle, akşam saatlerinizi ve günlük alışkanlıklarınızı işaretleyin. Diyetisyeninizle birlikte değerlendirilir.',
+    varsayilan: {
+      alanlar: [
+        { id: 'kahvalti', etiket: 'Kahvaltı saati', tur: 'saat' },
+        { id: 'ogle', etiket: 'Öğle saati', tur: 'saat' },
+        { id: 'aksam', etiket: 'Akşam saati', tur: 'saat' },
+        { id: 'ara_ogun', etiket: 'Ara öğün aldım', tur: 'evet' },
+        { id: 'su_bardak', etiket: 'Su (bardak)', tur: 'sayi', min: 0, max: 20, birim: 'bardak' },
+        { id: 'yuruyus', etiket: 'Yemekten sonra kısa yürüyüş', tur: 'evet' },
+        { id: 'not', etiket: 'Günün notu', tur: 'metin' },
+      ],
+      not: 'Saatler ve alışkanlıklar bir yarış değildir; diyetisyeninizin planına yakın kalmak yeterlidir.',
+    },
+    kaynaklar: ['TUBER-2022', 'TEMD-OBEZITE-2024'],
+    ayarlar: [{ id: 'ogunSaatleri', etiket: 'Önerilen öğün saatleri (08:00 · 13:00 · 19:00)', tur: 'metin' }],
+  },
+  {
     kod: 'diyet-vucut', brans: B, tur: 'gunluk', baslik: 'Vücut ölçülerim',
     aciklama: 'Kilo ve bel çevresi Bugün sayfasındaki kutucuklardan girilir. Vücut analizi sonuçlarınızı buraya yazabilirsiniz.',
     varsayilan: {
@@ -49,11 +67,12 @@ export const DIYETISYEN_PAKETI: readonly PaketModulTanimi[] = [
   {
     kod: 'diyet-ilerleme', brans: B, tur: 'foto', baslik: 'İlerleme fotoğraflarım (isteğe bağlı)',
     aciklama: 'İsterseniz aynı açılardan özel fotoğraflar saklayın. Yalnız siz ve diyetisyeniniz görür; istediğiniz zaman silin.',
-    varsayilan: { acilar: ['Ön', 'Yan'], not: 'Çekmek zorunlu değildir.' },
+    varsayilan: { acilar: ['Ön', 'Yan', 'Arka'], not: 'Çekmek zorunlu değildir. Aynı ışık ve mesafede çekmek karşılaştırmayı kolaylaştırır.' },
     kaynaklar: [],
     varsayilanKapali: true,
     fotoRizaMetni: 'İlerleme fotoğraflarımın diyetisyenimle paylaşılmasını kabul ediyorum. Fotoğrafları istediğim zaman silebilirim.',
   },
+  // ... existing condition-specific modules remain unchanged below
   {
     kod: 'diyet-pkos', brans: B, tur: 'gunluk', baslik: 'Döngü ve belirti günlüğüm',
     aciklama: 'Adet döngünüzü ve belirtilerinizi not edin; diyetisyeniniz ve hekiminiz görür. Değerlendirme hekimindir.',
