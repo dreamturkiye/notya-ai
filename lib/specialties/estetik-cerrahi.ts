@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const ESTETIK_CERRAHI_PROFILE = {
+export const ESTETIK_CERRAHI_PROFILE: KlinikSpecialtyProfile = {
   key: 'estetik-cerrahi',
   etiket: 'Estetik Cerrahi Merkezi',
   resmiUnvan: 'Estetik Cerrahi Merkezi',

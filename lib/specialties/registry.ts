@@ -38,6 +38,18 @@ import { ANESTEZI_PROFILE } from './anestezi'
 import { ACIL_TIP_PROFILE } from './acil-tip'
 import { RADYOLOJI_PROFILE } from './radyoloji'
 import { KALP_DAMAR_CERRAHISI_PROFILE } from './kalp-damar-cerrahisi'
+import { klinikSlugCoz, type KlinikYeniSlug } from './klinikDikey'
+import type { KlinikSpecialtyProfile } from './profile'
+import { SAC_EKIMI_PROFILE } from './sac-ekimi'
+import { ESTETIK_CERRAHI_PROFILE } from './estetik-cerrahi'
+import { MEDIKAL_ESTETIK_PROFILE } from './medikal-estetik'
+import { KLINIK_DERMATOLOJI_PROFILE } from './klinik-dermatoloji'
+import { LONGEVITY_PROFILE } from './longevity'
+import { FIZYOTERAPI_PROFILE } from './fizyoterapi'
+import { KLINIK_PSIKOLOG_PROFILE } from './klinik-psikolog'
+import { DIYETISYEN_PROFILE } from './diyetisyen'
+import { ERGOTERAPI_PROFILE } from './ergoterapi'
+import { ODYLOJI_PROFILE } from './odyoloji'
 
 const CHAPTERS: Partial<Record<SpecialtyKey, SpecialtyProfile>> = {
   pediatri: PEDIATRI_PROFILE,
@@ -72,10 +84,34 @@ const CHAPTERS: Partial<Record<SpecialtyKey, SpecialtyProfile>> = {
   'kalp-damar-cerrahisi': KALP_DAMAR_CERRAHISI_PROFILE,
 }
 
+/**
+ * ÖZEL-BRANS-PARITE-01 (Kaan, 2026-12-08) — doctor-app chapters for the 10 Özel Branşlar. Keyed by the
+ * Özel Branş slug (klinikSlugCoz), consulted only when the raw value is an Özel Branş and no medical
+ * chapter matched, so a `doktor` account switching into one opens a branch-correct seans/muayene instead
+ * of the generic baseline. `bransAnahtari` still returns null for these slugs — the field-leak and
+ * müttefik legal locks that key on the slug are untouched.
+ */
+const KLINIK_CHAPTERS: Record<KlinikYeniSlug, KlinikSpecialtyProfile> = {
+  'sac-ekimi': SAC_EKIMI_PROFILE,
+  'estetik-cerrahi': ESTETIK_CERRAHI_PROFILE,
+  'medikal-estetik': MEDIKAL_ESTETIK_PROFILE,
+  'klinik-dermatoloji': KLINIK_DERMATOLOJI_PROFILE,
+  longevity: LONGEVITY_PROFILE,
+  fizyoterapi: FIZYOTERAPI_PROFILE,
+  'klinik-psikolog': KLINIK_PSIKOLOG_PROFILE,
+  diyetisyen: DIYETISYEN_PROFILE,
+  ergoterapi: ERGOTERAPI_PROFILE,
+  odyoloji: ODYLOJI_PROFILE,
+}
+
 export function specialtyProfile(keyHam: string | null | undefined): SpecialtyProfile {
   // BRANS-ALAN-SIZMASI: branşı bilinmeyen hekim pediatri DEĞİLDİR — "genel" baseline'a düşer
   // (eskiden `|| 'pediatri'` idi: branşsız hesap pediatri bölümünü miras alıyordu).
   const raw = (keyHam || '').trim() || 'genel'
+  // ÖZEL-BRANS-PARITE-01: an Özel Branş slug ('sac-ekimi', 'Saç Ekimi', 'fizyoterapi' …) resolves to its
+  // own doctor-app chapter — not the medical registry, not the generic baseline.
+  const klinikKey = klinikSlugCoz(raw)
+  if (klinikKey) return KLINIK_CHAPTERS[klinikKey] as unknown as SpecialtyProfile
   // KD-ISIMLENDIRME-01: 'kadin-dogum' (canlı users.specialty) ve serbest metin tek çözücüden kanonik anahtara gelir.
   const key = (bransAnahtari(raw) ?? raw) as SpecialtyKey
   const chapter = CHAPTERS[key]

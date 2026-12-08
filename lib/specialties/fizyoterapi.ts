@@ -1,6 +1,6 @@
-import { BASELINE_OLCUMLER, BASELINE_BELGELER } from './profile'
+import { BASELINE_OLCUMLER, BASELINE_BELGELER, type KlinikSpecialtyProfile } from './profile'
 
-export const FIZYOTERAPI_PROFILE = {
+export const FIZYOTERAPI_PROFILE: KlinikSpecialtyProfile = {
   key: 'fizyoterapi',
   etiket: 'Fizyoterapi',
   resmiUnvan: 'Fizyoterapi',

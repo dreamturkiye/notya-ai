@@ -160,6 +160,19 @@ export interface SpecialtyProfile {
   olgunluk: 'baseline' | 'arastirma' | 'beta-hazir' | 'uzman-dogrulandi'
 }
 
+/**
+ * ÖZEL-BRANS-PARITE-01 (Kaan, 2026-12-08) — the 10 Özel Branşlar carry a doctor-app chapter too, so a
+ * `doktor` account that switches into one opens the real doctor application (seans/muayene) with a
+ * branch-correct chapter instead of the generic baseline. Their `key` is an Özel Branş slug, NOT a
+ * medical SpecialtyKey (that union stays 30; `bransAnahtari` still returns null for these slugs, so the
+ * brans-alan-sizmasi and müttefik legal locks keyed on the slug are untouched). Structurally identical to
+ * SpecialtyProfile apart from the key type, which lets registry.ts type-check each chapter fully.
+ */
+export type KlinikChapterKey =
+  | 'sac-ekimi' | 'estetik-cerrahi' | 'medikal-estetik' | 'klinik-dermatoloji' | 'longevity'
+  | 'fizyoterapi' | 'klinik-psikolog' | 'diyetisyen' | 'ergoterapi' | 'odyoloji'
+export type KlinikSpecialtyProfile = Omit<SpecialtyProfile, 'key'> & { key: KlinikChapterKey }
+
 export const BASELINE_OLCUMLER: OlcumTanimi[] = [
   { anahtar: 'ates', etiket: 'Ateş', birim: '°C' },
   { anahtar: 'tansiyon', etiket: 'Tansiyon', birim: 'mmHg' },
