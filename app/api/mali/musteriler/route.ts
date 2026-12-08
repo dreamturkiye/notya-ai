@@ -7,6 +7,20 @@ import { maliEkipKullanici, musteriKapsamindaMi } from '@/lib/mali/musteri-dosya
 
 const getSupabase = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } })
 
+async function usersSatiriGarantiEt(sb: ReturnType<typeof getSupabase>, userId: string, email?: string | null) {
+  const { data: mevcut } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
+  if (mevcut) return
+  await sb.from('users').insert({
+    id: userId,
+    email: email || null,
+    profession_type: 'mali_musavir',
+  }).then(({ error }) => {
+    if (error && !/duplicate|already exists/i.test(error.message || '')) {
+      console.warn('users satiri olusturulamadi:', error.message)
+    }
+  })
+}
+
 export async function GET(req: NextRequest) {
   try {
     const sb = getSupabase()
@@ -30,6 +44,7 @@ export async function POST(req: NextRequest) {
     const ekip = await maliEkipKullanici(req, sb)
     if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
     const user = { id: ekip.musavirId }
+    await usersSatiriGarantiEt(sb, user.id, ekip.user?.email)
     const body = await req.json()
     const { sirket_adi, vergi_no, yetkili_kisi, telefon, email, faaliyet_alani, sirket_turu, notlar } = body
     if (!sirket_adi?.trim()) return NextResponse.json({ error: 'Sirket adi gerekli' }, { status: 400 })
