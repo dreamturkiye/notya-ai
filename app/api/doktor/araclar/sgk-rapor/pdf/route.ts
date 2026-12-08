@@ -20,6 +20,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { doktorOturum } from '@/lib/doktor/serverAuth'
 import { hastaSahibiMi } from '@/lib/doktor/hastaSahipligi'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 import { decrypt } from '@/lib/security/encryption'
 import {
   resolveRaporTipi,
@@ -44,6 +45,10 @@ export async function POST(req: NextRequest) {
   if ('hata' in oturum) return oturum.hata
   const { user, supabase } = oturum
   const doktorId = user.id
+
+  // OZELBRANS-RECETE-ROUTE-LOCK: SGK rapor PDF müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
 
   const body = (await req.json().catch(() => ({}))) as Govde
   const hastaId = String(body.hastaId || '')

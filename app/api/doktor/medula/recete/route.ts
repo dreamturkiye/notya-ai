@@ -6,6 +6,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { pratikOturum, sadeceDoktor } from '@/lib/doktor/pratikOturum'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 import { decrypt } from '@/lib/security/encryption'
 import { medulaTaslagiHazirla, ereceteXml } from '@/lib/medula/receteHazirla'
 import { enabizErecete } from '@/lib/enabiz/paket'
@@ -87,6 +88,9 @@ export async function GET(req: NextRequest) {
   if ('hata' in oturum) return oturum.hata
   const engel = sadeceDoktor(oturum)
   if (engel) return engel
+  // OZELBRANS-RECETE-ROUTE-LOCK: Medula e-reçete müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(oturum.supabase, oturum.doktorId)
+  if (receteEngel) return receteEngel
   const noteId = new URL(req.url).searchParams.get('noteId')
   if (!noteId) return NextResponse.json({ error: 'noteId zorunludur.' }, { status: 400 })
   const t = await taslakUret(oturum.supabase, oturum.doktorId, noteId)
@@ -114,6 +118,9 @@ export async function POST(req: NextRequest) {
   if ('hata' in oturum) return oturum.hata
   const engel = sadeceDoktor(oturum)
   if (engel) return engel
+  // OZELBRANS-RECETE-ROUTE-LOCK: Medula e-reçete müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(oturum.supabase, oturum.doktorId)
+  if (receteEngel) return receteEngel
   if (medulaOrtami() !== 'test') return NextResponse.json({ error: 'Medula gönderimi bu ortamda kapalı (MEDULA_ORTAM=test değil).' }, { status: 403 })
   const body = await req.json().catch(() => ({})) as { noteId?: string }
   if (!body.noteId) return NextResponse.json({ error: 'noteId zorunludur.' }, { status: 400 })

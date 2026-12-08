@@ -20,6 +20,7 @@ import { doktorOturum } from '@/lib/doktor/serverAuth'
 import { hastaSahibiMi, seansSahibi } from '@/lib/doktor/hastaSahipligi'
 import { arsivsizSeanslar } from '@/lib/doktor/arsiv'
 import { hekimBransi } from '@/lib/doktor/hekimAdi'
+import { receteYoluAcikMi, RECETE_YETKI_YOK } from '@/lib/doktor/receteYetkisi'
 import { decrypt } from '@/lib/security/encryption'
 import {
   cocukHastaRaporuBransiMi,
@@ -76,6 +77,10 @@ export async function POST(req: NextRequest) {
 
   // 1) Branş kapısı — doktorun KENDİ branşı, hastanın değil (specialty-doktor-araclari: classify before add).
   const brans = await hekimBransi(supabase, doktorId)
+  // OZELBRANS-RECETE-ROUTE-LOCK: çocuk sağlık raporu bir rapor işlemidir — müttefik için kapalı (29.03.2025 md.16).
+  if (!receteYoluAcikMi(brans)) {
+    return NextResponse.json({ error: RECETE_YETKI_YOK }, { status: 403 })
+  }
   if (!cocukHastaRaporuBransiMi(brans)) {
     return NextResponse.json({ error: 'Bu rapor branşınızda kullanılamaz.' }, { status: 403 })
   }

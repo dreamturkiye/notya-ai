@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 import { hastaSahibiMi, seansSahibi } from '@/lib/doktor/hastaSahipligi'
 import { hastaAdiCoz } from '@/lib/doktor/hastaCozumleyici'
 import { arsivsizNotlar, arsivsizSeanslar } from '@/lib/doktor/arsiv'
@@ -168,6 +169,9 @@ export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
   const { supabase, doktorId, rol, personelId } = oturum
+  // OZELBRANS-RECETE-ROUTE-LOCK: MBYS/e-Nabız müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
   const sp = req.nextUrl.searchParams
   const notIdQ = String(sp.get('notId') || '').trim()
   const hastaIdQ = String(sp.get('hastaId') || '').trim()
@@ -284,6 +288,9 @@ export async function POST(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
   const { supabase, doktorId, rol, personelId, user } = oturum
+  // OZELBRANS-RECETE-ROUTE-LOCK: MBYS/e-Nabız müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
   const govde = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const islem = String(govde.islem || '')
   const simdi = new Date().toISOString()

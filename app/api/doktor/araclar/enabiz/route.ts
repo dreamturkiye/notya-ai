@@ -9,6 +9,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 import { mbysTamYetki } from '@/lib/enabiz/mbys/yetki'
 import { hastaSahibiMi, seansSahibi } from '@/lib/doktor/hastaSahipligi'
 import { hastaAdiCoz } from '@/lib/doktor/hastaCozumleyici'
@@ -54,6 +55,9 @@ export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
   const { supabase, doktorId, rol, personelId } = oturum
+  // OZELBRANS-RECETE-ROUTE-LOCK: e-Nabız bildirimi müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
   const hastaIdQ = String(req.nextUrl.searchParams.get('hastaId') || '').trim()
   const notIdQ = String(req.nextUrl.searchParams.get('notId') || '').trim()
   const seansIdQ = String(req.nextUrl.searchParams.get('seansId') || '').trim()

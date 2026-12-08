@@ -14,6 +14,7 @@ import {
   type HekimKimlik,
   type SgkRaporDraft,
 } from '@/lib/sgk/raporTipleri'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 
 export const dynamic = 'force-dynamic'
 /** Same value vercel.json gives every API route; named here so the model call can budget against it. */
@@ -61,6 +62,10 @@ export async function POST(request: NextRequest) {
     if (authError || !user) {
       return NextResponse.json({ hata: 'Geçersiz oturum' }, { status: 401 })
     }
+
+    // OZELBRANS-RECETE-ROUTE-LOCK: SGK raporu düzenlemek müttefik için kapalı (29.03.2025 md.16).
+    const receteEngel = await assertReceteYetkili(sb, user.id)
+    if (receteEngel) return receteEngel
 
     const body = await request.json()
     const hastaId = String(body?.hastaId || '')

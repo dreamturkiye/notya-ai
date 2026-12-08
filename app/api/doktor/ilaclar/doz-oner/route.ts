@@ -4,6 +4,7 @@ import { decrypt } from '@/lib/security/encryption'
 import { aiCagir, rotaButcesiMs } from '@/lib/ai/cagir'
 import { jsonCikar } from '@/lib/ai/jsonOnar'
 import { arsivsizNotlar } from '@/lib/doktor/arsiv'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 
 /** Same value vercel.json gives every API route; named here so the model call can budget against it. */
 export const maxDuration = 60
@@ -29,6 +30,10 @@ export async function POST(req: NextRequest) {
     if (authErr || !user) {
       return NextResponse.json({ error: 'Geçersiz token' }, { status: 401 })
     }
+
+    // OZELBRANS-RECETE-ROUTE-LOCK: AI dose suggestion is a prescribing aid — müttefik denied (29.03.2025 md.16).
+    const receteEngel = await assertReceteYetkili(sb, user.id)
+    if (receteEngel) return receteEngel
 
     const body = await req.json().catch(() => ({}))
     const patientId = String(body.patientId || '')

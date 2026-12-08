@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertNoTckn } from '@/lib/security/pseudonymize';
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,10 @@ export async function POST(request: NextRequest) {
       { status: 401 }
     );
   }
+
+  // OZELBRANS-RECETE-ROUTE-LOCK: drug-interaction is a prescribing-adjacent act — müttefik denied.
+  const receteEngel = await assertReceteYetkili(supabase, user.id);
+  if (receteEngel) return receteEngel;
 
   try {
     const body: IlacInteraksiyonRequest = await request.json();
