@@ -18,6 +18,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { doktorOturum } from '@/lib/doktor/serverAuth'
 import { hastaSahibiMi } from '@/lib/doktor/hastaSahipligi'
 import { hekimBransi } from '@/lib/doktor/hekimAdi'
+import { receteYoluAcikMi, RECETE_YETKI_YOK } from '@/lib/doktor/receteYetkisi'
 import { cocukHastaRaporuBransiMi } from '@/lib/doktor/belgeTurleri'
 import {
   cozgerDurumGecerliMi,
@@ -42,6 +43,10 @@ function metinAlaniYaDaNull(v: unknown, maxLen: number): string | null {
 /** Branş kapısı — her metod için aynı kontrol, Çocuk Hasta Raporları ile aynı gate. */
 async function bransKapisiGec(supabase: SupabaseClient, doktorId: string): Promise<NextResponse | null> {
   const brans = await hekimBransi(supabase, doktorId)
+  // OZELBRANS-RECETE-ROUTE-LOCK: ÇÖZGER takip bir rapor işlemidir — müttefik için kapalı (29.03.2025 md.16).
+  if (!receteYoluAcikMi(brans)) {
+    return NextResponse.json({ error: RECETE_YETKI_YOK }, { status: 403 })
+  }
   if (!cocukHastaRaporuBransiMi(brans)) {
     return NextResponse.json({ error: 'Bu araç branşınızda kullanılamaz.' }, { status: 403 })
   }

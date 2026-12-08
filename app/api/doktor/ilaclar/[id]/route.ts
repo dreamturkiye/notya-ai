@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { icNotTemizle } from '@/lib/doktor/ilacNotu';
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,10 @@ export async function PUT(
   if (authError || !user) {
     return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 });
   }
+
+  // OZELBRANS-RECETE-ROUTE-LOCK: editing a prescribed medication is prescribing — müttefik denied.
+  const receteEngel = await assertReceteYetkili(supabase, user.id);
+  if (receteEngel) return receteEngel;
 
   const body = await request.json();
   const {
@@ -89,6 +94,10 @@ export async function DELETE(
   if (authError || !user) {
     return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 });
   }
+
+  // OZELBRANS-RECETE-ROUTE-LOCK: deleting a prescribed medication is prescription management — müttefik denied.
+  const receteEngel = await assertReceteYetkili(supabase, user.id);
+  if (receteEngel) return receteEngel;
 
   const { error } = await supabase
     .from('hasta_ilaclar')

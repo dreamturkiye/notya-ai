@@ -4,6 +4,7 @@ import { hastaSahibiMi } from '@/lib/doktor/hastaSahipligi';
 import { arsivsizIlaclar } from '@/lib/doktor/arsiv';
 import { dosyaSorguVerisiDerle } from '@/lib/doktor/dosyaOlaylari';
 import { dozGuvenligi } from '@/lib/doktor/dozGuvenligi';
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi';
 import { icNotTemizle } from '@/lib/doktor/ilacNotu';
 
 export const dynamic = 'force-dynamic';
@@ -71,6 +72,11 @@ export async function POST(request: NextRequest) {
   if (authError || !user) {
     return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 });
   }
+
+  // OZELBRANS-RECETE-ROUTE-LOCK: recording a prescribed medication is prescribing — müttefik denied
+  // (29.03.2025 md.16). GET (reading the med list) stays open; only this write is gated.
+  const receteEngel = await assertReceteYetkili(supabase, user.id);
+  if (receteEngel) return receteEngel;
 
   const body = await request.json();
   const { hastaId, ad, etkenMadde, doz, kullanim_sikli, baslangic_tarihi, bitis_tarihi, notlar, barkod, kutu_adedi } = body;

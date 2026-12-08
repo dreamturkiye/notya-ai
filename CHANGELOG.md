@@ -2,6 +2,12 @@
 
 Sürümleme: Semantic Versioning (MAJOR.MINOR.PATCH). Yeni özellik → MINOR, düzeltme → PATCH. Her sürüm `main`'de git tag + Mac'e kaynak yedeği.
 
+## v1.1.1 — 2026-12-08
+- Müttefik reçete kilidi artık SUNUCU tarafında (ÖZEL-BRANS-RECETE-ROUTE-LOCK, 29.03.2025 md.16): PR #775 kilidi yalnız Doktor Araçları kataloğundaydı; müttefik bir hesap (fizyoterapi, klinik-psikolog, diyetisyen, ergoterapi, odyoloji) reçete/tetkik-rapor/SGK-Medula/e-Nabız rotalarına derin bağlantıyla hâlâ ulaşabiliyordu. Yeni saf, birim-testli muhafız `lib/doktor/receteYetkisi.ts` (`receteYoluAcikMi` / `assertReceteYetkili`) hesabın branşını `users.specialty`'den çözüp müttefik slug'larını temiz 403 ile reddeder; hekim-klinik + 30 tıp branşı (ve tıp hekimi `fizik-tedavi`, `fizyoterapi` değil) serbest.
+- Kapılanan sunucu rotaları: `araclar/{erecete,ilac-interaksiyon,icd10,enabiz,enabiz/mbys,enabiz/mbys/bildir,sgk-rapor,sgk-rapor/pdf,cocuk-rapor,cozger-takip,cozger-takip/pdf}`, `medula/recete`, ve muayene-sonu reçete yazımının kalıcılaştığı `ilaclar{,/[id],/doz-oner}` (GET okuma açık kalır). Tetkik aracının sunucu rotası yok — istem kâğıdı istemci tarafında yazdırılır. `bransAnahtari`/`SpecialtyKey` değişmedi.
+- Bookkeeping: migration `veri_ogrenme_profili` repo aynası `lib/db/migrations/241_veri_ogrenme_profili.sql` (240 doluydu) + ülke taşıma kuyruğu & açık taahhüt kayıtları.
+- Ses omurgası kilidi 42/42 sağlam (hiçbir kilitli dosya değişmedi).
+
 ## v1.1.0 — 2026-12-08
 - Özel Branşlar parite (ÖZEL-BRANS-PARITE-01): 10 Özel Branş artık bir `doktor` hesabında gerçek Doktor uygulamasını açıyor — branş seçince çok-hekimli Notya Klinik YÖNETİM kabuğuna düşme hatası giderildi (`BransDegistir` + saf `bransGecisHedefi`). notya-klinik yalnız gerçek klinik/müttefik hesabın evi.
 - 10 `beta-hazir` branş bölümü Doktor uygulaması kaydına bağlandı (`specialtyProfile` → `KLINIK_CHAPTERS`): doktor artık jenerik "genel" yerine branşa doğru bölümü görüyor. `bransAnahtari` değişmedi (alan sızması + müttefik kilidi korunur).

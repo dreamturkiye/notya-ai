@@ -8,6 +8,7 @@ import { aiKotaKullan, KOTA_MESAJI } from '@/lib/doktor/hizLimiti';
 import { kritikAlarm } from '@/lib/alarm';
 import { aiCagir, AiCagriHatasi, rotaButcesiMs, yanitMetni } from '@/lib/ai/cagir';
 import { arsivsizIlaclar } from '@/lib/doktor/arsiv';
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi';
 
 interface IlacInput {
   ad: string;
@@ -43,6 +44,10 @@ export async function POST(request: NextRequest) {
     if (authError || !user) {
       return NextResponse.json({ hata: 'Geçersiz veya süresi dolmuş token' }, { status: 401 });
     }
+
+    // OZELBRANS-RECETE-ROUTE-LOCK: müttefik (allied-health) cannot prescribe (29.03.2025 md.16).
+    const receteEngel = await assertReceteYetkili(sb, user.id);
+    if (receteEngel) return receteEngel;
 
     const body: RequestBody = await request.json();
     const { hastaId, tani, notlar, ilaclar } = body;

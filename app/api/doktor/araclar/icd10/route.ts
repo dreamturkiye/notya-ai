@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { icd10Ara } from '@/lib/doktor/icd10Katalog';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi';
 
 export const dynamic = 'force-dynamic';
 
-async function authCheck(request: NextRequest): Promise<boolean> {
+async function authCheck(
+  request: NextRequest
+): Promise<{ supabase: SupabaseClient; userId: string } | null> {
   const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) return false;
+  if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice('Bearer '.length).trim();
-  if (!token) return false;
+  if (!token) return null;
 
   const { createClient } = await import('@supabase/supabase-js');
   const supabase = createClient(
@@ -15,18 +19,23 @@ async function authCheck(request: NextRequest): Promise<boolean> {
     process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { fetch: (u, o) => fetch(u, { ...o, cache: 'no-store' }) } }
   );
   const { data: { user }, error } = await supabase.auth.getUser(token);
-  return !error && !!user;
+  if (error || !user) return null;
+  return { supabase, userId: user.id };
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const isAuthenticated = await authCheck(request);
-    if (!isAuthenticated) {
+    const oturum = await authCheck(request);
+    if (!oturum) {
       return NextResponse.json(
         { hata: 'Yetkilendirme başarısız. Lütfen giriş yapın.' },
         { status: 401 }
       );
     }
+
+    // OZELBRANS-RECETE-ROUTE-LOCK: ICD-10 tanı kodu müttefik için kapalı (29.03.2025 md.16).
+    const receteEngel = await assertReceteYetkili(oturum.supabase, oturum.userId);
+    if (receteEngel) return receteEngel;
 
     const body = await request.json();
     const { query } = body;

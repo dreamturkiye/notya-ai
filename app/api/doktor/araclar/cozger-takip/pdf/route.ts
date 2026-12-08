@@ -21,6 +21,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { doktorOturum } from '@/lib/doktor/serverAuth'
 import { hastaSahibiMi } from '@/lib/doktor/hastaSahipligi'
 import { hekimBransi } from '@/lib/doktor/hekimAdi'
+import { receteYoluAcikMi, RECETE_YETKI_YOK } from '@/lib/doktor/receteYetkisi'
 import { decrypt } from '@/lib/security/encryption'
 import { cocukHastaRaporuBransiMi } from '@/lib/doktor/belgeTurleri'
 import { veliOnamGerekliMi } from '@/lib/specialties/kapsam'
@@ -44,6 +45,10 @@ export async function POST(req: NextRequest) {
   const doktorId = user.id
 
   const brans = await hekimBransi(supabase, doktorId)
+  // OZELBRANS-RECETE-ROUTE-LOCK: ÇÖZGER PDF bir rapor işlemidir — müttefik için kapalı (29.03.2025 md.16).
+  if (!receteYoluAcikMi(brans)) {
+    return NextResponse.json({ error: RECETE_YETKI_YOK }, { status: 403 })
+  }
   if (!cocukHastaRaporuBransiMi(brans)) {
     return NextResponse.json({ error: 'Bu araç branşınızda kullanılamaz.' }, { status: 403 })
   }

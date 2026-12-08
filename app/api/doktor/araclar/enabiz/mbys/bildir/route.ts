@@ -19,6 +19,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { pratikOturum } from '@/lib/doktor/pratikOturum'
+import { assertReceteYetkili } from '@/lib/doktor/receteYetkisi'
 import { notKaydiHazirla } from '@/lib/enabiz/mbys/sunucu'
 import { adaptorSec, devirSonucuCoz, type GunlukSatiri } from '@/lib/enabiz/mbys/bildir'
 import { bildirimOnayla, bildirimOnizle, devirKaydet, type BildirimDeposu, type Yapan } from '@/lib/enabiz/mbys/bildirAkis'
@@ -70,6 +71,9 @@ export async function GET(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
   const { supabase, doktorId, rol, personelId } = oturum
+  // OZELBRANS-RECETE-ROUTE-LOCK: MBYS bildirimi müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
   const yetkili = await mbysTamYetki(supabase, { rol, doktorId, personelId })
   if (!bildirebilir(rol, yetkili)) return hata({ durum: 403, mesaj: MBYS_BILDIR_YETKI_MESAJI })
   const notId = String(req.nextUrl.searchParams.get('notId') || '').trim()
@@ -106,6 +110,9 @@ export async function POST(req: NextRequest) {
   const oturum = await pratikOturum(req)
   if ('hata' in oturum) return oturum.hata
   const { supabase, doktorId, rol, personelId, user } = oturum
+  // OZELBRANS-RECETE-ROUTE-LOCK: MBYS bildirimi müttefik için kapalı (29.03.2025 md.16).
+  const receteEngel = await assertReceteYetkili(supabase, doktorId)
+  if (receteEngel) return receteEngel
   const sekreterYetkili = await mbysTamYetki(supabase, { rol, doktorId, personelId })
   const govde = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const islem = String(govde.islem || '')
