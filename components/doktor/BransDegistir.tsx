@@ -13,7 +13,7 @@ import { ensureDoctorAccessToken } from '@/lib/doktor/clientAuth'
 import { CHROME_RENK } from '@/lib/doktor/chromeTheme'
 import { hekimProfilOturumOku, hekimProfilOturumYaz, hekimProfilTazeleIsaretle } from '@/lib/doktor/hekimProfilIstemci'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
-import { klinikYeniSlugMu } from '@/lib/specialties/klinikDikey'
+import { bransGecisHedefi } from '@/lib/doktor/bransGecisHedefi'
 
 type Grup = { baslik: string; secenekler: Array<{ anahtar: string; etiket: string }> }
 
@@ -75,12 +75,13 @@ export default function BransDegistir({ mobil = false }: { mobil?: boolean }) {
         })
         hekimProfilTazeleIsaretle()
       } catch { /* önbellek yoksa sorun değil */ }
-      // Bir Özel Branşa geçince Özel Branş yüzüne (Notya Klinik önizleme) götür; oradan bir tıp
-      // branşına dönünce Doktor paneline. Tıp↔tıp ise yerinde yenile (önceki davranış korunur).
-      const ozel = klinikYeniSlugMu(yeni)
-      const ozelYuzde = location.pathname.startsWith('/dashboard/notya-klinik') || location.pathname.startsWith('/ozel-branslar')
-      if (ozel) { window.location.href = '/dashboard/notya-klinik'; return }
-      if (ozelYuzde) { window.location.href = '/dashboard/doktor'; return }
+      // ÖZEL-BRANS-PARITE-01 (Kaan, 2026-12-08): bir `doktor` hesabı HANGİ branşa geçerse geçsin — Özel
+      // Branş dahil — Doktor uygulamasında kalır (seans/muayene); artık Özel Branş seçince çok-hekimli
+      // Notya Klinik YÖNETİM kabuğuna düşmez. notya-klinik yalnız gerçek klinik/müttefik hesabın (meslek
+      // klinik-uzman / saglik-uzmani) evidir. Karar saf yardımcıda (bransGecisHedefi) — null = yerinde yenile.
+      const once = hekimProfilOturumOku()
+      const hedef = bransGecisHedefi({ professionType: once?.profession_type, pathname: location.pathname })
+      if (hedef) { window.location.href = hedef; return }
       // Branşa bağlı durum panodan portala kadar dağınık; tek temiz yeniden yükleme
       // sayfa sayfa elle yenilemekten hem basit hem güvenilir.
       window.location.reload()
