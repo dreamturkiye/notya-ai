@@ -13,6 +13,8 @@ type Msg = { id: string; role: 'user'|'ai'; text: string }
 type AC = Awaited<ReturnType<typeof Conversation.startSession>>
 
 const DERYA = { name: 'Uzman Derya Yılmaz', title: 'Mali Müşavirlik Asistanı', avatar: '/derya-avatar.png' }
+// İlk selam: TTS "Uzm." kısaltmasını "uzem" gibi okumasın diye tam "Uzman" yazılır.
+const DERYA_ILK_SELAM = 'Merhaba. Ben Uzman Derya Yılmaz, Mali Müşavirlik Yapay Zeka Asistanınızım. Size nasıl yardımcı olabilirim?'
 const R = CHROME_RENK
 
 export default function MaliAsistanPage() {
@@ -94,7 +96,11 @@ export default function MaliAsistanPage() {
         signedUrl: signed_url, connectionType: 'websocket',
         ...SES_CALAR,
         overrides: {
-          agent: { language: 'tr' },
+          agent: {
+            language: 'tr',
+            // NOTYA-MALI-SES-UZMAN-01: ilk selamda "Uzm." kısaltması yerine tam "Uzman" söylesin.
+            firstMessage: DERYA_ILK_SELAM,
+          },
           tts: { voiceId: body.voice_id as string },
         },
         // Single greeting: the agent speaks its own opening (arrives via onMessage). No client-injected
