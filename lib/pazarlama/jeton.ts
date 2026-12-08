@@ -125,6 +125,18 @@ export function tikBaglantisi(contactId: string, hedef: TikHedef, kok = process.
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/tik?t=${encodeURIComponent(t)}` : null
 }
 
+/** Carry the HMAC onto /kayit so the form can prefill without putting the email in the click URL. */
+export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): string {
+  if (hedef !== 'kayit' || !jeton) return url
+  try {
+    const u = new URL(url)
+    u.searchParams.set('t', jeton)
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
 const CTA_URL = /https:\/\/(?:www\.)?notya\.io\/(demo\/grup|kayit)\?[^\s"'<>]*/gi
 
 function ctaHedef(yol: string): TikHedef | null {

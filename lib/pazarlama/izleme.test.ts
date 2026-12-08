@@ -5,10 +5,10 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { SahteVeritabani } from '../security/testing/sahteSupabase'
-import { acIsle, tikIsle, trackingIsle } from './ajanlar'
+import { acIsle, kayitEpostaOku, tikIsle, trackingIsle } from './ajanlar'
 import { icerikUret } from './icerik'
 import {
-  acJetonu, acJetonuCoz, izlemeMetniniDamgala, tikJetonu, tikJetonuCoz, tikHedefMi,
+  acJetonu, acJetonuCoz, izlemeMetniniDamgala, kayitTikYonlendir, tikJetonu, tikJetonuCoz, tikHedefMi,
 } from './jeton'
 import { izlemeOlayiCoz } from './izleme'
 import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_VIDEO_ID } from './tohum'
@@ -59,7 +59,7 @@ describe('izlemeMetniniDamgala', () => {
       } as AdimSablonu,
       adSoyad: 'Mehmet Yılmaz', unvan: 'Uzm. Dr.', kurum: null, il: null, contactId: CID,
     })
-    assert.match(t.bodyHtml, /href="https:\/\/www\.notya\.io\/demo\/grup\?[^"]*&amp;utm_medium=pazarlama/)
+    assert.match(t.bodyHtml, /href="https:\/\/www\.notya\.io\/kayit\?[^"]*&amp;utm_medium=pazarlama/)
     const html = izlemeMetniniDamgala(t.bodyHtml, { contactId: CID, html: true, anahtar: SIR, kok: 'https://www.notya.io' })
     const text = izlemeMetniniDamgala(t.bodyText, { contactId: CID, html: false, anahtar: SIR, kok: 'https://www.notya.io' })
     assert.match(html, /\/api\/pazarlama\/tik\?t=/)
@@ -152,5 +152,18 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     assert.equal(tik[0].a_b_variant, 'B')
     assert.equal(db.tablo('pazarlama_ab_tests')[0].acilan, 1)
     assert.equal(db.tablo('pazarlama_ab_tests')[0].tiklanan, 1)
+  })
+
+  it('kayit click redirect keeps HMAC t; kayitEpostaOku returns that contact only', async () => {
+    const cid = kisi('hekim@ornek.tr')
+    const tik = tikJetonu(cid, 'kayit', SIR)
+    assert.ok(tik)
+    const ham = 'https://www.notya.io/kayit?utm_source=email&utm_medium=pazarlama&utm_campaign=pediatri-gun0'
+    const yon = kayitTikYonlendir(ham, tik, 'kayit')
+    assert.match(yon, /[?&]t=/)
+    assert.equal(kayitTikYonlendir(ham, tik, 'demo'), ham)
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    assert.equal(await kayitEpostaOku(sb, cid), 'hekim@ornek.tr')
+    assert.equal(await kayitEpostaOku(sb, randomUUID()), null)
   })
 })

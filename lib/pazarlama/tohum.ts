@@ -2,8 +2,8 @@
  * PAZARLAMA-AJAN-01 — draft sequence copy (Kaan approves). Migration 218 seeded the first draft;
  * migration 219 replaces Day 0 with the 2026-11-29 A/B pair (50/50 on both sequences);
  * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5;
- * migration 224 shortens Day 0 (one CTA, 130–170 words, {{video}}).
- * Never AI / yapay zeka / artificial intelligence / SOAP.
+ * migration 225 Day 0 one CTA + video; migration 240 replaces Day 0 A with
+ * Gökhan's trial-invite letter (B stays the control). Never AI / yapay zeka / SOAP.
  */
 import { TANITIM_VIDEOSU } from './videolar'
 
@@ -38,16 +38,38 @@ Dr. Gökhan Mamur
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
-export const TOHUM_GUN0_A_KONU = 'Veliler hangi pediatristi tavsiye ediyor?'
+/** Challenger (2026-12-08): Gökhan's trial-first letter. Control B keeps the short demo CTA. */
+export const TOHUM_GUN0_A_KONU = 'Sizi Notya\'yı denemeye davet ediyorum'
 export const TOHUM_GUN0_B_KONU = 'Muayene biter, not hazırdır'
 
-export const TOHUM_GUN0_A_GOVDE = `Sayın Dr. {{soyad}},
+export const TOHUM_GUN0_A_GOVDE = `{{selamlama}},
 
-Veliler bir pediatristi arkadaşına genellikle üç sebeple tavsiye eder: her şeyi hatırlıyor, aşıları hiç kaçırmıyor, sorduğumda cevabı hazır. Yoğun bir günde bu üçünü her hastada tutmak zor; not ve tarama günde iki saate kadar gidiyor.
+Yıllarca muayenehanede çalışmış bir çocuk hekimi olarak, hastalarımıza ayırdığımız zaman kadar, muayene sonrasında kayıt tutmaya, eski dosyalara ulaşmaya, tetkikleri değerlendirmeye ve hasta takibine harcadığımız zamanı da çok iyi biliyorum.
 
-Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Notya, Türk pediatrisine özel Akıllı Meslektaşınız Ayşe Kaya. Muayeneyi dinler ya da kâğıt notunuzun fotoğrafını okur; ikisini aynı bakışta da kullanabilirsiniz. Muayene Notu pediatri alanlarıyla hazır gelir. Hasta dosyasındaki yaklaşık altı aylık kaydı on saniyede sorarsınız. Fısıltı, gelen aşıyı ve kontrol tarihini unutturmaz. Kaynağı Sağlık Bakanlığı takvimi ve Türk hekimlerin kullandığı kılavuzlardır. Veli, uygulama indirmeden, Sağlığım sayfasında aşı karnesini ve büyüme eğrisini sizin adınızla görür. Siz zaman kazanırsınız; bakım kalitesi yükselir.
+Bugün, geliştirilmesinde bizzat yer aldığım Notya'yı sizlerle paylaşmak istiyorum. İki hedefimiz vardı: sunduğumuz sağlık hizmetinin kalitesini artırmak ve biz hekimlerin iş yükünü hafifletmek.
 
-${GUN0_KAPANIS}`
+Muayene sırasında konuşmanız veya el yazısı notunuzun fotoğrafını çekmeniz yeterli. Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak olarak yazar; tetkik ve görüntüleme sonuçlarını dosyaya aktarmanıza yardımcı olur. Siz bakmadan, siz onaylamadan dosyaya geçmez. Ayşe, hastanızın geçmiş kayıtlarında aradığınız bilgilere saniyeler içinde ulaşmanızı sağlar — eski tahliller, büyüme değerleri, aşılar ve önceki muayeneler elinizin altındadır.
+
+Sağlığım sayfası sayesinde aileler çocuklarının aşı kayıtlarına, büyüme eğrilerine ve muayene özetlerine uygulama indirmeden ulaşır; sizinle güvenli iletişim kurabilir.
+
+Amacımız her gün bir-iki saatinizi geri kazanmanıza yardımcı olmak. Kazandığınız zamanı ailenize, kendinize veya daha fazla hastaya ayırmak sizin tercihiniz. Zaman, geri kazanamadığımız en değerli kaynağımız.
+
+Sizi Notya'yı 15 gün boyunca, kredi kartı veya taahhüt olmadan denemeye davet ediyorum. Görüşleriniz, eleştirileriniz ve önerileriniz bizim için kıymetli.
+
+Notya'yı ücretsiz deneyin:
+{{kayit}}
+
+Kısa bakış: {{video}}
+
+Bu e-postayı yanıtlayarak benimle kısa bir demo da yapabilirsiniz. Sistemi size bizzat tanıtmaktan memnuniyet duyarım.
+
+Sevgi ve saygılarımla,
+
+Dr. Gökhan Mamur
+Çocuk Sağlığı ve Hastalıkları Uzmanı
+Notya — Klinik Geliştirme
+
+Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
 export const TOHUM_GUN0_B_GOVDE = `Sayın Dr. {{soyad}},
 
@@ -86,7 +108,7 @@ export const TOHUM_TAKIP_3_GOVDE = `{{selamlama}},
 
 Bu, bu dizideki son notum. Yeni bir konu açmıyorum.
 
-Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için grup bakış yerleri her hafta sınırlı — 30 dakika, 3–10 meslektaş aynı saatte:
+Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için 30 dakikalık bakış yerleri sınırlı:
 
 {{demo}}
 

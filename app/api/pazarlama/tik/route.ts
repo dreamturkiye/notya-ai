@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { tikIsle } from '@/lib/pazarlama/ajanlar'
 import { servisSupabase } from '@/lib/doktor/serverAuth'
-import { tikJetonuCoz } from '@/lib/pazarlama/jeton'
+import { kayitTikYonlendir, tikJetonuCoz } from '@/lib/pazarlama/jeton'
 import { hizSiniri, istekIp } from '@/lib/belge/hizSiniri'
 
 export const dynamic = 'force-dynamic'
@@ -22,5 +22,5 @@ export async function GET(req: NextRequest) {
   if (!c) return NextResponse.json({ hata: 'jeton' }, { status: 400, headers: { 'X-Robots-Tag': 'noindex' } })
   const url = await tikIsle(servisSupabase(), c.contactId, c.hedef)
   if (!url) return NextResponse.json({ hata: 'kisi' }, { status: 404 })
-  return NextResponse.redirect(url, { status: 302 })
+  return NextResponse.redirect(kayitTikYonlendir(url, t, c.hedef), { status: 302 })
 }

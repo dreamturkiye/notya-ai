@@ -692,6 +692,14 @@ export async function acIsle(sb: SupabaseClient, contactId: string): Promise<boo
   return true
 }
 
+/** Email for /kayit prefill. HMAC already proved hedef=kayit; returns nothing for a missing contact. */
+export async function kayitEpostaOku(sb: SupabaseClient, contactId: string): Promise<string | null> {
+  const kisi = await kisiGetir(sb, contactId)
+  if (!kisi) return null
+  const e = String(kisi.email || kisi.email_norm || '').trim()
+  return e.includes('@') ? e : null
+}
+
 /** First-party CTA click. Only demo | kayit — never an open redirect. */
 export async function tikIsle(sb: SupabaseClient, contactId: string, hedef: TikHedef): Promise<string | null> {
   const kisi = await kisiGetir(sb, contactId)

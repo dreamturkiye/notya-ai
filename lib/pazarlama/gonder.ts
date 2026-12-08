@@ -1,13 +1,21 @@
 /**
  * PAZARLAMA-AJAN-01 — Resend send with List-Unsubscribe + one-click header. Dedicated outreach sender.
  */
-import { RESEND_URL, VARSAYILAN_GONDEREN } from './sabitler'
+import { RESEND_URL, VARSAYILAN_GONDEREN, VARSAYILAN_YANIT } from './sabitler'
 
 export function gonderenAdresi(ham: string | undefined): string {
   const s = String(ham || '').trim()
   const yalin = /^[a-z0-9._%+-]+@(outreach\.|mail\.)?notya\.io$/i
   const adli = /^[^<>@\r\n]{1,60}<[a-z0-9._%+-]+@(outreach\.|mail\.)?notya\.io>$/i
   return yalin.test(s) || adli.test(s) ? s : VARSAYILAN_GONDEREN
+}
+
+/** Reply-To must be Gökhan (or another notya.io / notya.ai box) so "yanıtlayarak demo" actually arrives. */
+export function yanitAdresi(ham: string | undefined): string {
+  const s = String(ham || '').trim()
+  const yalin = /^[a-z0-9._%+-]+@(notya\.io|notya\.ai)$/i
+  const adli = /^[^<>@\r\n]{1,60}<[a-z0-9._%+-]+@(notya\.io|notya\.ai)>$/i
+  return yalin.test(s) || adli.test(s) ? s : VARSAYILAN_YANIT
 }
 
 export type GonderimIstek = {
@@ -21,10 +29,11 @@ export type GonderimIstek = {
 
 export type GonderimSonucu = { tamam: true; id: string | null } | { tamam: false; durum: number; neden: string }
 
-export function resendGovdesi(i: GonderimIstek, gonderen?: string): Record<string, unknown> {
+export function resendGovdesi(i: GonderimIstek, gonderen?: string, yanit?: string): Record<string, unknown> {
   return {
     from: gonderenAdresi(gonderen ?? process.env.PAZARLAMA_RESEND_FROM),
     to: [i.to],
+    reply_to: yanitAdresi(yanit ?? process.env.PAZARLAMA_REPLY_TO),
     subject: i.subject,
     html: i.html,
     text: i.text,
@@ -50,7 +59,7 @@ export async function pazarlamaEpostasiGonder(
         'Content-Type': 'application/json',
         'Idempotency-Key': i.idempotencyKey.slice(0, 256),
       },
-      body: JSON.stringify(resendGovdesi(i, ayar.gonderen)),
+      body: JSON.stringify(resendGovdesi(i, ayar.gonderen, process.env.PAZARLAMA_REPLY_TO)),
       signal: AbortSignal.timeout(10_000),
       cache: 'no-store',
     })

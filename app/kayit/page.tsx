@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { referansKoduNormalize } from '@/lib/billing/referans';
 import { girisIstemcisi } from '@/lib/doktor/girisIstemcisi';
@@ -41,6 +41,9 @@ function KayitForm() {
   const planKey = searchParams.get('plan') || '';
   // REFERANS-01: an optional referral code from the link (?ref=NTY-XXXX). Never required, never a discount; only recorded.
   const refKodu = referansKoduNormalize(searchParams.get('ref'));
+  // TPK kayit click: HMAC `t` from /api/pazarlama/tik. Prefills email only — never a branş.
+  const pazarlamaT = searchParams.get('t') || '';
+  const pazarlamaDoldu = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -62,6 +65,21 @@ function KayitForm() {
   const [kosullarOnay, setKosullarOnay] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!pazarlamaT || pazarlamaDoldu.current) return
+    pazarlamaDoldu.current = true
+    let iptal = false
+    fetch(`/api/pazarlama/kayit-on?t=${encodeURIComponent(pazarlamaT)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { email?: string } | null) => {
+        if (iptal) return
+        const e = String(j?.email || '').trim()
+        if (e.includes('@')) setEmail((mevcut) => mevcut || e)
+      })
+      .catch(() => {})
+    return () => { iptal = true }
+  }, [pazarlamaT])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -256,7 +256,8 @@ describe('unsub → kuyruk iptal → send reddi', () => {
       }) as typeof fetch,
     })
     assert.equal(r.gonderilen, 1)
-    assert.match(htmlGiden, /günde iki saate kadar/)
+    assert.match(htmlGiden, /15 gün boyunca/)
+    assert.match(htmlGiden, /Akıllı Meslektaşınız/)
     assert.match(htmlGiden, /\/api\/pazarlama\/video\?/)
     assert.match(htmlGiden, /\/api\/pazarlama\/ac\?t=/)
     assert.match(htmlGiden, /\/api\/pazarlama\/tik\?t=/)
