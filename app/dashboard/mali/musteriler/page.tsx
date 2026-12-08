@@ -44,7 +44,6 @@ export default function MusteriYonetimi() {
         return
       }
       setMesaj(data.mesaj || 'Örnek müşteri eklendi.')
-      // Detaylı örnek müşteriyi hemen aç
       if (data.musteriId) {
         router.push('/dashboard/mali/musteri/' + data.musteriId)
         return
@@ -194,10 +193,16 @@ export default function MusteriYonetimi() {
                   {m.faaliyet_alani && <div style={{ fontSize:12, color:'#a99e90', marginTop:2 }}>{m.faaliyet_alani}</div>}
                   <div style={{ fontSize:11, color:'#2f4334', marginTop:4, fontWeight:600 }}>Dosyayı aç →</div>
                 </div>
-                <div style={{ display:'flex', gap:8 }}>
-                  <span style={{ background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4', color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D', padding:'3px 10px', borderRadius:20, fontSize:11, fontWeight:600 }}>{(m.sirket_turu || '').toUpperCase()}</span>
-                  <button onClick={() => startEdit(m)} style={{ background:'#EFE9DC', border:'none', color:'#3b2e24', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Düzenle</button>
-                  <button onClick={() => sil(m.id)} style={{ background:'#FEF2F2', border:'none', color:'#DC2626', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12 }}>Sil</button>
+                <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+                  <span style={{
+                    display:'inline-flex', alignItems:'center', justifyContent:'center',
+                    background:m.sirket_turu==='limited'?'#DBEAFE':m.sirket_turu==='anonim'?'#FEF3C7':'#F0FDF4',
+                    color:m.sirket_turu==='limited'?'#2f4334':m.sirket_turu==='anonim'?'#D97706':'#15803D',
+                    padding:'6px 12px', borderRadius:7, fontSize:11, fontWeight:600,
+                    lineHeight:1, minHeight:28, boxSizing:'border-box',
+                  }}>{(m.sirket_turu || '').toUpperCase()}</span>
+                  <button onClick={() => startEdit(m)} style={{ background:'#EFE9DC', border:'none', color:'#3b2e24', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12, lineHeight:1, minHeight:28, boxSizing:'border-box' }}>Düzenle</button>
+                  <button onClick={() => sil(m.id)} style={{ background:'#FEF2F2', border:'none', color:'#DC2626', padding:'6px 14px', borderRadius:7, cursor:'pointer', fontSize:12, lineHeight:1, minHeight:28, boxSizing:'border-box' }}>Sil</button>
                 </div>
               </div>
             ))}
