@@ -3,8 +3,9 @@
  * Normal müşteri oluşturma ile aynı insert yolunu kullanır (DB id üretir).
  * Örnek olduğunu `notlar` içindeki sentinel ile işaretler.
  *
- * FK: mali_musteriler.musavir_id → users(id). Auth kullanıcısı public.users'ta yoksa
- * önce minimal satır oluşturulur (aksi halde FK ihlali olur).
+ * FK: mali_musteriler.musavir_id → users(id) (veya başka tablo).
+ * Auth kullanıcısı public.users'ta yoksa önce minimal satır oluşturulur.
+ * Insert başarısız olursa hata response'a eklenir.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { servisSupabase, maliEkipKullanici } from '@/lib/mali/musteri-dosyasi/sunucu'
@@ -12,19 +13,21 @@ import { ORNEK_SIRKET_ADI, ORNEK_VKN, ORNEK_YETKILI, ORNEK_TELEFON, ORNEK_EMAIL,
 
 export const dynamic = 'force-dynamic'
 
-async function usersSatiriGarantiEt(sb: ReturnType<typeof servisSupabase>, userId: string, email?: string | null) {
-  const { data: mevcut } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
-  if (mevcut) return
-  // Minimal insert — yalnız FK için gerekli. Diğer kolonlar default alır.
-  const { error } = await sb.from('users').insert({
+async function usersSatiriGarantiEt(sb: ReturnType<typeof servisSupabase>, userId: string, email?: string | null): Promise<string | null> {
+  const { data: mevcut, error: selErr } = await sb.from('users').select('id').eq('id', userId).maybeSingle()
+  if (selErr) return 'users select: ' + selErr.message
+  if (mevcut) return null
+
+  const { error: insErr } = await sb.from('users').insert({
     id: userId,
     email: email || null,
     profession_type: 'mali_musavir',
   })
-  if (error && !/duplicate|already exists/i.test(error.message || '')) {
-    // Sessiz devam et; asıl insert zaten net hata dönecek
-    console.warn('users satiri olusturulamadi:', error.message)
+  if (insErr) {
+    if (/duplicate|already exists/i.test(insErr.message || '')) return null
+    return 'users insert: ' + insErr.message
   }
+  return null
 }
 
 export async function GET(req: NextRequest) {
@@ -46,8 +49,12 @@ export async function POST(req: NextRequest) {
   if (!ekip) return NextResponse.json({ error: 'Oturum bulunamadı. Lütfen tekrar giriş yapın.' }, { status: 401 })
   if (ekip.rol !== 'musavir') return NextResponse.json({ error: 'Örnek müşteri ekleme yetkisi yalnızca müşavire aittir.' }, { status: 403 })
 
-  // FK için users satırını garanti et
-  await usersSatiriGarantiEt(sb, ekip.musavirId, ekip.user?.email)
+  const usersHata = await usersSatiriGarantiEt(sb, ekip.musavirId, ekip.user?.email)
+  if (usersHata) {
+    return NextResponse.json({
+      error: 'Örnek müşteri oluşturulamadı: ' + usersHata + ' (musavirId=' + ekip.musavirId + ')',
+    }, { status: 500 })
+  }
 
   // Zaten varsa dön
   const { data: mevcut } = await sb.from('mali_musteriler')
@@ -60,7 +67,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, zatenVar: true, musteriId: mevcut.id, mesaj: 'Örnek müşteri zaten mevcut.' })
   }
 
-  // Normal müşteri oluşturma ile birebir aynı minimal insert (id'yi DB üretir)
   const { data: inserted, error: insertErr } = await sb.from('mali_musteriler').insert({
     musavir_id: ekip.musavirId,
     sirket_adi: ORNEK_SIRKET_ADI,
@@ -75,7 +81,9 @@ export async function POST(req: NextRequest) {
   }).select('id').single()
 
   if (insertErr || !inserted) {
-    return NextResponse.json({ error: 'Örnek müşteri oluşturulamadı: ' + (insertErr?.message || 'bilinmeyen hata') }, { status: 500 })
+    return NextResponse.json({
+      error: 'Örnek müşteri oluşturulamadı: ' + (insertErr?.message || 'bilinmeyen hata') + ' (musavirId=' + ekip.musavirId + ')',
+    }, { status: 500 })
   }
 
   return NextResponse.json({
