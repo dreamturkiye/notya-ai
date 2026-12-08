@@ -137,8 +137,9 @@ export function konusmaSapmalari(ajan: AjanGorunen | null | undefined, g: SesKon
   if (c.asr?.provider !== 'scribe_realtime' || kelimeler.some((k) => !(c.asr?.keywords || []).includes(k))) out.push('asr')
   const ozel = g.ozelLlm !== false
   if (c.agent?.language !== g.dil || (ozel && (!yakin(c.agent?.prompt?.cascade_timeout_seconds, SES_KADEMELI_ZAMAN_ASIMI_SN) || !c.agent?.prompt?.built_in_tools?.skip_turn))) out.push('agent')
-  const cco = (ajan?.platform_settings?.overrides?.conversation_config_override || {}) as { asr?: { keywords?: unknown } }
-  if (cco.asr?.keywords !== true) out.push('overrides')
+  const cco = (ajan?.platform_settings?.overrides?.conversation_config_override || {}) as { asr?: { keywords?: unknown }; agent?: { first_message?: unknown } }
+  // first_message override: Derya ilk selamda "Uzman" desin diye client override izni gerekir.
+  if (cco.asr?.keywords !== true || cco.agent?.first_message !== true) out.push('overrides')
   return out
 }
 
@@ -159,7 +160,7 @@ function konusmaGovdesi(grup: string, ajan: AjanGorunen | null, g: SesKonusmaSec
   }
   const ov = ajan?.platform_settings?.overrides || {}
   const cco = (ov.conversation_config_override || {}) as Record<string, unknown>
-  return { platform_settings: { overrides: { ...ov, conversation_config_override: { ...cco, asr: { ...((cco.asr as Record<string, unknown>) || {}), keywords: true } } } } }
+  return { platform_settings: { overrides: { ...ov, conversation_config_override: { ...cco, asr: { ...((cco.asr as Record<string, unknown>) || {}), keywords: true }, agent: { ...((cco.agent as Record<string, unknown>) || {}), first_message: true, language: true } } } } }
 }
 
 function derinBirlestir(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
