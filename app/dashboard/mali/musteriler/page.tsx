@@ -40,8 +40,14 @@ export default function MusteriYonetimi() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
         setError(data.error || data.mesaj || `Örnek müşteri oluşturulamadı (${res.status}).`)
-      } else {
-        setMesaj(data.mesaj || 'Örnek müşteri eklendi.')
+        setOrnekMesgul(false)
+        return
+      }
+      setMesaj(data.mesaj || 'Örnek müşteri eklendi.')
+      // Detaylı örnek müşteriyi hemen aç
+      if (data.musteriId) {
+        router.push('/dashboard/mali/musteri/' + data.musteriId)
+        return
       }
     } catch (e) {
       setError('Bağlantı hatası: örnek müşteri oluşturulamadı.')
