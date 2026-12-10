@@ -251,9 +251,7 @@ async function hastaBul(b: OkumaBaglami, g: Record<string, unknown>): Promise<Ok
   // Same binding rules as the brain (NOTYA-AKTIF-HASTA-01): a name in the sentence wins; an unnamed, non-cohort
   // question is about the open chart; a named person who was not found is never replaced by the open chart.
   const acikDosyaSorusu = Boolean(aktifId) && !acikDosyaDisiSoruMu(soz)
-  // NOTYA-HASTA-EKRAN-ONAY-01: a NAMED patient other than the one open on screen → `onay`; Ayşe confirms (via
-  // cozumKonus below) before opening a chart, instead of silently switching to the newest same-named record.
-  let cozum = await hastaninSozunuCoz(supabase, doktorId, soz, { tz: saatDilimi, kohortsuz: acikDosyaSorusu, hitapAdi: b.hitapAdi, ekrandakiHastaId: aktifId, ekrandakiHastaAd: b.aktifHasta?.ad ?? null })
+  let cozum = await hastaninSozunuCoz(supabase, doktorId, soz, { tz: saatDilimi, kohortsuz: acikDosyaSorusu, hitapAdi: b.hitapAdi })
   const aramaSonucu = Boolean((cozum as { sayiMetin?: string }).sayiMetin)
   const baskaKisi = cozum.tur === 'yok' && !aramaSonucu ? anilanBaskaKisi(soz, b.aktifHasta?.ad) : null
   const adBelirsiz = cozum.tur === 'yok' && Boolean(cozum.cokAday)

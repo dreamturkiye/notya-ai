@@ -770,10 +770,7 @@ ${ilacBaglamMetni(drugs[0])}`
     // about that chart — the all-patients search is not even run for it (a name in the message still wins).
     // SES-OMURGA-V2 (B): a chart open ≠ every question is about that chart — a general medical question is not.
     const acikDosyaSorusu = Boolean(aktifOnceden) && !genelSoru && !takvimSorusuCoz(mesajMetni, { saatDilimi }) && !acikDosyaDisiSoruMu(mesajMetni)
-    // NOTYA-HASTA-EKRAN-ONAY-01: the patient open on screen — when a NAMED patient resolves to someone else, the
-    // resolver returns `onay` and Ayşe confirms which patient is meant before answering (never a silent switch).
-    const ekrandakiAd = baglam.currentPatientId && String(baglam.currentPatientId) === aktifOnceden && baglam.patientName ? String(baglam.patientName) : null
-    cozum = await hastaninSozunuCoz(supabase, doktorId, message, { tz: saatDilimi, kohortsuz: acikDosyaSorusu || genelSoru || !hizliYol, hitapAdi: personaIlkAdi(persona.name), ekrandakiHastaId: aktifOnceden, ekrandakiHastaAd: ekrandakiAd })
+    cozum = await hastaninSozunuCoz(supabase, doktorId, message, { tz: saatDilimi, kohortsuz: acikDosyaSorusu || genelSoru || !hizliYol, hitapAdi: personaIlkAdi(persona.name) })
     adlaCozuldu = cozum.tur === "tek"
     // NOTYA-AKTIF-HASTA-01 (Kaan kararı 2026-09-29, 09-25 kuralı geri geldi): açık hasta — bu oturumda adla açılan
     // (odakKaynak 'soz') YA DA doktorun açık sayfası (NOTYA-SAYFA-HASTA-01, 'sayfa') — adsız soruyu cevaplar; arama
@@ -866,7 +863,7 @@ ${ilacBaglamMetni(drugs[0])}`
     // A command is never the deterministic "X dosyası açık" answer: "… dosyasına fıstık alerjisi ekle" needs the chart AND the tool.
     const dosyaIstegi = !komut && !kayitCevap && dosyaAcmaIstegiMi(mesajMetni)
     // "Which of these patients?" is name resolution and always asked; the search / who-answer sentence is a read router.
-    const hangiHastaSorusu = cozum.tur === "coklu" || cozum.tur === "onay" || (cozum.tur === "yok" && Boolean(cozum.cokAday))
+    const hangiHastaSorusu = cozum.tur === "coklu" || (cozum.tur === "yok" && Boolean(cozum.cokAday))
     const konus = aktifeDon || (!hizliYol && !hangiHastaSorusu) ? null : cozumKonus(cozum)
     if (kayitCevap) {
       // answered below, before any model call
@@ -936,7 +933,7 @@ ${ilacBaglamMetni(drugs[0])}`
 
   // A command skips the model-free answers — except the "which of these patients?" question: an ambiguous name must
   // be settled before any card is prepared (docs §2: ambiguous → ask, no card), and the open chart is no stand-in.
-  const hangiHasta = Boolean(aramaCevabi) && (cozum?.tur === "coklu" || cozum?.tur === "onay" || (cozum?.tur === "yok" && Boolean(cozum.cokAday)))
+  const hangiHasta = Boolean(aramaCevabi) && (cozum?.tur === "coklu" || (cozum?.tur === "yok" && Boolean(cozum.cokAday)))
   // NOTYA-IKI-BEYIN-BIRDE: search sentence is a FAST PATH only when confident. Empty "0 hasta · Filtre" on a
   // non-count question falls through to Luna + hasta_bul — the mature 2-brain lookup — instead of ending weak.
   // Explicit counts/lists, multi-match, chart-open and named who-answers stay model-free (no slowdown).
