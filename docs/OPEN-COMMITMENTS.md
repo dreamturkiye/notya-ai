@@ -15,6 +15,8 @@
 
 **Migration 243 (2026-12-10):** Day 0 A + FU2 **template UPDATEs applied live** on `anjayzospuurymjmmtim` (verified: A subject `Muayeneden sonra not sizi beklemesin`, FU2 `90 saniyede görün`, B untouched, `gonderim_acik=true`, `saatlik_tavan=10`, pending ~4,947). **CREATE TABLE `pazarlama_funnel_events` is NOT on prod yet** — this VM has no `DATABASE_URL` / postgres-meta; PostgREST has no `exec_sql`. Funnel inserts will no-op until the DDL in `lib/db/migrations/243_pazarlama_donusum_p0.sql` is run in the SQL editor (or a later session with DB URL). Owner: Claude. Sending was not paused.
 
+**Deploy note (2026-12-10):** SHA `2749fce5` (P0/P1) hit Vercel ERROR because `lib/doktor/doktorAraclari.ts` was still truncated (`TUM_DOKTOR_ARACLARI is not iterable` in `scripts/yardim-kb-uret.mts`). Catalog restored in a follow-up commit on this branch so production can go Ready. Sending was not paused.
+
 **Stays off:** WhatsApp/LinkedIn cold outreach; group class `demo-tr-grup` (keep `/demo/grup` on the 1:1 fallback); raising the 10/h or 160/day cap; Gökhan outbound hunting; variant C.
 
 ## NOTYA-HASTA-EKRAN-ONAY-01 — Ayşe name→patient resolver: confirm before answering when the named patient is ambiguous or differs from the on-screen chart. Logged 2026-12-10. Owner: Claude. **Classification: CORE (shared Ayşe resolver → both personas, all 40 branches — 30 medical + 10 Özel Branşlar); not forked per branch.**

@@ -82,4 +82,16 @@ describe('ÖZEL-BRANS-PARITE-01 — müttefik prescription lock inside the docto
     assert.ok(doktorAraclariListesi('kardiyoloji').some((a) => a.route === '/doktor-tools/erecete'))
     assert.ok(doktorAraclariListesi('fizik-tedavi').some((a) => a.route === '/doktor-tools/erecete'))
   })
+
+  it('Özel Branş doctor sees that dal’s Klinik tools on Araçlar; TUS branches do not', () => {
+    const sac = doktorAraclariListesi('sac-ekimi')
+    assert.ok(sac.some((a) => a.route === '/ozel-branslar/sac-greft'), 'saç ekimi sees greft')
+    for (const yaban of ['kardiyoloji', 'pediatri', 'dermatoloji'] as const) {
+      assert.equal(
+        doktorAraclariListesi(yaban).some((a) => a.route === '/ozel-branslar/sac-greft'),
+        false,
+        `${yaban} must not see saç ekimi greft`,
+      )
+    }
+  })
 })
