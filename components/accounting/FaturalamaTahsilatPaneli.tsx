@@ -208,6 +208,10 @@ export default function FaturalamaTahsilatPaneli() {
   const [ebelgeFields, setEbelgeFields] = useState<Record<string, string>>({ baseUrl: '', apiKey: '' })
   const [ebelgeStatus, setEbelgeStatus] = useState<any>(null)
   const [testResult, setTestResult] = useState('')
+  // Paraşüt artık OAuth (authorization_code) ile bağlanır — e-posta/şifre girilmez.
+  const [parasutStatus, setParasutStatus] = useState<any>(null)
+  const [parasutCompanyId, setParasutCompanyId] = useState('')
+  const [parasutBusy, setParasutBusy] = useState(false)
 
   // Payment provider — hybrid model (Kaan, 2026-10-15): facilitator (iyzico) is the default/
   // recommended path; direct bank adapters are a parallel, optional path for doctors who already
@@ -277,6 +281,11 @@ export default function FaturalamaTahsilatPaneli() {
       setFacilitators(fc.data || { configured: [], catalog: [] })
       const eb = await api('/ebelge-credentials')
       setEbelgeStatus(eb.data)
+      try {
+        const ps = await api('/parasut/baglanti')
+        setParasutStatus(ps.data)
+        if (ps.data?.companyId) setParasutCompanyId(ps.data.companyId)
+      } catch { /* Paraşüt durumu isteğe bağlı */ }
       const inv = await api('/invoices')
       setInvoices(inv.data || [])
       const tp = await api('/tax-profile')
@@ -312,6 +321,14 @@ export default function FaturalamaTahsilatPaneli() {
       if (t && ['kurulum', 'katalog', 'faturalar', 'tahsilat', 'raporlar'].includes(t)) setTab(t as Tab)
       const inv = sp.get('invoiceId')
       if (inv) setHighlightInvoiceId(inv)
+      const ps = sp.get('parasut')
+      if (ps) {
+        setTab('kurulum')
+        if (ps === 'baglandi') setNotice('Paraşüt hesabınız bağlandı.')
+        else if (ps === 'vazgecildi') setError('Paraşüt bağlantısı iptal edildi.')
+        else if (ps === 'kapali') setError('Paraşüt bağlantısı henüz açık değil.')
+        else setError('Paraşüt bağlantısı tamamlanamadı. Lütfen tekrar deneyin.')
+      }
     } catch { /* query parse is best-effort only */ }
   }, [])
 
@@ -379,6 +396,41 @@ export default function FaturalamaTahsilatPaneli() {
       setTestResult(res.data.ok ? 'Bağlantı başarılı.' : `Bağlantı başarısız: ${res.data.detail || ''}`)
     } catch (e) {
       setTestResult(e instanceof Error ? e.message : 'Test edilemedi.')
+    }
+  }
+
+  const connectParasut = async () => {
+    const companyId = parasutCompanyId.trim()
+    if (!companyId) {
+      setError('Önce Paraşüt şirket (firma) numaranızı girin.')
+      return
+    }
+    setParasutBusy(true)
+    try {
+      const res = await api('/parasut/baslat', { method: 'POST', body: JSON.stringify({ companyId }) })
+      if (res.data?.url || res.url) {
+        window.location.href = res.data?.url || res.url
+        return
+      }
+      setError('Paraşüt bağlantısı başlatılamadı.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Paraşüt bağlantısı başlatılamadı.')
+    } finally {
+      setParasutBusy(false)
+    }
+  }
+
+  const disconnectParasut = async () => {
+    setParasutBusy(true)
+    try {
+      await api('/parasut/baglanti', { method: 'DELETE' })
+      setNotice('Paraşüt bağlantısı kaldırıldı.')
+      const ps = await api('/parasut/baglanti')
+      setParasutStatus(ps.data)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Bağlantı kaldırılamadı.')
+    } finally {
+      setParasutBusy(false)
     }
   }
 
@@ -860,29 +912,58 @@ export default function FaturalamaTahsilatPaneli() {
                     </select>
                   </Field>
                   {ebelgeVendor === 'parasut' ? (
-                    <>
-                      <Field label="API Adresi (v4) — örn. https://api.parasut.com/v4">
-                        <input style={inputStyle} value={ebelgeFields.apiBaseUrl || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, apiBaseUrl: e.target.value })} />
-                      </Field>
-                      <Field label="OAuth Token Adresi (Paraşüt Geliştirici Paneli'nden)">
-                        <input style={inputStyle} value={ebelgeFields.tokenUrl || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, tokenUrl: e.target.value })} />
-                      </Field>
-                      <Field label="Client ID">
-                        <input style={inputStyle} value={ebelgeFields.clientId || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, clientId: e.target.value })} />
-                      </Field>
-                      <Field label="Client Secret">
-                        <input style={inputStyle} type="password" value={ebelgeFields.clientSecret || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, clientSecret: e.target.value })} />
-                      </Field>
-                      <Field label="Paraşüt E-posta">
-                        <input style={inputStyle} value={ebelgeFields.username || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, username: e.target.value })} />
-                      </Field>
-                      <Field label="Paraşüt Şifre">
-                        <input style={inputStyle} type="password" value={ebelgeFields.password || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, password: e.target.value })} />
-                      </Field>
-                      <Field label="Şirket No (company_id)">
-                        <input style={inputStyle} value={ebelgeFields.companyId || ''} onChange={(e) => setEbelgeFields({ ...ebelgeFields, companyId: e.target.value })} />
-                      </Field>
-                    </>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>
+                        Paraşüt artık e-posta/şifre ile değil, <strong>Paraşüt üzerinden yetkilendirme</strong> ile bağlanır
+                        (OAuth). Butona tıkladığınızda Paraşüt'ün kendi giriş ekranına yönlendirilirsiniz; orada Notya
+                        uygulamasına izin verdiğinizde bağlantı kurulur. E-posta veya şifreniz hiçbir zaman Notya'ya ulaşmaz.
+                      </div>
+                      <div style={{ fontSize: 12.5, color: WARN, lineHeight: 1.5, border: `1px solid ${BORDER}`, borderRadius: 8, padding: '8px 10px' }}>
+                        <strong>Önce Paraşüt hesabınızda izni açın:</strong> Paraşüt'te <em>Profilim / Ayarlar → Uygulama
+                        Entegrasyonları</em> bölümünden uygulama bağlantısına izin vermeniz gerekir. Bu izin açık değilse
+                        bağlantı tamamlanmaz.
+                      </div>
+                      {parasutStatus?.available === false && (
+                        <div style={{ fontSize: 12.5, color: WARN }}>
+                          Paraşüt bağlantısı henüz açık değil (Notya uygulama kaydı tamamlandığında etkinleşecek).
+                        </div>
+                      )}
+                      {parasutStatus?.connected ? (
+                        <>
+                          <div style={{ fontSize: 13, color: INK }}>
+                            ✓ Bağlı{parasutStatus.companyId ? ` — Şirket No: ${parasutStatus.companyId}` : ''}
+                            {parasutStatus.companyName ? ` (${parasutStatus.companyName})` : ''}
+                          </div>
+                          <button
+                            style={{ ...buttonStyle, background: '#fff', color: WARN, border: `1px solid ${WARN}`, alignSelf: 'flex-start' }}
+                            disabled={parasutBusy}
+                            onClick={() => void disconnectParasut()}
+                          >
+                            Bağlantıyı kaldır
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <Field label="Paraşüt Şirket (firma) No — Paraşüt'teki firma adresinizde görünür">
+                            <input style={inputStyle} value={parasutCompanyId} onChange={(e) => setParasutCompanyId(e.target.value)} placeholder="örn. 123456" />
+                          </Field>
+                          <button
+                            style={{ ...buttonStyle, alignSelf: 'flex-start' }}
+                            disabled={parasutBusy || parasutStatus?.available === false}
+                            onClick={() => void connectParasut()}
+                          >
+                            Paraşüt'e Bağlan
+                          </button>
+                          {parasutStatus?.durum === 'hata' && parasutStatus?.sonHata && (
+                            <div style={{ fontSize: 12, color: WARN }}>Son hata: {parasutStatus.sonHata}</div>
+                          )}
+                        </>
+                      )}
+                      <div style={{ fontSize: 11.5, color: MUTED }}>
+                        Not: Bu bağlantı Paraşüt'ün canlı API'sine karşı henüz uçtan uca denenmedi — gerçek bir Paraşüt
+                        firmasıyla test edilmeden &quot;canlı doğrulandı&quot; sayılmaz.
+                      </div>
+                    </div>
                   ) : (
                     <>
                       <Field label="Servis Adresi (URL)">
@@ -893,20 +974,24 @@ export default function FaturalamaTahsilatPaneli() {
                       </Field>
                     </>
                   )}
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button style={buttonStyle} onClick={() => void saveEbelge()}>
-                      Kaydet
-                    </button>
-                    <button style={{ ...buttonStyle, background: '#fff', color: TEAL, border: `1px solid ${TEAL}` }} onClick={() => void testEbelge()}>
-                      Bağlantıyı test et
-                    </button>
-                  </div>
-                  {testResult && <div style={{ fontSize: 13, marginTop: 8, color: MUTED }}>{testResult}</div>}
-                  {ebelgeStatus && (
-                    <div style={{ fontSize: 12.5, marginTop: 10, color: MUTED }}>
-                      Kayıtlı: {EBELGE_VENDOR_LABELS[ebelgeStatus.vendor] || ebelgeStatus.vendor} ({ENVIRONMENT_LABELS[ebelgeStatus.environment] || ebelgeStatus.environment}) —
-                      alanlar: {formatMaskedFields(ebelgeStatus.maskedFields)}
-                    </div>
+                  {ebelgeVendor !== 'parasut' && (
+                    <>
+                      <div style={{ display: 'flex', gap: 10 }}>
+                        <button style={buttonStyle} onClick={() => void saveEbelge()}>
+                          Kaydet
+                        </button>
+                        <button style={{ ...buttonStyle, background: '#fff', color: TEAL, border: `1px solid ${TEAL}` }} onClick={() => void testEbelge()}>
+                          Bağlantıyı test et
+                        </button>
+                      </div>
+                      {testResult && <div style={{ fontSize: 13, marginTop: 8, color: MUTED }}>{testResult}</div>}
+                      {ebelgeStatus && (
+                        <div style={{ fontSize: 12.5, marginTop: 10, color: MUTED }}>
+                          Kayıtlı: {EBELGE_VENDOR_LABELS[ebelgeStatus.vendor] || ebelgeStatus.vendor} ({ENVIRONMENT_LABELS[ebelgeStatus.environment] || ebelgeStatus.environment}) —
+                          alanlar: {formatMaskedFields(ebelgeStatus.maskedFields)}
+                        </div>
+                      )}
+                    </>
                   )}
                 </SectionCard>
               )}

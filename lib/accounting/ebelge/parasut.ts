@@ -34,12 +34,21 @@
  * guess — a materially different (and more honest) thing than `generic_rest.ts`'s deliberately
  * vendor-neutral protocol.
  *
- * BYO-ENTEGRATÖR, NOT NOTYA-OWNED (Kaan, 2026-10-15): each doctor/klinik connects THEIR OWN Paraşüt
- * account — their own login email/password plus an application they register themselves in their
- * own Paraşüt "Geliştirici Paneli" for a client_id/client_secret. Notya's own company is not yet
- * legally formed (Kaan's own stated fact) and could not be the GİB-connected party even if the
- * architecture wanted it to be (it doesn't — see docs/ARCH-NOTYA-ACCOUNTING.md §1). This file never
- * embeds a Notya-owned identity or credential anywhere.
+ * AUTH MODEL MIGRATED 2026-12-10 — authorization_code, NOT password grant (Kaan): Paraşüt is
+ * retiring `grant_type=password` (an app posting the müşavir's own Paraşüt e-mail + password).
+ * The connector now uses the redirect-based OAuth 2.0 authorization_code flow: the müşavir is sent
+ * to Paraşüt's own login, approves the Notya application, and Notya exchanges the returned code for
+ * an access + refresh token pair. The authorize/exchange/refresh live in `parasutOauth.ts`; the
+ * per-müşavir tokens are stored encrypted in `accounting_parasut_baglantilari` and handed to this
+ * adapter by `parasutBaglanti.ts`. This file is now purely the /v4 JSON:API wire client over a
+ * bearer token — it fetches no token itself and sees no Paraşüt password anywhere.
+ *
+ * APP-LEVEL CLIENT (new model): Notya is ONE registered Paraşüt application (client_id/secret from
+ * env, registered by Kaan on Paraşüt DevHub). The per-müşavir part is only the access/refresh token
+ * obtained when each müşavir authorizes Notya against their own Paraşüt account — so the GİB-connected
+ * party is still the müşavir, never Notya (docs/ARCH-NOTYA-ACCOUNTING.md §1). The END USERS of this
+ * /mali path are mali müşavirler (accountants), not doctors. Türkiye-only (Paraşüt/e-belge is
+ * Turkey-only regulatory mechanics) — NOT propagated to the doktor branches or the country builds.
  *
  * Scope of what actually works here, honestly:
  *  - e-SMM (`docType: 'esmm'`, the MVP default and the one every independent doctor legally needs —
@@ -58,6 +67,7 @@
  *    return/throw an explicit "not documented for this vendor+doctype" result — see each method.
  */
 import type { EbelgeAdapter, EbelgeCredentials, EbelgeInvoiceDto, EbelgeIssueResult, EbelgeCreditResult } from './types'
+import { PARASUT_API_BASE } from './parasutOauth'
 
 function requireField(fields: Record<string, string>, key: string, label: string): string {
   const v = fields[key]
@@ -66,63 +76,49 @@ function requireField(fields: Record<string, string>, key: string, label: string
 }
 
 /**
- * Doğrulanmış kaynak: her üç kaynak da `grant_type=password` + client_id/client_secret/username/
- * password/company_id/redirect_uri (urn:ietf:wg:oauth:2.0:oob) üzerinde birleşiyor. Token uç
- * noktasının tam URL'si (`tokenUrl`) hiçbir kaynakta harfiyen görülmedi — bu yüzden burada
- * sabitlenmiyor; doktorun kendi Paraşüt Geliştirici Paneli'nden aldığı adres bir kimlik alanı
- * olarak isteniyor (generic_rest.ts'in `baseUrl` deseniyle aynı dürüstlük ilkesi).
+ * The bearer access token comes from the stored OAuth connection (parasutBaglanti.ts), NOT from a
+ * password grant — this adapter never fetches a token. `apiBaseUrl` defaults to the documented v4
+ * host so the stored connection only has to carry the access token + company id.
  */
-async function fetchAccessToken(credentials: EbelgeCredentials): Promise<string> {
-  const f = credentials.fields
-  const tokenUrl = requireField(f, 'tokenUrl', 'OAuth Token Adresi')
-  const clientId = requireField(f, 'clientId', 'Client ID')
-  const clientSecret = requireField(f, 'clientSecret', 'Client Secret')
-  const username = requireField(f, 'username', 'Paraşüt E-posta')
-  const password = requireField(f, 'password', 'Paraşüt Şifre')
-
-  const body = new URLSearchParams({
-    grant_type: 'password',
-    client_id: clientId,
-    client_secret: clientSecret,
-    username,
-    password,
-    redirect_uri: 'urn:ietf:wg:oauth:2.0:oob',
-  })
-  const res = await fetch(tokenUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-    body: body.toString(),
-  })
-  const json = (await res.json().catch(() => ({}))) as { access_token?: string; error?: string; error_description?: string }
-  if (res.status < 200 || res.status >= 300 || !json.access_token) {
-    throw new Error(`parasut: OAuth token alınamadı (HTTP ${res.status}): ${json.error_description || json.error || JSON.stringify(json)}`)
-  }
-  return json.access_token
-}
-
 function apiBase(credentials: EbelgeCredentials): { base: string; companyId: string } {
   const f = credentials.fields
   return {
-    base: requireField(f, 'apiBaseUrl', 'API Adresi').replace(/\/$/, ''),
+    base: (f.apiBaseUrl || PARASUT_API_BASE).replace(/\/$/, ''),
     companyId: requireField(f, 'companyId', 'Şirket No (company_id)'),
   }
 }
 
+/**
+ * One /v4 JSON:API call over the current bearer token. On a 401 — when the caller supplied an
+ * `onUnauthorized` refresh hook (parasutBaglanti.ts) — the token is refreshed + persisted ONCE and
+ * the call is retried. This is the authorization_code "auto-refresh on 401" the migration requires.
+ */
 async function jsonApiCall(
-  accessToken: string,
+  credentials: EbelgeCredentials,
   url: string,
   method: 'POST' | 'GET',
   body?: Record<string, unknown>
 ): Promise<{ status: number; json: any }> {
-  const res = await fetch(url, {
-    method,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: 'application/json',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  let accessToken = requireField(credentials.fields, 'accessToken', 'Paraşüt Erişim Jetonu')
+  const send = (token: string) =>
+    fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+
+  let res = await send(accessToken)
+  if (res.status === 401 && credentials.onUnauthorized) {
+    const fresh = await credentials.onUnauthorized()
+    if (fresh) {
+      accessToken = fresh
+      res = await send(accessToken)
+    }
+  }
   const json = await res.json().catch(() => ({}))
   return { status: res.status, json }
 }
@@ -143,9 +139,20 @@ export function createParasutEbelgeAdapter(): EbelgeAdapter {
     isReal: true,
 
     async testConnection(credentials) {
+      // authorization_code: the token comes from the stored OAuth connection. If none is present,
+      // the müşavir has not connected yet — say so plainly rather than attempting a call.
+      if (!credentials.fields.accessToken) {
+        return { ok: false, detail: 'Paraşüt hesabı bağlı değil — önce "Paraşüt\'e Bağlan" ile bağlanın.' }
+      }
       try {
-        await fetchAccessToken(credentials)
-        return { ok: true, detail: 'OAuth token alındı (kaynak dokümantasyonu CHECKLIST.md\'de — BEST-EFFORT güven seviyesi).' }
+        const { base, companyId } = apiBase(credentials)
+        // A lightweight authenticated GET (list one sales invoice) proves the bearer token works.
+        const { status, json } = await jsonApiCall(credentials, `${base}/${companyId}/sales_invoices?page%5Bsize%5D=1`, 'GET')
+        if (status >= 200 && status < 300) {
+          return { ok: true, detail: 'Paraşüt bağlantısı doğrulandı (bearer jeton geçerli).' }
+        }
+        if (status === 401) return { ok: false, detail: 'Paraşüt yetkisi geçersiz — hesabı yeniden bağlayın.' }
+        return { ok: false, detail: `parasut: bağlantı testi başarısız (HTTP ${status}): ${JSON.stringify(json).slice(0, 200)}` }
       } catch (err) {
         return { ok: false, detail: err instanceof Error ? err.message : 'Bilinmeyen hata' }
       }
@@ -159,7 +166,6 @@ export function createParasutEbelgeAdapter(): EbelgeAdapter {
             'e-Fatura yerine tahmini bir adres göndermek yerine burada durduruluyor. e-SMM veya e-Arşiv kullanın.'
         )
       }
-      const accessToken = await fetchAccessToken(credentials)
       const { base, companyId } = apiBase(credentials)
 
       if (invoice.docType === 'esmm') {
@@ -182,7 +188,7 @@ export function createParasutEbelgeAdapter(): EbelgeAdapter {
             },
           },
         }
-        const { status, json } = await jsonApiCall(accessToken, `${base}/${companyId}/e_smms`, 'POST', payload)
+        const { status, json } = await jsonApiCall(credentials, `${base}/${companyId}/e_smms`, 'POST', payload)
         if (status < 200 || status >= 300) {
           throw new Error(`parasut: e_smm oluşturma başarısız (HTTP ${status}): ${JSON.stringify(json)}`)
         }
@@ -210,7 +216,7 @@ export function createParasutEbelgeAdapter(): EbelgeAdapter {
           },
         },
       }
-      const salesRes = await jsonApiCall(accessToken, `${base}/${companyId}/sales_invoices`, 'POST', salesPayload)
+      const salesRes = await jsonApiCall(credentials, `${base}/${companyId}/sales_invoices`, 'POST', salesPayload)
       if (salesRes.status < 200 || salesRes.status >= 300) {
         throw new Error(`parasut: sales_invoice oluşturma başarısız (HTTP ${salesRes.status}): ${JSON.stringify(salesRes.json)}`)
       }
@@ -220,7 +226,7 @@ export function createParasutEbelgeAdapter(): EbelgeAdapter {
       const archivePayload = {
         data: { type: 'e_archives', relationships: { sales_invoice: { data: { id: String(salesId), type: 'sales_invoices' } } } },
       }
-      const archiveRes = await jsonApiCall(accessToken, `${base}/${companyId}/e_archives`, 'POST', archivePayload)
+      const archiveRes = await jsonApiCall(credentials, `${base}/${companyId}/e_archives`, 'POST', archivePayload)
       if (archiveRes.status < 200 || archiveRes.status >= 300) {
         throw new Error(`parasut: e_archive oluşturma başarısız (HTTP ${archiveRes.status}): ${JSON.stringify(archiveRes.json)}`)
       }

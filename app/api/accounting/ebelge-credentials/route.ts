@@ -47,6 +47,14 @@ export async function POST(req: NextRequest) {
   if (!vendor || !fields) {
     return NextResponse.json({ success: false, error: 'Entegratör ve kimlik bilgileri zorunludur.' }, { status: 400 })
   }
+  // Paraşüt no longer uses a manually-entered credential (grant_type=password is being retired).
+  // It is connected through the OAuth authorization_code flow — /api/accounting/parasut/baslat.
+  if (vendor === 'parasut') {
+    return NextResponse.json(
+      { success: false, error: 'Paraşüt artık "Paraşüt\'e Bağlan" ile bağlanır (OAuth). Elle kimlik bilgisi girilmez.' },
+      { status: 400 }
+    )
+  }
 
   // Deactivate any previously-active integrator (one active per practice for now, per §2.3.1 item 2).
   await supabase.from('accounting_ebelge_credentials').update({ is_active: false }).eq('doctor_id', user.id).eq('is_active', true)
