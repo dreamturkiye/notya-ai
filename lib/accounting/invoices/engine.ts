@@ -24,6 +24,7 @@ import { getEbelgeAdapter } from '../ebelge'
 import type { EbelgeCredentials, EbelgeInvoiceDto, SellerIdentity } from '../ebelge/types'
 import { buildGibPortalFields, type GibPortalField } from '../ebelge/gibPortal'
 import { decryptSecrets } from '../vault'
+import { resolveParasutCredentials } from '../ebelge/parasutBaglanti'
 import { decryptPII } from '@/lib/security/encryption'
 import { hastaAdSoyad } from '@/lib/portal/hastaAdi'
 import { postArCharge, postArCredit } from '../ar/ledger'
@@ -376,11 +377,12 @@ export async function issueInvoice(supabase: SupabaseClient, actor: ActingUser, 
 
   const dto = await buildInvoiceDto(supabase, actor.doktorId, before)
 
-  const credentials: EbelgeCredentials = {
-    vendor: credRow.vendor,
-    environment: credRow.environment,
-    fields: decryptSecrets(credRow.secrets_enc),
-  }
+  // Paraşüt uses OAuth authorization_code: the bearer token comes from the stored, auto-refreshed
+  // connection (accounting_parasut_baglantilari), not from the credential vault's secrets_enc.
+  const credentials: EbelgeCredentials =
+    credRow.vendor === 'parasut'
+      ? await resolveParasutCredentials(supabase, actor.doktorId)
+      : { vendor: credRow.vendor, environment: credRow.environment, fields: decryptSecrets(credRow.secrets_enc) }
   const adapter = getEbelgeAdapter(credRow.vendor)
 
   try {

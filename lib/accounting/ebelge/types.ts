@@ -12,6 +12,13 @@ export interface EbelgeCredentials {
   environment: 'test' | 'live'
   /** Vendor-shaped fields, decrypted from accounting_ebelge_credentials.secrets_enc just before use. */
   fields: Record<string, string>
+  /**
+   * Optional OAuth refresh hook (Paraşüt authorization_code). When an API call returns 401 the
+   * adapter calls this once to obtain a fresh bearer token (the caller refreshes + persists it) and
+   * retries. Absent for vendors that carry a static credential in `fields`. In-memory only — never
+   * serialized or stored.
+   */
+  onUnauthorized?: () => Promise<string | null>
 }
 
 export interface SellerIdentity {
