@@ -1,12 +1,13 @@
 /**
  * PAZARLAMA-AJAN-01 — write campaign conversions into pazarlama_* from real events.
  * Cal.com demo webhook, 15-day trial start, paid Stripe. Never invents a contact.
- * Matching is by email_norm against existing CRM rows only.
+ * Match HMAC kayit/demo token first (doctor may type a different inbox), then email_norm.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DemoRezervasyonu } from '@/lib/demo/calOnay/calOlayi'
 import { DEMO_TR_ETKINLIK, DEMO_TR_GRUP_ETKINLIK } from '@/lib/demo/grupDemo'
-import { ajanYaz, kisiEmail } from './depo'
+import { ajanYaz, kisiEmail, kisiGetir } from './depo'
+import { tikJetonuCoz } from './jeton'
 import { testHesapMi } from '@/lib/kurucu/denemeBildirimi'
 import type { DonusumTuru, IletisimDurumu, PazarlamaKisi } from './tipler'
 
@@ -73,10 +74,23 @@ export async function donusumYaz(
   return { yazildi: !varMi, durum }
 }
 
+export async function jetonIleKisi(sb: SupabaseClient, jeton: unknown): Promise<PazarlamaKisi | null> {
+  const t = typeof jeton === 'string' ? jeton.trim() : ''
+  if (!t) return null
+  const c = tikJetonuCoz(t)
+  if (!c) return null
+  return kisiGetir(sb, c.contactId)
+}
+
 export async function emailDonusumIsle(
   sb: SupabaseClient,
-  opts: { email: unknown; tur: DonusumTuru; kaynak: string },
+  opts: { email: unknown; tur: DonusumTuru; kaynak: string; jeton?: unknown },
 ): Promise<{ eslesti: boolean; yazildi: boolean; contactId?: string }> {
+  const jetonKisi = await jetonIleKisi(sb, opts.jeton)
+  if (jetonKisi) {
+    const r = await donusumYaz(sb, { kisi: jetonKisi, tur: opts.tur, kaynak: opts.kaynak })
+    return { eslesti: true, yazildi: r.yazildi, contactId: jetonKisi.id }
+  }
   const email = emailNorm(opts.email)
   if (!email || !email.includes('@') || testHesapMi(email)) return { eslesti: false, yazildi: false }
   const kisi = await kisiEmail(sb, email)
@@ -85,13 +99,23 @@ export async function emailDonusumIsle(
   return { eslesti: true, yazildi: r.yazildi, contactId: kisi.id }
 }
 
-/** Cal.com BOOKING_CREATED for Dr. Mamur's TR 1:1 or group demo — only matching CRM contacts. */
+/** Cal.com BOOKING_CREATED for Dr. Mamur's TR 1:1 or group demo — token first, then attendee e-mail. */
 export async function demoRezervasyonuIsle(
   sb: SupabaseClient,
-  r: Pick<DemoRezervasyonu, 'olay' | 'etkinlik' | 'uid' | 'katilimcilar'>,
+  r: Pick<DemoRezervasyonu, 'olay' | 'etkinlik' | 'uid' | 'katilimcilar'> & { pazarlamaT?: string | null },
 ): Promise<{ eslesen: number; yazilan: number; yoksay: string | null }> {
   if (r.olay !== 'olustu') return { eslesen: 0, yazilan: 0, yoksay: `olay:${r.olay}` }
   if (!MAMUR_ETKINLIK.has(r.etkinlik)) return { eslesen: 0, yazilan: 0, yoksay: `etkinlik:${r.etkinlik}` }
+  const jeton = r.pazarlamaT
+  if (jeton) {
+    const s = await emailDonusumIsle(sb, {
+      email: r.katilimcilar[0]?.eposta,
+      tur: 'demo',
+      kaynak: `cal:${r.etkinlik}:${r.uid}:jeton`,
+      jeton,
+    })
+    if (s.eslesti) return { eslesen: 1, yazilan: s.yazildi ? 1 : 0, yoksay: null }
+  }
   let eslesen = 0, yazilan = 0
   for (const k of r.katilimcilar) {
     const s = await emailDonusumIsle(sb, {
@@ -105,12 +129,28 @@ export async function demoRezervasyonuIsle(
   return { eslesen, yazilan, yoksay: null }
 }
 
-export async function kayitDonusumIsle(sb: SupabaseClient, email: unknown): Promise<{ eslesti: boolean; yazildi: boolean }> {
-  return emailDonusumIsle(sb, { email, tur: 'trial', kaynak: 'kayit:deneme-15' })
+export async function kayitDonusumIsle(
+  sb: SupabaseClient,
+  email: unknown,
+  jeton?: unknown,
+): Promise<{ eslesti: boolean; yazildi: boolean; contactId?: string }> {
+  return emailDonusumIsle(sb, { email, tur: 'trial', kaynak: jeton ? 'kayit:jeton' : 'kayit:deneme-15', jeton })
 }
 
 export async function ucretliDonusumIsle(sb: SupabaseClient, email: unknown): Promise<{ eslesti: boolean; yazildi: boolean }> {
   return emailDonusumIsle(sb, { email, tur: 'paid', kaynak: 'stripe:abonelik' })
+}
+
+export async function yanitEmailIsle(
+  sb: SupabaseClient,
+  opts: { email: unknown; metin?: string },
+): Promise<{ ok: boolean; neden?: string }> {
+  const email = emailNorm(opts.email)
+  if (!email || !email.includes('@')) return { ok: false, neden: 'eposta' }
+  const kisi = await kisiEmail(sb, email)
+  if (!kisi) return { ok: false, neden: 'kisi-yok' }
+  const ok = await yanitIsle(sb, { contactId: kisi.id, metin: opts.metin })
+  return ok ? { ok: true } : { ok: false, neden: 'yazilamadi' }
 }
 
 export async function yanitIsle(

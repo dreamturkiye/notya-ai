@@ -125,9 +125,9 @@ export function tikBaglantisi(contactId: string, hedef: TikHedef, kok = process.
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/tik?t=${encodeURIComponent(t)}` : null
 }
 
-/** Carry the HMAC onto /kayit so the form can prefill without putting the email in the click URL. */
+/** Carry the HMAC onto /kayit and /demo/grup so signup/booking can attribute without the listed e-mail. */
 export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): string {
-  if (hedef !== 'kayit' || !jeton) return url
+  if (!jeton || (hedef !== 'kayit' && hedef !== 'demo')) return url
   try {
     const u = new URL(url)
     u.searchParams.set('t', jeton)

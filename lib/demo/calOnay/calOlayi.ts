@@ -43,6 +43,8 @@ export type DemoRezervasyonu = {
   hekimEposta: string | null
   /** https://cal.com or https://app.cal.com — where the cancel and reschedule pages live. */
   calKoku: string
+  /** HMAC tik token from /demo/grup?t= when Cal.com echoes embed metadata. */
+  pazarlamaT: string | null
 }
 
 export type CozumSonucu =
@@ -130,6 +132,7 @@ export function calOlayiCoz(govde: string): CozumSonucu {
   const orgEposta = metin(org.email, 254).toLowerCase()
   const meta = (p.metadata && typeof p.metadata === 'object' ? p.metadata : {}) as Record<string, unknown>
   const video = (p.videoCallData && typeof p.videoCallData === 'object' ? p.videoCallData : {}) as Record<string, unknown>
+  const pazarlamaTHam = metin(meta.pazarlama_t ?? meta.pazarlamaT, 220)
   return {
     tur: 'rezervasyon',
     r: {
@@ -143,6 +146,7 @@ export function calOlayiCoz(govde: string): CozumSonucu {
       gorusmeLinki: videoLinki(video.url, meta.videoCallUrl, p.location),
       hekimEposta: EPOSTA.test(orgEposta) && orgEposta.endsWith('@notya.io') ? orgEposta : null,
       calKoku: calKoku(p.bookerUrl),
+      pazarlamaT: pazarlamaTHam || null,
     },
   }
 }

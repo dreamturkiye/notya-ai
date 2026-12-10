@@ -17,8 +17,9 @@ export const metadata = sayfaMetadata({
   dizine: false,
 });
 
-export default function GrupDemoSayfasi() {
+export default function GrupDemoSayfasi({ searchParams }: { searchParams?: { t?: string } }) {
   const baglanti = grupDemoBaglantisi();
+  const t = typeof searchParams?.t === 'string' ? searchParams.t.trim() : '';
   return (
     <div className="relative bg-paper text-ink">
       <SiteNav home="/doktor" demoGizle />
@@ -40,6 +41,7 @@ export default function GrupDemoSayfasi() {
                 calLink={baglanti.calLink}
                 brandColor="#0e6b66"
                 ariaLabel={DEMO_GRUP.calendarLabel}
+                metadata={t ? { pazarlama_t: t } : undefined}
               />
             </div>
           ) : (

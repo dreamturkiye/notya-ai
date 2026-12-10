@@ -225,6 +225,8 @@ describe('takip 2–3 interpolasyon', () => {
     const demo = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
     assert.ok(t.bodyText.includes(kayit), t.bodyText)
     assert.ok(t.bodyText.includes(demo), t.bodyText)
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/video?t=`), t.bodyText)
+    assert.match(t.bodyText, /90 saniyede görün/)
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
     assert.doesNotMatch(t.bodyText, /\{\{/)
     const bos = uret({ subject: TOHUM_TAKIP_2_KONU, body: TOHUM_TAKIP_2_GOVDE, sira: 2, adSoyad: null, unvan: null })

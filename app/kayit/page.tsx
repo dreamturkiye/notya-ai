@@ -10,6 +10,8 @@ import BransSecimi from '@/components/onboarding/BransSecimi';
 import { KAYIT_BRANS_MESAJ, kayitBransiMi } from '@/lib/onboarding/kayitBransi';
 import ZiyaretSayaci from '@/components/ziyaret/ZiyaretSayaci'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
+import { huniGonder } from '@/lib/pazarlama/huniIstemci'
+import type { HuniHataKodu } from '@/lib/pazarlama/huni'
 
 // STRIPE-NOTYA-01 (2026-10-27): only the solo-doctor self-serve plans get driven straight into
 // Stripe Checkout from here. Klinik (multi-doctor: taban + per-seat koltuk, combined line items)
@@ -43,7 +45,12 @@ function KayitForm() {
   const refKodu = referansKoduNormalize(searchParams.get('ref'));
   // TPK kayit click: HMAC `t` from /api/pazarlama/tik. Prefills email only — never a branş.
   const pazarlamaT = searchParams.get('t') || '';
+  const utmKampanya = searchParams.get('utm_campaign') || '';
+  const utmIcerik = searchParams.get('utm_content') || '';
+  const kampanyaYolu = Boolean(pazarlamaT);
   const pazarlamaDoldu = useRef(false);
+  const huniGorunum = useRef(false);
+  const huniOdak = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -67,6 +74,12 @@ function KayitForm() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (huniGorunum.current) return
+    huniGorunum.current = true
+    huniGonder({ adim: 'gorunum', t: pazarlamaT, utmKampanya, utmIcerik })
+  }, [pazarlamaT, utmKampanya, utmIcerik])
+
+  useEffect(() => {
     if (!pazarlamaT || pazarlamaDoldu.current) return
     pazarlamaDoldu.current = true
     let iptal = false
@@ -81,28 +94,43 @@ function KayitForm() {
     return () => { iptal = true }
   }, [pazarlamaT])
 
+  function huniHata(kod: HuniHataKodu) {
+    huniGonder({ adim: 'hata', t: pazarlamaT, utmKampanya, utmIcerik, hata: kod })
+  }
+
+  function ilkOdak() {
+    if (huniOdak.current) return
+    huniOdak.current = true
+    huniGonder({ adim: 'odak', t: pazarlamaT, utmKampanya, utmIcerik })
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    huniGonder({ adim: 'gonder', t: pazarlamaT, utmKampanya, utmIcerik });
 
     if (!kayitBransiMi(brans)) {
       setBransHatasi(KAYIT_BRANS_MESAJ.gerekli);
       setError(KAYIT_BRANS_MESAJ.gerekli);
+      huniHata('brans');
       return;
     }
 
-    if (password !== confirmPassword) {
+    if (!kampanyaYolu && password !== confirmPassword) {
       setError('Şifreler eşleşmiyor.');
+      huniHata('sifre');
       return;
     }
 
     if (!kosullarOnay) {
       setError('Devam edebilmek için Kullanım Koşulları\'nı okuyup onaylamanız gerekmektedir.');
+      huniHata('kosullar');
       return;
     }
 
     if (!kvkkOnay) {
       setError('Devam edebilmek için KVKK Aydınlatma Metni\'ni okuyup onaylamanız gerekmektedir.');
+      huniHata('kvkk');
       return;
     }
 
@@ -132,6 +160,8 @@ function KayitForm() {
             // PLAN-ONBOARDING-01 / DENEME-BILDIRIM-01: the paid plan chosen on the landing page, recorded with the account
             // (the internal sign-up e-mail says "paid plan chosen" even before Stripe's webhook arrives). Not a gate.
             ...(SELF_SERVE_PLAN_KEYS.has(planKey) ? { kayit_plani: planKey } : {}),
+            // TPK: HMAC token so trial conversion attributes to the listed contact even if the typed inbox differs.
+            ...(pazarlamaT ? { pazarlama_kayit_t: pazarlamaT } : {}),
           },
         },
       });
@@ -146,23 +176,55 @@ function KayitForm() {
         const raw = (signUpError.message || '').toLowerCase();
         if (raw.includes('already registered') || raw.includes('user already registered')) {
           setError('Bu e-posta adresi zaten kayıtlı. Giriş yapmayı deneyin.');
+          huniHata('signup');
         } else if (raw.includes('rate limit') || raw.includes('too many')) {
           setError('Şu anda kayıt işlemi geçici olarak yapılamıyor. Lütfen birkaç dakika sonra tekrar deneyin. (Sorun sizde değil, sistemimizde.)');
+          huniHata('signup');
         } else if (raw.includes('password')) {
           setError('Şifreniz yeterince güçlü değil. En az 8 karakter kullanın.');
+          huniHata('sifre');
         } else if (raw.includes('email') && (raw.includes('invalid') || raw.includes('geçersiz'))) {
           setError('E-posta adresi geçersiz görünüyor. Lütfen kontrol edin.');
+          huniHata('signup');
         } else if (raw.includes('fetch') || raw.includes('network')) {
           setError('Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+          huniHata('ag');
         } else {
           setError('Kayıt tamamlanamadı. Lütfen birkaç dakika sonra tekrar deneyin.');
+          huniHata('signup');
         }
         setLoading(false);
         return;
       }
 
-      if (data.session) {
-        saveDoctorSession(data.session);
+      let oturum = data.session;
+      if (!oturum && kampanyaYolu && data.user?.id) {
+        // Campaign path: confirm the just-created account so the workspace opens without an e-mail wall.
+        try {
+          const onay = await fetch('/api/pazarlama/kayit-oturum', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ t: pazarlamaT, userId: data.user.id }),
+          });
+          if (onay.ok) {
+            const giris = await supabase.auth.signInWithPassword({ email, password });
+            if (giris.data.session) oturum = giris.data.session;
+          }
+        } catch {
+          // Fall through to the confirm-mail message below if the skip fails.
+        }
+        if (!oturum) huniHata('onay');
+      }
+
+      if (oturum) {
+        saveDoctorSession(oturum);
+
+        if (kampanyaYolu) {
+          try {
+            await doktorFetch('/api/users/trial', { method: 'PUT' });
+          } catch { /* trial is best-effort; onboarding still opens */ }
+          huniGonder({ adim: 'basari', t: pazarlamaT, utmKampanya, utmIcerik });
+        }
 
         // STRIPE-NOTYA-01: a doctor who clicked a priced plan on the landing page goes straight
         // into Stripe Checkout (15-day trial already applied server-side) instead of silently
@@ -194,9 +256,11 @@ function KayitForm() {
         // logging in" sends them to a login that cannot work until they confirm, and reads as a
         // failure when in fact the registration succeeded.
         setInfo('Kayıt alındı. E-posta adresinize bir onay bağlantısı gönderdik — hesabınızı etkinleştirmek için bağlantıya tıklayın. (Gelen kutunuzda yoksa spam klasörünü kontrol edin.)');
+        if (kampanyaYolu) huniHata('onay');
       }
     } catch (err) {
       setError('Bir hata oluştu. Lütfen tekrar deneyin.');
+      huniHata('ag');
     } finally {
       setLoading(false);
     }
@@ -239,17 +303,30 @@ function KayitForm() {
           15 günlük tam erişim — kredi kartı gerekmez
         </div>
 
+        {kampanyaYolu ? (
+          <div style={{
+            background: 'rgba(47,67,52,0.08)', border: `1px solid ${R.border}`, borderRadius: 14,
+            padding: '14px 16px', marginBottom: 20, fontSize: 14, lineHeight: 1.55, color: R.ink,
+          }} data-kayit="guven">
+            <div style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, color: R.pine, fontWeight: 560 }}>Dr. Gökhan Mamur</div>
+            <div style={{ color: R.muted, marginTop: 4 }}>Çocuk Sağlığı ve Hastalıkları Uzmanı — Şişli Memorial Yenidoğan Yoğun Bakım kurucusu</div>
+            <p style={{ margin: '10px 0 0' }}>15 gün, kart yok, taahhüt yok. Hesap açılınca muayene ekranı açılır; Akıllı Meslektaşınız Ayşe Kaya Muayene Notu&apos;nu taslak yazar — siz bakmadan, siz onaylamadan dosyaya geçmez.</p>
+          </div>
+        ) : null}
+
         {/* Form */}
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 14 }}>
-            <input type="email" placeholder="E-posta adresiniz" aria-label="E-posta adresiniz" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required style={girdi} />
+            <input type="email" placeholder="E-posta adresiniz" aria-label="E-posta adresiniz" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onFocus={ilkOdak} required style={girdi} />
           </div>
           <div style={{ marginBottom: 14 }}>
-            <input type="password" placeholder="Şifreniz" aria-label="Şifreniz" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required style={girdi} />
+            <input type="password" placeholder="Şifreniz" aria-label="Şifreniz" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} onFocus={ilkOdak} required style={girdi} />
           </div>
+          {kampanyaYolu ? null : (
           <div style={{ marginBottom: 14 }}>
             <input type="password" placeholder="Şifrenizi tekrar girin" aria-label="Şifrenizi tekrar girin" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required style={girdi} />
           </div>
+          )}
           <div style={{ marginBottom: 20 }}>
             <BransSecimi
               kimlik="kayit-brans"

@@ -161,7 +161,9 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     const ham = 'https://www.notya.io/kayit?utm_source=email&utm_medium=pazarlama&utm_campaign=pediatri-gun0'
     const yon = kayitTikYonlendir(ham, tik, 'kayit')
     assert.match(yon, /[?&]t=/)
-    assert.equal(kayitTikYonlendir(ham, tik, 'demo'), ham)
+    const demoHam = 'https://www.notya.io/demo/grup?utm_source=email'
+    const demoYon = kayitTikYonlendir(demoHam, tik, 'demo')
+    assert.match(demoYon, /[?&]t=/)
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     assert.equal(await kayitEpostaOku(sb, cid), 'hekim@ornek.tr')
     assert.equal(await kayitEpostaOku(sb, randomUUID()), null)

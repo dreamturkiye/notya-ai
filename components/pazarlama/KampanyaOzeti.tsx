@@ -5,7 +5,10 @@
 import React from 'react'
 import { CHROME_FONT, CHROME_RENK as R } from '@/lib/doktor/chromeTheme'
 import { kampanyaTrafikVarMi } from '@/lib/pazarlama/ozetGorunum'
+import { YanitKaydet } from '@/components/pazarlama/YanitKaydet'
 import type { PazarlamaOzet } from '@/lib/pazarlama/ozet'
+
+const BOS_KAYIT_HUNI = { gorunum: 0, odak: 0, gonder: 0, hata: 0, basari: 0, jetonluGorunum: 0 }
 
 const kutu: React.CSSProperties = { background: R.paper, border: `1px solid ${R.border}`, borderRadius: 14, padding: '14px 16px' }
 const hucre: React.CSSProperties = { padding: '8px 10px', borderBottom: `1px solid ${R.borderSoft}`, fontSize: 13, textAlign: 'left' }
@@ -26,6 +29,7 @@ function yuzde(n: number) {
 
 export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBag?: boolean }) {
   const trafik = kampanyaTrafikVarMi(o)
+  const kayitHuni = o.kayitHuni || BOS_KAYIT_HUNI
   const etki: [string, number | string, string][] = [
     ['Site visits', o.etki.ziyaret.goruntuleme, `${o.etki.ziyaret.ziyaretciGun} daily unique-visitor counts on /kayit, /demo, /demo/grup — path only, no UTM`],
     ['Email replies', o.etki.yanit, 'CRM replied events (logged in Outreach, not guessed from opens)'],
@@ -51,6 +55,7 @@ export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBa
         {o.kuyrukBekleyen ? ` · queue ${o.kuyrukBekleyen}` : ''}.
         {tamSayfaBag ? <> Manage contacts: <a href="/pazarlama" style={{ color: R.pine }}>Outreach CRM →</a></> : null}
       </p>
+      {tamSayfaBag ? <YanitKaydet /> : null}
       {!trafik ? (
         <p style={{ ...kutu, color: R.muted, fontSize: 14, margin: '0 0 14px' }}>
           No campaign traffic yet. Site visits, replies, Mamur demos, 15-day trials and paid subscriptions stay at zero until those events land. They are not projected.
@@ -71,6 +76,14 @@ export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBa
         <Kutu etiket="Dr. Mamur slots left" deger={`${o.mamurKalan} / ${o.mamurToplam}`} />
         <Kutu etiket="Open rate (people)" deger={yuzde(o.kisi.sent ? (100 * o.kisi.opened) / o.kisi.sent : 0)} />
         <Kutu etiket="Click rate (people)" deger={yuzde(o.kisi.sent ? (100 * o.kisi.clicked) / o.kisi.sent : 0)} />
+      </div>
+      <h3 style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, margin: '22px 0 8px', color: R.ink }}>Signup funnel</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }} data-kampanya="kayit-huni">
+        <Kutu etiket="Page views" deger={kayitHuni.gorunum} ipucu={kayitHuni.jetonluGorunum ? `${kayitHuni.jetonluGorunum} with campaign token` : 'first-party /kayit'} />
+        <Kutu etiket="First field" deger={kayitHuni.odak} />
+        <Kutu etiket="Submit" deger={kayitHuni.gonder} />
+        <Kutu etiket="Validation error" deger={kayitHuni.hata} />
+        <Kutu etiket="Account opened" deger={kayitHuni.basari} />
       </div>
       <h3 style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, margin: '22px 0 8px', color: R.ink }}>A vs B</h3>
       {o.ab.length === 0 ? (

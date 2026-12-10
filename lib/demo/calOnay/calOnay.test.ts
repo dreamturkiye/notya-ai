@@ -79,6 +79,11 @@ describe('B. parsing', () => {
     assert.deepEqual(r.katilimcilar, [{ ad: 'A', eposta: 'a@x.com', saatDilimi: 'Asia/Tashkent' }])
     assert.equal(r.gorusmeLinki, 'https://app.cal.com/video/abcDEF123456ghi')
     assert.equal(r.hekimEposta, 'drhanmamur@notya.io')
+    assert.equal(r.pazarlamaT, null)
+  })
+  it('reads pazarlama_t from Cal.com booking metadata when the campaign token was on the embed', () => {
+    const r = rez('demo-tr', { metadata: { pazarlama_t: 'cid.kayit.hmac' } })
+    assert.equal(r.pazarlamaT, 'cid.kayit.hmac')
   })
   it('keeps up to ten seated attendees on a group booking', () => {
     const attendees = Array.from({ length: 12 }, (_, i) => ({ name: `H${i}`, email: `h${i}@x.com`, timeZone: 'Europe/Istanbul' }))

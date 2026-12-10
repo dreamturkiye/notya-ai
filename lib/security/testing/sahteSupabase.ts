@@ -68,7 +68,7 @@ export class SahteVeritabani {
   depolama = new Map<string, Map<string, unknown>>()
   /** Every storage read, as "bucket/path" — lets a test prove a foreign file was never opened. */
   depolamaOkumalari: string[] = []
-  kullanicilar = new Map<string, { id: string; email?: string; user_metadata?: Record<string, unknown> }>()
+  kullanicilar = new Map<string, { id: string; email?: string; created_at?: string; email_confirmed_at?: string | null; user_metadata?: Record<string, unknown> }>()
   bloblar = new Map<string, string>()
   /** NOTYA-PROTOKOL-NO-01: protokol_no_ata() in-memory stand-in state — key "scope_type:scope_id:yil" -> last number. */
   protokolSayaclari = new Map<string, number>()
@@ -119,7 +119,36 @@ export class SahteVeritabani {
             ? { data: { user: { id: u.id, email: u.email, user_metadata: u.user_metadata ?? {} } }, error: null }
             : { data: { user: null }, error: { message: 'invalid JWT' } }
         },
-        admin: { updateUserById: async () => ({ data: null, error: null }) },
+        admin: {
+          getUserById: async (id: string) => {
+            for (const u of db.kullanicilar.values()) {
+              if (u.id === id) {
+                return {
+                  data: {
+                    user: {
+                      id: u.id,
+                      email: u.email,
+                      created_at: u.created_at,
+                      email_confirmed_at: u.email_confirmed_at ?? null,
+                      user_metadata: u.user_metadata ?? {},
+                    },
+                  },
+                  error: null,
+                }
+              }
+            }
+            return { data: { user: null }, error: { message: 'not found' } }
+          },
+          updateUserById: async (id: string, patch?: { email_confirm?: boolean; user_metadata?: Record<string, unknown> }) => {
+            for (const u of db.kullanicilar.values()) {
+              if (u.id !== id) continue
+              if (patch?.email_confirm) u.email_confirmed_at = new Date().toISOString()
+              if (patch?.user_metadata) u.user_metadata = { ...(u.user_metadata || {}), ...patch.user_metadata }
+              return { data: { user: u }, error: null }
+            }
+            return { data: null, error: { message: 'not found' } }
+          },
+        },
       },
       storage: {
         from: (kova: string) => ({

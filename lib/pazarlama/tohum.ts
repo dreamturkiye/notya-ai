@@ -3,7 +3,8 @@
  * migration 219 replaces Day 0 with the 2026-11-29 A/B pair (50/50 on both sequences);
  * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5;
  * migration 225 Day 0 one CTA + video; migration 240 replaces Day 0 A with
- * Gökhan's trial-invite letter (B stays the control). Never AI / yapay zeka / SOAP.
+ * Gökhan's trial-invite letter (B stays the control); migration 241 trims Day 0 A
+ * and makes FU2 video-first. Never AI / yapay zeka / SOAP.
  */
 import { TANITIM_VIDEOSU } from './videolar'
 
@@ -38,30 +39,22 @@ Dr. Gökhan Mamur
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
-/** Challenger (2026-12-08): Gökhan's trial-first letter. Control B keeps the short demo CTA. */
-export const TOHUM_GUN0_A_KONU = 'Sizi Notya\'yı denemeye davet ediyorum'
+/** Challenger: Gökhan's trial-first letter. Stays variant A (50/50). Subject is benefit, not an ask. */
+export const TOHUM_GUN0_A_KONU = 'Muayeneden sonra not sizi beklemesin'
 export const TOHUM_GUN0_B_KONU = 'Muayene biter, not hazırdır'
 
 export const TOHUM_GUN0_A_GOVDE = `{{selamlama}},
 
-Yıllarca muayenehanede çalışmış bir çocuk hekimi olarak, hastalarımıza ayırdığımız zaman kadar, muayene sonrasında kayıt tutmaya, eski dosyalara ulaşmaya, tetkikleri değerlendirmeye ve hasta takibine harcadığımız zamanı da çok iyi biliyorum.
+Yıllarca muayenehanede çalışmış bir çocuk hekimi olarak, muayene sonrası kayıt, eski dosya ve tetkik işinin günde bir-iki saati yediğini biliyorum.
 
-Bugün, geliştirilmesinde bizzat yer aldığım Notya'yı sizlerle paylaşmak istiyorum. İki hedefimiz vardı: sunduğumuz sağlık hizmetinin kalitesini artırmak ve biz hekimlerin iş yükünü hafifletmek.
-
-Muayene sırasında konuşmanız veya el yazısı notunuzun fotoğrafını çekmeniz yeterli. Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak olarak yazar; tetkik ve görüntüleme sonuçlarını dosyaya aktarmanıza yardımcı olur. Siz bakmadan, siz onaylamadan dosyaya geçmez. Ayşe, hastanızın geçmiş kayıtlarında aradığınız bilgilere saniyeler içinde ulaşmanızı sağlar — eski tahliller, büyüme değerleri, aşılar ve önceki muayeneler elinizin altındadır.
-
-Sağlığım sayfası sayesinde aileler çocuklarının aşı kayıtlarına, büyüme eğrilerine ve muayene özetlerine uygulama indirmeden ulaşır; sizinle güvenli iletişim kurabilir.
-
-Amacımız her gün bir-iki saatinizi geri kazanmanıza yardımcı olmak. Kazandığınız zamanı ailenize, kendinize veya daha fazla hastaya ayırmak sizin tercihiniz. Zaman, geri kazanamadığımız en değerli kaynağımız.
-
-Sizi Notya'yı 15 gün boyunca, kredi kartı veya taahhüt olmadan denemeye davet ediyorum. Görüşleriniz, eleştirileriniz ve önerileriniz bizim için kıymetli.
+Geliştirilmesinde yer aldığım Notya'yı 15 gün, kart ve taahhüt olmadan denemenizi istiyorum. Muayene sırasında konuşmanız veya el yazısı notunuzun fotoğrafını çekmeniz yeterli. Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak yazar; siz bakmadan, siz onaylamadan dosyaya geçmez. Eski tahliller, büyüme değerleri ve aşılar elinizin altındadır. Aileler uygulama indirmeden Sağlığım sayfasında aşı karnesini görür.
 
 Notya'yı ücretsiz deneyin:
 {{kayit}}
 
-Kısa bakış: {{video}}
+90 saniyede görün: {{video}}
 
-Bu e-postayı yanıtlayarak benimle kısa bir demo da yapabilirsiniz. Sistemi size bizzat tanıtmaktan memnuniyet duyarım.
+Bu e-postayı yanıtlayarak benimle kısa bir demo da yapabilirsiniz.
 
 Sevgi ve saygılarımla,
 
@@ -90,17 +83,17 @@ export const TOHUM_TAKIP_3_KONU = 'Bu dizinin son notu — yerler sınırlı'
 
 export const TOHUM_TAKIP_2_GOVDE = `{{selamlama}},
 
-Notu akşama bırakmamak için iki yol var: ses ve kâğıt not fotoğrafı. İkisini aynı muayenede de kullanabilirsiniz.
+Notu akşama bırakmamak için 90 saniye yeter. Ses veya kâğıt not fotoğrafı — Akıllı Meslektaşınız Ayşe Kaya Muayene Notu'nu taslak yazar.
 
-Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak olarak yazar. Siz bakmadan, siz onaylamadan dosyaya geçmez. Fısıltı, gelen aşıyı ve kontrol tarihini hatırlatır.
+90 saniyede görün:
+{{video}}
 
-Bunu kendi odanızda denemenizi istiyorum. 15 gün tam erişim, kredi kartı gerekmez. Pediatri ekranı kayıt olur olmaz açılır.
-
+15 gün, kart yok — kendi odanızda deneyin:
 {{kayit}}
 
-Dr. Gökhan Mamur
-
 Önce 30 dakikada canlı bakmak isterseniz: {{demo}}
+
+Dr. Gökhan Mamur
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
@@ -137,7 +130,7 @@ function takip(dizi: TohumAdim['dizi'], sira: 2 | 3): TohumAdim {
     dizi,
     sira,
     delay_hours: TOHUM_TAKIP_GECIKME[dizi][sira],
-    video_id: null,
+    video_id: sira === 2 ? TOHUM_GUN0_VIDEO_ID : null,
     a_b_variant: 'A',
     subject: sira === 2 ? TOHUM_TAKIP_2_KONU : TOHUM_TAKIP_3_KONU,
     body: sira === 2 ? TOHUM_TAKIP_2_GOVDE : TOHUM_TAKIP_3_GOVDE,

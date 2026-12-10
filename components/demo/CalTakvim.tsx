@@ -62,12 +62,14 @@ export function CalTakvim({
   namespace = "notya-demo",
   brandColor,
   ariaLabel,
+  metadata,
 }: {
   origin: string;
   calLink: string;
   namespace?: string;
   brandColor: string;
   ariaLabel: string;
+  metadata?: Record<string, string>;
 }) {
   const kap = useRef<HTMLDivElement>(null);
   const kuruldu = useRef(false);
@@ -80,10 +82,12 @@ export function CalTakvim({
     Cal("init", namespace, { origin });
     const api = Cal.ns?.[namespace];
     if (!api) return;
+    const config: Record<string, unknown> = { layout: "month_view", theme: "light" };
+    if (metadata && Object.keys(metadata).length) config.metadata = metadata;
     api("inline", {
       elementOrSelector: el,
       calLink,
-      config: { layout: "month_view", theme: "light" },
+      config,
     });
     api("ui", {
       hideEventTypeDetails: false,
@@ -91,7 +95,7 @@ export function CalTakvim({
       theme: "light",
       styles: { branding: { brandColor } },
     });
-  }, [origin, calLink, namespace, brandColor]);
+  }, [origin, calLink, namespace, brandColor, metadata]);
 
   return (
     <div

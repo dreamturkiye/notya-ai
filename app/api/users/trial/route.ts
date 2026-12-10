@@ -70,7 +70,7 @@ export async function PUT(req: NextRequest) {
   // TPK CRM: if this e-mail is on the pediatrician list, record the 15-day trial. Never blocks kayıt.
   try {
     const { kayitDonusumIsle } = await import('@/lib/pazarlama/donusum')
-    await kayitDonusumIsle(sb(), user.email)
+    await kayitDonusumIsle(sb(), user.email, meta.pazarlama_kayit_t)
   } catch (e) {
     console.error('[users/trial] pazarlama CRM', e instanceof Error ? e.message : e)
   }

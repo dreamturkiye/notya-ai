@@ -1,5 +1,22 @@
 # OPEN COMMITMENTS — Notya AI
 
+## PAZARLAMA-DONUSUM-P0 — TPK /kayit funnel + token conversion + reply log, logged 2026-12-10. Owner: Claude. **Classification: founder-only Türkiye outreach (`lib/pazarlama/*`, `/api/pazarlama`, `/kurucu`, `/kayit` campaign path). NOT the 40-branch doctor spine. Country port = N/A (TPK list + Resend + TR `pazarlama_*`).** Sending caps untouched (10/h, 160/day). Day 0 50/50 A/B kept (A subject/body trimmed in-place; no variant C).
+
+**What shipped (this change set):**
+- **P0.1** `/kayit` first-party funnel (`pazarlama_funnel_events`, migration 243) — view → first-field focus → submit → validation error → success, tagged with HMAC `t` + UTM; counts on `/kurucu`. Campaign `?t=` path: confirm-password dropped, Gökhan trust block, e-mail-confirm wall skipped via `POST /api/pazarlama/kayit-oturum` (token + 15-min recency), trial starts immediately. Branş still required and unselected. KVKK + koşullar stay.
+- **P0.2** Conversion match is HMAC token first, then listed e-mail. A TPK doctor who types a different inbox still writes `pazarlama_conversions` + CRM trial/demo against the contact the `t` identifies. Demo `/tik` now appends `t`; Cal.com embed metadata `pazarlama_t` is read on BOOKING_CREATED.
+- **P0.3** Founder `<5s` reply log: `POST /api/pazarlama/yanit` `{email, metin}` + "Log reply" on `/kurucu` and `/pazarlama`. Writes `pazarlama_touch_history` event `replied`.
+- **P1** Day 0 A subject → `Muayeneden sonra not sizi beklemesin` (~110 words, still variant A). FU2 video-primary ("90 saniyede görün") then 15-gün trial (~50 words). Control B untouched.
+
+**KAAN-ONLY (cannot be coded — do not attempt):**
+1. **PAZARLAMA-CALCOM-AD** — Cal.com public display name is still "Dr. Han Mamur"; change to **Dr. Gökhan Mamur**. Confirm the event is Türkçe + Europe/Istanbul. 21 demo clicks, 0 bookings — trust break at the booking moment.
+2. **PAZARLAMA-YANIT-INBOUND** — automatic capture of replies to `dr.gokhan@notya.ai` needs a Resend inbound route **or** a forward into a mailbox we parse. Both need DNS / provider tokens Kaan owns. Until then the founder log is the only verified `yanit` path. "0 replies" in CRM is **unverified**, not proven zero.
+3. **PAZARLAMA-DENE-SANDBOX (P2)** — do **not** build until Kaan says go. Spec: a self-serve no-login `/dene` pediatri sandbox, sample patient "Neşe", canned voice/photo → Ayşe drafts a Muayene Notu in ~60s, then a soft "kendi odanızda deneyin → /kayit". This is the missing rung under "book 30 min" and "install clinical software". Highest-ROI next build; flag only.
+
+**Migration 243 (2026-12-10):** Day 0 A + FU2 **template UPDATEs applied live** on `anjayzospuurymjmmtim` (verified: A subject `Muayeneden sonra not sizi beklemesin`, FU2 `90 saniyede görün`, B untouched, `gonderim_acik=true`, `saatlik_tavan=10`, pending ~4,947). **CREATE TABLE `pazarlama_funnel_events` is NOT on prod yet** — this VM has no `DATABASE_URL` / postgres-meta; PostgREST has no `exec_sql`. Funnel inserts will no-op until the DDL in `lib/db/migrations/243_pazarlama_donusum_p0.sql` is run in the SQL editor (or a later session with DB URL). Owner: Claude. Sending was not paused.
+
+**Stays off:** WhatsApp/LinkedIn cold outreach; group class `demo-tr-grup` (keep `/demo/grup` on the 1:1 fallback); raising the 10/h or 160/day cap; Gökhan outbound hunting; variant C.
+
 ## NOTYA-HASTA-EKRAN-ONAY-01 — Ayşe name→patient resolver: confirm before answering when the named patient is ambiguous or differs from the on-screen chart. Logged 2026-12-10. Owner: Claude. **Classification: CORE (shared Ayşe resolver → both personas, all 40 branches — 30 medical + 10 Özel Branşlar); not forked per branch.**
 
 **Why (RCA 2026-12-10):** when a doctor asked Ayşe about a patient BY NAME, the resolver silently returned the most-recent / only same-named record. In a live demo that returned a different "Neşe Genç" than the one open on screen, so Ayşe answered from the wrong record. The demo's duplicate data is being fixed separately; THIS is the latent product defect in the resolver.

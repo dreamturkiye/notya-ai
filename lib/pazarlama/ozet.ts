@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ayarOku, jsonbDogruMu, pazarlamaSayfaOku } from './depo'
 import { hekimEslesmesiniOku, kampanyaZiyaretOku, type KampanyaZiyaret } from './donusum'
+import { BOS_HUNI, huniOku, type HuniOzet } from './huni'
 import { MAMUR_DEMO_VARSAYILAN } from './sabitler'
 import type { IletisimDurumu } from './tipler'
 
@@ -86,6 +87,8 @@ export type PazarlamaOzet = {
   kuyrukBekleyen: number
   gonderimAcik: boolean
   etki: PazarlamaEtki
+  /** First-party /kayit funnel (page view → focus → submit → error → success). */
+  kayitHuni: HuniOzet
 }
 
 const BOS_OLAY: PazarlamaOlaySayilari = {
@@ -128,7 +131,7 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
   const [
     cold, trial, paid, unsub, bounce, toplamKisi, demoIstenen,
     opened, clicked, video, demo, kuyrukBekleyen,
-    mamurHam, gonderimHam,
+    mamurHam, gonderimHam, kayitHuniHam,
   ] = await Promise.all([
     sayEq(sb, 'pazarlama_contacts', 'status', 'cold'),
     sayEq(sb, 'pazarlama_contacts', 'status', 'trial'),
@@ -144,6 +147,7 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
     sayEq(sb, 'pazarlama_send_queue', 'status', 'pending'),
     ayarOku(sb, 'mamur_demo_slots', MAMUR_DEMO_VARSAYILAN),
     ayarOku(sb, 'gonderim_acik', false),
+    huniOku(sb),
   ])
   const mamurToplam = typeof mamurHam === 'number' ? mamurHam : Number(mamurHam) || MAMUR_DEMO_VARSAYILAN
 
@@ -329,5 +333,6 @@ export async function ozetTopla(sb: SupabaseClient): Promise<PazarlamaOzet> {
     mamurToplam,
     kuyrukBekleyen,
     gonderimAcik: jsonbDogruMu(gonderimHam),
+    kayitHuni: kayitHuniHam || { ...BOS_HUNI },
   }
 }

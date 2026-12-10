@@ -8,8 +8,11 @@ import { randomUUID } from 'node:crypto'
 import { SahteVeritabani } from '../security/testing/sahteSupabase'
 import {
   demoRezervasyonuIsle, donusumYaz, hekimEslesmesiniSay, kayitDonusumIsle,
-  ucretliDonusumIsle, ziyaretSatirlariniTopla,
+  ucretliDonusumIsle, yanitEmailIsle, ziyaretSatirlariniTopla,
 } from './donusum'
+import { tikJetonu } from './jeton'
+
+process.env.PAZARLAMA_UNSUB_SECRET = process.env.PAZARLAMA_UNSUB_SECRET || 'x'.repeat(32)
 
 const id = () => randomUUID()
 const simdi = () => new Date().toISOString()
@@ -146,5 +149,44 @@ describe('kayit / paid', () => {
     assert.equal((await donusumYaz(sb, { kisi: k, tur: 'demo', kaynak: 't' })).yazildi, true)
     assert.equal((await donusumYaz(sb, { kisi: k, tur: 'demo', kaynak: 't' })).yazildi, false)
     assert.equal(db.tablo('pazarlama_conversions').length, 1)
+  })
+  it('HMAC kayit token attributes a trial even when the typed inbox is not the listed one', async () => {
+    const cid = kisi('listede@ornek.tr')
+    const t = tikJetonu(cid, 'kayit')
+    assert.ok(t)
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r = await kayitDonusumIsle(sb, 'baska@klinik.tr', t)
+    assert.equal(r.eslesti, true)
+    assert.equal(r.contactId, cid)
+    assert.equal(db.tablo('pazarlama_contacts').find((k) => k.id === cid)?.status, 'trial')
+    assert.equal(db.tablo('pazarlama_conversions')[0].tur, 'trial')
+  })
+  it('HMAC demo token attributes a booking when the attendee inbox mismatches the list', async () => {
+    const cid = kisi('listede@ornek.tr')
+    const t = tikJetonu(cid, 'demo')
+    assert.ok(t)
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r = await demoRezervasyonuIsle(sb, {
+      olay: 'olustu',
+      etkinlik: 'demo-tr',
+      uid: 'jetonuid1234',
+      pazarlamaT: t,
+      katilimcilar: [{ ad: 'Ada', eposta: 'ozel@klinik.tr', saatDilimi: 'Europe/Istanbul' }],
+    })
+    assert.equal(r.eslesen, 1)
+    assert.equal(r.yazilan, 1)
+    assert.equal(db.tablo('pazarlama_contacts').find((k) => k.id === cid)?.demo_requested, true)
+  })
+})
+
+describe('yanitEmailIsle', () => {
+  it('logs replied on the listed contact; unknown inbox is not invented', async () => {
+    const cid = kisi('hekim@ornek.tr')
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    assert.equal((await yanitEmailIsle(sb, { email: 'Hekim@ornek.tr', metin: 'Demo istiyorum' })).ok, true)
+    assert.equal(db.tablo('pazarlama_touch_history').filter((t) => t.event === 'replied').length, 1)
+    assert.equal(db.tablo('pazarlama_contacts').find((k) => k.id === cid)?.owner_agent, 'human')
+    assert.equal((await yanitEmailIsle(sb, { email: 'yok@ornek.tr' })).ok, false)
+    assert.equal(db.tablo('pazarlama_contacts').length, 1)
   })
 })

@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { CHROME_FONT, CHROME_RENK as R } from '@/lib/doktor/chromeTheme'
 import { doktorFetch } from '@/lib/doktor/oturumFetch'
 import type { CrmDizi, CrmKisiOzet, CrmOlay } from '@/lib/pazarlama/crm'
+import { YanitKaydet } from '@/components/pazarlama/YanitKaydet'
 
 const kutu: React.CSSProperties = { background: R.paper, border: `1px solid ${R.border}`, borderRadius: 14, padding: '14px 16px' }
 const hucre: React.CSSProperties = { padding: '8px 10px', borderBottom: `1px solid ${R.borderSoft}`, fontSize: 13, textAlign: 'left' }
@@ -118,6 +119,7 @@ export function CrmPaneli() {
       <p style={{ color: R.muted, fontSize: 14, margin: '0 0 12px' }}>
         Contacts, sequences, events and unsubscribes live in pazarlama_* tables. List e-mails stay on this founder page — never on /kurucu.
       </p>
+      <YanitKaydet />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
         {sekmeler.map(([id, ad]) => (
           <button key={id} type="button" onClick={() => { setSekme(id); setDetay(null) }} style={sekme === id ? btn : btnCizgi}>{ad}</button>

@@ -10,8 +10,9 @@ import { demoBaglantisi } from "@/lib/demo/demoBaglantisi";
  * opens soon and embeds nothing. Cal.com's script/frame origins are allowed in the CSP of this path only
  * (middleware.ts, next.config.mjs).
  */
-export default function DemoPage() {
+export default function DemoPage({ searchParams }: { searchParams?: { t?: string } }) {
   const baglanti = demoBaglantisi();
+  const t = typeof searchParams?.t === 'string' ? searchParams.t.trim() : '';
   return (
     <div className="relative bg-paper text-ink">
       <SiteNav home="/doktor" demoGizle />
@@ -33,6 +34,7 @@ export default function DemoPage() {
                 calLink={baglanti.calLink}
                 brandColor="#0e6b66"
                 ariaLabel={DEMO.calendarLabel}
+                metadata={t ? { pazarlama_t: t } : undefined}
               />
             </div>
           ) : (
