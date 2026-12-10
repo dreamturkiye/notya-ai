@@ -30,7 +30,9 @@ export const DOKTOR_CTA: CtaIcerik = {
   eyebrow: "Muayenehane",
   title: "Bugün başlayın.",
   titleItalic: "İlk 15 gün ücretsiz.",
-  lede: "Kredi kartı gerekmez. KVKK uyumlu. Türkçe destek. Muayenehanenize bir meslektaş daha.",
+  // NOTYA-LANDING-OBJECTION-01 (Kaan, 2026-12-10): low-risk close — free trial + "we set it up and move
+  // your data for you". Honest: concierge setup, not a flawless self-serve import.
+  lede: "Kredi kartı gerekmez. Kurulumu biz yapar, mevcut hasta kayıtlarınızı sizin için taşırız. İlk günden kullanmaya hazır — Türkçe destek yanınızda.",
   signupHref: LINKS.signup,
   formLabel: "Deneme kaydı",
   nameLabel: "Ad soyad",

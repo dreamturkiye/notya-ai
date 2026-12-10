@@ -13,6 +13,7 @@ import {
   OnBuro,
   Takip,
 } from "@/components/doktor-landing/practice";
+import { IkiKapi, KurucuHekim, VeriTasima } from "@/components/doktor-landing/narrative";
 import { Learning } from "@/components/doktor-landing/learning";
 import { Safety } from "@/components/doktor-landing/safety";
 import { Pricing } from "@/components/doktor-landing/pricing";
@@ -33,6 +34,8 @@ export default function DoktorLandingPage() {
       <SiteNav />
       <main>
         <Hero />
+        {/* NOTYA-LANDING-OBJECTION-01: dual-audience "iki kapı" set high, right after the simplicity hero. */}
+        <IkiKapi />
         <DemoSection />
         {/* SEO-2026-11: intro video as a click-to-load facade (no iframe on first paint) + VideoObject. */}
         <VideoBolumu
@@ -58,6 +61,9 @@ export default function DoktorLandingPage() {
         <Faturalama />
         <Pricing />
         <SSS sss={DOKTOR_SSS} />
+        {/* NOTYA-LANDING-OBJECTION-01: the low-risk close — done-for-you import → peer trust → trial CTA. */}
+        <VeriTasima />
+        <KurucuHekim />
         <FinalCta />
       </main>
       <SiteFooter />

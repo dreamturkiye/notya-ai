@@ -57,8 +57,10 @@ export const HERO = {
   eyebrow: "Notya | Hekimlerin Akıllı Meslektaşı",
   title: "Muayene biter,",
   titleItalic: "muayene notunuz hazırdır.",
+  // NOTYA-LANDING-OBJECTION-01 (Kaan, 2026-12-10): radical-simplicity, honestly framed. The promise is
+  // "Kaydet'e basın → onaylayın", never "you do nothing". Note quality stays the headline value (title).
   lede:
-    "Notya muayeneyi dinler, muayene notunu Türkçe yazar; reçete ve rapor taslağını, kontrol randevusunu ve hastanın takibini hazırlar. Her adım sizin onayınızla kesinleşir. Not yazmaya giden saatler size kalsın.",
+    "Hiçbir şey değişmiyor. Muayeneye başlarken “Kaydet”e basın — muayene notunu, hasta dosyasını, reçeteyi ve kontrol randevusunu Notya hazırlar; siz sadece onaylarsınız. Not yazmaya giden saatler yeniden sizin olur.",
 } as const;
 
 export const HERO_STRIP = [
@@ -365,6 +367,66 @@ export const CONVO_SCENES: ChartScene[] = [
     ],
   },
 ];
+
+// NOTYA-LANDING-OBJECTION-01 — "iki kapı": the doctor's win AND the assistant's win, each addressed directly.
+export const IKI_KAPI = {
+  eyebrow: "Kimin için",
+  title: "Bir sistem,",
+  titleItalic: "iki kişiye yarar.",
+  intro:
+    "Notya hem hekimin hem de muayenehanenin günlük yükünü hafifletir. İkinize de ayrı bir kapı.",
+  hekim: {
+    label: "Hekim için",
+    title: "Hekimliğe geri dönün.",
+    body:
+      "Notu, hasta dosyasını ve reçeteyi Notya hazırlar; siz hekimliğe, hastaya ve kararın kendisine odaklanırsınız. Sekreterinizin saatlerini de geri verir — muayenehane daha rahat döner.",
+    bullets: [
+      "Muayene notu, seans biter bitmez hazır",
+      "Her adım sizin onayınızdan geçer",
+      "Sekreterinize zamanını geri verir",
+    ],
+  },
+  asistan: {
+    label: "Asistan için",
+    title: "Evrak değil, insan.",
+    body:
+      "Evrak işine, randevu takibine, dosya aramaya saatlerinizi mi veriyorsunuz? Notya bunları sizinle birlikte halleder; siz hekime ve hastaya vakit ayırırsınız.",
+    bullets: [
+      "Randevu ve hatırlatmalar tek yerde",
+      "Gelen belgeler kendiliğinden hasta dosyasına",
+      "Kendi hesabınız, kendi yetkiniz",
+    ],
+  },
+} as const;
+
+// NOTYA-LANDING-OBJECTION-01 — "verilerinizi biz taşıyalım": concierge framing, honest (no one-click promise,
+// no lecturing that paper is wrong).
+export const TASIMA = {
+  eyebrow: "Geçiş",
+  title: "Hasta kayıtlarınız",
+  titleItalic: "olduğu gibi gelsin.",
+  body:
+    "Hasta kayıtlarınızı nasıl tutuyorsanız öyle getirin — kağıt, Excel, Word, not defteri ya da başka bir program — biz Notya'ya taşıyalım. Siz elinizdekini verin, geçişi birlikte yapalım; ilk günden dolu bir arşivle başlayın.",
+  rows: [
+    { k: "Kağıt dosya", v: "Tarayın, bize gönderin" },
+    { k: "Excel · Word", v: "Olduğu gibi, düzeltmeden" },
+    { k: "Not defteri", v: "Elinizde ne varsa" },
+    { k: "Başka bir program", v: "Dışa aktarın, gerisini bize bırakın" },
+  ],
+  note: "Taşımayı biz yaparız; sonucu siz onaylarsınız.",
+} as const;
+
+// NOTYA-LANDING-OBJECTION-01 — peer trust. True and allowed: Dr. Gökhan Mamur is a real co-founder and
+// practising pediatrician. No invented customers, logos or statistics anywhere on the page.
+export const KURUCU = {
+  eyebrow: "Kurucu hekim",
+  title: "Bir çocuk doktoru tarafından,",
+  titleItalic: "çocuk doktorları için.",
+  body:
+    "Notya'yı, her gün muayene yapan bir çocuk doktoru kurdu. Ekrandaki her alan, gerçek bir muayenehanenin gününe göre düşünüldü.",
+  name: "Dr. Gökhan Mamur",
+  role: "Kurucu ortak · Çocuk Sağlığı ve Hastalıkları",
+} as const;
 
 export const LEARNING = {
   first: {
