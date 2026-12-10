@@ -1,5 +1,23 @@
 # OPEN COMMITMENTS — Notya AI
 
+## NOTYA-HASTA-EKRAN-ONAY-01 — Ayşe name→patient resolver: confirm before answering when the named patient is ambiguous or differs from the on-screen chart. Logged 2026-12-10. Owner: Claude. **Classification: CORE (shared Ayşe resolver → both personas, all 40 branches — 30 medical + 10 Özel Branşlar); not forked per branch.**
+
+**Why (RCA 2026-12-10):** when a doctor asked Ayşe about a patient BY NAME, the resolver silently returned the most-recent / only same-named record. In a live demo that returned a different "Neşe Genç" than the one open on screen, so Ayşe answered from the wrong record. The demo's duplicate data is being fixed separately; THIS is the latent product defect in the resolver.
+
+**What shipped (code, this change set):**
+- `lib/doktor/hastaCozumleyici.ts` — `hastaninSozunuCoz` gained optional `secenek.ekrandakiHastaId` / `ekrandakiHastaAd` (the patient open on screen). A new `HastaCozumu` variant `{ tur: 'onay'; patientId; ad; ekrandakiId; ekrandakiAd? }`. A by-name single match that is NOT the on-screen patient now returns `onay` (confirm) instead of a silent `tek`; `cozumKonus` renders the Turkish confirmation ("Ekranda açık olan hasta X, ama siz Y için soruyor gibisiniz. Hangi hastayı kastediyorsunuz Hocam — X mi, Y mi?"). No-op unless an on-screen id is passed; a who/which-patient answer (`cevap`) and an equal match pass through unchanged. Multi-match (`coklu`) behaviour is unchanged (it already asked).
+- `lib/asistan/ayseCevapla.ts` (the brain) and `lib/asistan/okumaAraclari.ts::hastaBul` (single-brain read tool) now pass the session's open patient (`contextPatientId`/`patientName`, `b.aktifHasta`) and route `onay` as a which-patient question (ask, no chart opened).
+- `lib/asistan/aktifHasta.ts` — `aktifHastaKullanilsinMi` returns false for `onay` (never silently falls back to the open chart). `lib/asistan/ikiBeyinBirde.ts` — `onay` kept as a trusted which-patient answer (not dropped).
+- `lib/doktor/hastaCozumleyici.test.ts` — resolver tests extended: (a) multi-match → confirm; (b) resolved ≠ on-screen → confirm; (c) single == on-screen → answer directly; (d) no on-screen id → unchanged.
+
+**Verification:** targeted resolver tests pass (4/4) against the real resolver logic (run via a throwaway module-mock harness because `main` is build-RED — `lib/doktor/doktorAraclari.ts` is the literal `PLACEHOLDER` from Cursor's in-progress commit c51a63e0, which poisons the import graph `personaEngine → uygulamaRehberi → doktorAraclari`; harness deleted, not committed). Full `pnpm prebuild`/`build`/typecheck NOT run (same blocker). Not deployed; not pushed to main (main is red).
+
+**Clinical safety:** no change to model routing, dose/source locks, or clinical prompt blocks; founder voice spine (`ses-kilit.json`) untouched.
+
+**Country (carry-over rule, 2026-11-24):** Türkiye/main first; queued in `docs/ULKE-TASIMA-KUYRUGU.md` as NOTYA-HASTA-EKRAN-ONAY-01 (OPEN, au/uz active, us/gb/ca/nz frozen) — NOT ported in this change.
+
+**DEFERRED (owned follow-up):** the tool-call resolution path `lib/asistan/okumaAraclari.ts::aracHastasi` (model-written `hasta_adi` for analysis/action tools) does NOT yet apply the on-screen confirmation — it still resolves a single name directly. Extend it (and the `/api/asistan/ses-eylem` + `/api/asistan/hasta-bul` routes) to pass the open patient and surface `onay`, so an action tool cannot silently target a same-named-but-different patient either. Waits on Claude. Needs its own tests + the same clinical-safety guarantees.
+
 ## NOTYA-ACCOUNTING-PARASUT-OAUTH-01 — Paraşüt e-belge connector migrated password-grant → authorization_code OAuth, logged 2026-12-10. Owner: Claude. Branch `feat/parasut-authorization-code` (off origin/main). **Classification: branş-specific — /mali (mali müşavir) vertical, Türkiye-only.** Paraşüt/e-belge is Turkey-only regulatory mechanics → **EXEMPT from the 6-country parity rule and NOT a 40-branch doktor change.** The END USERS of this path are mali müşavirler (accountants), each connecting their own Paraşüt (BYO); it is NOT propagated to doktor branches or country builds, and there is **no country carry-over entry** (Türkiye-only by law).
 
 **Why:** Paraşüt is retiring `grant_type=password` (an app posting the user's own Paraşüt e-mail + password, redirect_uri `urn:ietf:wg:oauth:2.0:oob`) and moving to the redirect-based `authorization_code` OAuth flow.

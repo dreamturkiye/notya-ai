@@ -60,12 +60,15 @@ export function dosyaAcmaIstegiMi(mesaj: string): boolean {
  */
 export function aktifHastaKullanilsinMi(g: {
   aktifHastaVar: boolean
-  cozumTur: 'tek' | 'coklu' | 'yok'
+  cozumTur: 'tek' | 'coklu' | 'yok' | 'onay'
   /** true when the search result is an all-patients filter search (has a count sentence) */
   aramaSonucu: boolean
   mesaj: string
 }): boolean {
   if (!g.aktifHastaVar) return false
+  // NOTYA-HASTA-EKRAN-ONAY-01: a name resolved to a patient other than the open one — Ayşe must confirm, never
+  // silently fall back to the open chart.
+  if (g.cozumTur === 'onay') return false
   if (g.cozumTur === 'tek' && !g.aramaSonucu) return false
   if (g.cozumTur === 'coklu' && !g.aramaSonucu) return false
   if (takvimSorusuMu(g.mesaj)) return false

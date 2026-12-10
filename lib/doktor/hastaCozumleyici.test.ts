@@ -309,3 +309,67 @@ describe('hastaCozumleyici — Dr. Gökhan\'ın gerçek şikayetleri bir daha bo
     }
   })
 })
+
+/**
+ * NOTYA-HASTA-EKRAN-ONAY-01 (level-2 fix, RCA 2026-12-10): when a doctor asks about a patient BY NAME, the resolver
+ * must NOT silently pick the newest same-named record. In the live demo two "Neşe Genç" records existed and Ayşe
+ * answered from the wrong one, which was not the record open on screen. Rules proven here:
+ *   (a) more than one patient matches the name → ask (coklu), on-screen patient notwithstanding;
+ *   (b) the single match differs from the on-screen patient → confirm (onay), never a silent switch;
+ *   (c) single match == on-screen patient → answer directly (tek), behaviour unchanged;
+ *   (d) with no on-screen patient supplied the resolver is unchanged (never asks a confirmation).
+ */
+describe('NOTYA-HASTA-EKRAN-ONAY-01 — adla çözülen hasta ekrandakiyle çelişince onay sorulur', () => {
+  let doktorId: string
+  let nese1: string
+  let nese2: string
+  let umutcanId: string
+  let ayseId: string
+
+  beforeEach(() => {
+    db = new SahteVeritabani()
+    doktorId = randomUUID()
+    db.ekle('users', { id: doktorId, full_name: 'QA Hekim', specialty: 'pediatri' })
+    const mk = (ad: string, dob: string) => {
+      const id = db.ekle('patients', { doctor_id: doktorId, is_active: true, name_encrypted: encrypt(JSON.stringify({ ad })), dob_encrypted: encrypt(dob) }).id
+      indeksle(doktorId, id, ad)
+      return id
+    }
+    // İki aynı isimli kayıt — demo arızasının birebir karşılığı.
+    nese1 = mk('Neşe Genç', '2018-02-01')
+    nese2 = mk('Neşe Genç', '2020-09-15')
+    umutcanId = mk('Umutcan Türkoğlu', '2019-04-10')
+    ayseId = mk('Ayşe Yeşil', '2021-03-01')
+  })
+
+  it('(a) aynı adla iki hasta → ekranda biri açık olsa da coklu (hangisi?) sorulur, sessiz seçim yok', async () => {
+    const c = await hastaninSozunuCoz(db.istemci() as never, doktorId, 'Neşe Genç\'in aşıları neler?', { ekrandakiHastaId: nese1, ekrandakiHastaAd: 'Neşe Genç' })
+    assert.equal(c.tur, 'coklu', JSON.stringify(c))
+    if (c.tur === 'coklu') assert.equal(c.adaylar.length, 2)
+  })
+
+  it('(b) adla çözülen tek hasta ekrandakinden farklıysa onay sorulur (sessiz geçiş yok)', async () => {
+    const c = await hastaninSozunuCoz(db.istemci() as never, doktorId, 'Umutcan Türkoğlu\'nun aşıları neler?', { ekrandakiHastaId: ayseId, ekrandakiHastaAd: 'Ayşe Yeşil' })
+    assert.equal(c.tur, 'onay', JSON.stringify(c))
+    if (c.tur === 'onay') {
+      assert.equal(c.patientId, umutcanId)
+      assert.equal(c.ad, 'Umutcan Türkoğlu')
+      assert.equal(c.ekrandakiId, ayseId)
+      assert.equal(c.ekrandakiAd, 'Ayşe Yeşil')
+      const soru = cozumKonus(c)
+      assert.ok(soru && soru.includes('Ayşe Yeşil') && soru.includes('Umutcan Türkoğlu'), soru || '(boş)')
+    }
+  })
+
+  it('(c) adla çözülen hasta ekrandakiyle aynıysa doğrudan cevaplanır (tek) — davranış değişmez', async () => {
+    const c = await hastaninSozunuCoz(db.istemci() as never, doktorId, 'Umutcan Türkoğlu\'nun aşıları neler?', { ekrandakiHastaId: umutcanId, ekrandakiHastaAd: 'Umutcan Türkoğlu' })
+    assert.equal(c.tur, 'tek', JSON.stringify(c))
+    if (c.tur === 'tek') assert.equal(c.patientId, umutcanId)
+  })
+
+  it('(d) ekrandaki hasta verilmezse çözücü değişmez — onay asla sorulmaz', async () => {
+    const c = await hastaninSozunuCoz(db.istemci() as never, doktorId, 'Umutcan Türkoğlu\'nun aşıları neler?')
+    assert.equal(c.tur, 'tek', JSON.stringify(c))
+    if (c.tur === 'tek') assert.equal(c.patientId, umutcanId)
+  })
+})

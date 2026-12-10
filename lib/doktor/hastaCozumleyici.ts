@@ -43,6 +43,14 @@ export type HastaCozumu =
   | { tur: 'coklu'; adaylar: CozumAday[]; sayiMetin?: string }
   /** `cokAday`: NOTYA-SES-YARIM-01 — the name in the message matches more than 5 patients; nobody is picked, Ayşe asks for the surname. */
   | { tur: 'yok'; sayiMetin?: string; cokAday?: number }
+  /**
+   * NOTYA-HASTA-EKRAN-ONAY-01 (level-2 fix, RCA 2026-12-10): the name in the message resolved to ONE patient
+   * who is NOT the patient currently open on screen (`ekrandakiHastaId`). Before, that single match was returned
+   * as `tek` and the chart answered silently — in a live demo a same-named "Neşe Genç" record other than the one
+   * on screen was read from. Now the resolver returns `onay` so Ayşe asks which patient is meant BEFORE answering
+   * any clinical question. `patientId`/`ad` = the named match; `ekrandakiId`/`ekrandakiAd` = the open patient.
+   */
+  | { tur: 'onay'; patientId: string; ad: string; ekrandakiId: string; ekrandakiAd?: string; sayiMetin?: string }
 
 /** Ses + sohbet aynı cümleyi söyler — pratik sıralama / çoklu aday LLM'e gitmez. */
 export function cozumKonus(cozum: HastaCozumu): string | null {
@@ -58,6 +66,12 @@ export function cozumKonus(cozum: HastaCozumu): string | null {
   if (cozum.tur === 'yok' && cozum.cokAday) return `Bu adla eşleşen ${cozum.cokAday} hasta var Hocam; soyadını da söyler misiniz?`
   if (cozum.tur === 'yok' && cozum.sayiMetin) return cozum.sayiMetin
   if (cozum.tur === 'tek' && cozum.cevap) return cozum.cevap
+  // NOTYA-HASTA-EKRAN-ONAY-01: the named patient is not the one open on screen — confirm before answering.
+  if (cozum.tur === 'onay') {
+    const ekran = String(cozum.ekrandakiAd || '').trim()
+    if (ekran) return `Ekranda açık olan hasta ${ekran}, ama siz ${cozum.ad} için soruyor gibisiniz. Hangi hastayı kastediyorsunuz Hocam — ${ekran} mı, ${cozum.ad} mı?`
+    return `Ekranda açık olan hastadan farklı bir hasta buldum: ${cozum.ad}. Devam etmeden önce hangi hastayı kastettiğinizi doğrular mısınız Hocam?`
+  }
   return null
 }
 
@@ -401,7 +415,12 @@ export async function hastaninSozunuCoz(
   /** `kohortsuz`: a chart is open and the question is about it — no name in the message means no all-patients search. */
   /** `hitapAdi`: first name of the colleague the doctor is talking to ("Ayşe") — see the bare-name guard below. */
   /** `adKesin`: the text IS a patient name (a tool call's `hasta_adi`), not a sentence — no address is stripped from it. */
-  secenek: { yalnizAd?: boolean; tz?: string; kohortsuz?: boolean; hitapAdi?: string; adKesin?: boolean } = {}
+  /**
+   * NOTYA-HASTA-EKRAN-ONAY-01: `ekrandakiHastaId`/`ekrandakiHastaAd` = the patient open on screen. When a NAME in the
+   * message resolves to a single patient OTHER than this one, the result becomes `onay` (confirm) instead of a silent
+   * `tek`. Pass it from the clinical-answer path; leave it unset and behaviour is unchanged (never asks).
+   */
+  secenek: { yalnizAd?: boolean; tz?: string; kohortsuz?: boolean; hitapAdi?: string; adKesin?: boolean; ekrandakiHastaId?: string | null; ekrandakiHastaAd?: string | null } = {}
 ): Promise<HastaCozumu> {
   const m = ' ' + duzle(mesaj) + ' '
   // A bare who-question ("… hasta kim", "hangi hastayı gördüm") is answered here; a question about that patient
@@ -509,22 +528,35 @@ export async function hastaninSozunuCoz(
     return { tur: 'coklu', adaylar: zengin }
   }
 
-  if (secenek.yalnizAd) return cozAdaylar(tam.length > 0 ? tam : kismi)
+  // NOTYA-HASTA-EKRAN-ONAY-01: a by-name single match that is NOT the patient open on screen becomes a confirmation
+  // (`onay`) instead of a silent `tek`. No-op unless an on-screen patient was passed; a who/which-patient answer
+  // (`cevap`, e.g. "son hastam kim") and an equal match pass through unchanged.
+  const ekranId = secenek.ekrandakiHastaId ? String(secenek.ekrandakiHastaId) : null
+  const ekranOnayi = (c: HastaCozumu): HastaCozumu => {
+    if (!ekranId || c.tur !== 'tek' || c.cevap || c.patientId === ekranId) return c
+    return {
+      tur: 'onay', patientId: c.patientId, ad: c.ad, ekrandakiId: ekranId,
+      ...(secenek.ekrandakiHastaAd ? { ekrandakiAd: String(secenek.ekrandakiHastaAd) } : {}),
+      ...(c.sayiMetin ? { sayiMetin: c.sayiMetin } : {}),
+    }
+  }
+
+  if (secenek.yalnizAd) return ekranOnayi(await cozAdaylar(tam.length > 0 ? tam : kismi))
   // NOTYA-SES-HASTA-01 (Kaan, 2026-09-25): voice sends the doctor's whole sentence ("Ayşe Yeşil adında bir
   // hastamız vardı, en son muayenesinin özeti"); the clinical words used to become search filters that
   // excluded the exactly-named patient and the answer was "kayıt yok". A single patient whose FULL name
   // (at least two words) appears in the sentence is final. Single-word names never qualify, so addressing
   // the assistant ("Merhaba Ayşe") cannot pick a patient.
-  if (tam.length === 1 && duzle(tam[0].ad).includes(' ')) return { tur: 'tek', patientId: tam[0].id, ad: tam[0].ad }
+  if (tam.length === 1 && duzle(tam[0].ad).includes(' ')) return ekranOnayi({ tur: 'tek', patientId: tam[0].id, ad: tam[0].ad })
   const adaylar = tam.length > 0 ? tam : kismi
-  if (adaylar.length === 0) return dosyaIleDaralt(supabase, doctorId, mesaj, { tur: 'yok' }, secenek.tz, secenek.kohortsuz)
+  if (adaylar.length === 0) return ekranOnayi(await dosyaIleDaralt(supabase, doctorId, mesaj, { tur: 'yok' }, secenek.tz, secenek.kohortsuz))
   // NOTYA-SES-YARIM-01 (Kaan, 2026-10-01; ported from fix/ayse-voice-endpointing-vaccine-table): a name said as a
   // word of its own that matches several patients is a question to the doctor — never a silent pick by the clinical
   // words of the same sentence ("Umutcan'ın aşı karnesi" with two Umutcans), and never the open patient.
   const adKesin = adaylar.every((a) => kesin.has(a.id))
   const sonuc = await dosyaIleDaralt(supabase, doctorId, mesaj, await cozAdaylar(adaylar), secenek.tz, secenek.kohortsuz, adKesin)
   if (sonuc.tur === 'yok' && adKesin && adaylar.length > 5 && !kohortSorusuMu(mesaj)) return { ...sonuc, cokAday: adaylar.length }
-  return sonuc
+  return ekranOnayi(sonuc)
 }
 
 async function dosyaIleDaralt(

@@ -46,7 +46,7 @@ export type AramaGuvenGirdi = {
   /** The sentence `cozumKonus` would return (count / list / who / not-found). */
   aramaCevabi: string | null | undefined
   /** Resolver shape — multi-match and "which surname?" are always trusted. */
-  cozumTur: 'tek' | 'coklu' | 'yok' | null | undefined
+  cozumTur: 'tek' | 'coklu' | 'yok' | 'onay' | null | undefined
   cokAday?: boolean
   /** Deterministic "X dosyası açık" / named who-answer — always trusted. */
   dosyaAcma?: boolean
@@ -73,7 +73,7 @@ export function aramaCevabiGuvenilirMi(g: AramaGuvenGirdi): boolean {
   if (ikiBeyinBirdeKapali()) return true
   const cevap = String(g.aramaCevabi || '').trim()
   if (!cevap) return false
-  if (g.cozumTur === 'coklu' || g.cokAday) return true
+  if (g.cozumTur === 'coklu' || g.cozumTur === 'onay' || g.cokAday) return true
   if (g.dosyaAcma) return true
   if (g.isimBulunamadi) return true
   if (g.cevapliTek) return true
