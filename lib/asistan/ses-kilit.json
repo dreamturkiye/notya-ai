@@ -1,7 +1,7 @@
 {
   "kural": ".cursor/rules/ses-omurga-kilidi.mdc",
-  "onay": "Kaan-onay: 2026-12-08 Derya mali voice Custom-LLM brain (voice-lock go)",
-  "guncelleme": "2026-12-08",
+  "onay": "Kaan-onay: 2026-12-11 NOTYA-HASTA-EKRAN-ONAY-01 ekran-hasta confirmation wiring",
+  "guncelleme": "2026-12-11",
   "dosyalar": {
     ".cursor/rules/ses-omurga-kilidi.mdc": "fa7dcef64483f66ea83cebd1b9b6286bfccd5b16ccabc611366ffcc257ef80fa",
     "app/api/asistan/avukat-signed-url/route.ts": "0008067c7d60f36c1aae2e02e8826b63fcb6dff63bb58cbe7ca7b559310f9915",
@@ -12,7 +12,7 @@
     "app/api/asistan/signed-url/route.ts": "63706277a766f49d907e07460f6641fee88e3996ef91176bee106c1febe94ca5",
     "components/asistan/AsistanOturumContext.tsx": "6a7a8e9ed957fe865af1fde91417d0f27a825a82de18912033512d3852934c51",
     "lib/ai/modeller.ts": "f6f8c7b2e7d1224fd3dd829f425b2fdf1cf7e00bbd5e2b1d353ac372cf109a9c",
-    "lib/asistan/ayseCevapla.ts": "db9f14915605557d7246e1b59d440876611fac92ffc3a7dab15f8267d05dd84a",
+    "lib/asistan/ayseCevapla.ts": "195e4175a939a04db22f1824f92563630a51e7c09ee230954f1b58f5a590d4d5",
     "lib/asistan/duraklama.ts": "a799f5be7a0b21e684bc21a33c53d0e5f5fc7ec125ac725fe56ac2c04cdc17bd",
     "lib/asistan/elevenKapi.ts": "982862e089985f755a5eb2e33380121fdefba977f5a1b1f18dec4d220a22856e",
     "lib/asistan/elevenMetni.ts": "5cc18820401c98df7fe4603f423f5cdd2296e79cf1999a49ec252e33ebbde3ca",
@@ -20,7 +20,7 @@
     "lib/asistan/komutNiyeti.ts": "d3be6a00ea9677ed29576e405060bc8406a07d1fd7c04963769edd6adc998d0d",
     "lib/asistan/konusma.ts": "65700324ae46fa9a9378de8dddc60c78d2519ea55a5279fcc1524ee8c3bd6018",
     "lib/asistan/konusmaKapisi.ts": "74326bd54348f125ee5352977e187fcfc519ff07e61d733af6605e2e6373dc14",
-    "lib/asistan/okumaAraclari.ts": "4f0940f7015c602b63874ef586e91038cad91322c97096c8fb48f57db2c8a133",
+    "lib/asistan/okumaAraclari.ts": "e48f30fefabcc23e625e784c6d07d11fb5a3395b5afb806334dc50929a7def98",
     "lib/asistan/onbellekBloklari.ts": "db089f7913a1567235d72d95123bac1585a58f7f4ab6e1cf17cca30528548561",
     "lib/asistan/oturumYaz.ts": "39b0a935634049231af75b94ed82bfc525e41ee2ae3afc0c3f5e7e5795b051b0",
     "lib/asistan/sesAnahtarKelime.ts": "d14a5c38195735b60346871456768afde50685cfb6a1886cd0cb85aa78037052",

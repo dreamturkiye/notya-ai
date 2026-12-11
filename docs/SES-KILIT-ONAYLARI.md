@@ -78,3 +78,9 @@
 - Onay satırı: `Kaan-onay: 2026-12-08 Derya mali voice Custom-LLM brain (voice-lock go)`
 - Taban commit: `301ac932`
 - Değişen kilitli dosyalar: `app/api/asistan/mali-signed-url/route.ts`
+
+## 2026-12-11 — NOTYA-HASTA-EKRAN-ONAY-01 ekran-hasta confirmation wiring
+
+- Onay satırı: `Kaan-onay: 2026-12-11 NOTYA-HASTA-EKRAN-ONAY-01 ekran-hasta confirmation wiring`
+- Taban commit: `56a0281d`
+- Değişen kilitli dosyalar: `lib/asistan/ayseCevapla.ts`, `lib/asistan/okumaAraclari.ts`
