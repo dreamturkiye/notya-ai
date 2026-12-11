@@ -6909,3 +6909,27 @@ env'iyle gate'lenir. Yeni çözücü rota `GET /api/doktor/feedback/telegram-set
 Start bastıktan sonra `TELEGRAM_DOKTOR_CHAT_ID` böyle okunur. Founder ses kilidi dokunulmadı. **DEFERRED:**
 `TELEGRAM_DOKTOR_CHAT_ID` Vercel'de AYARLANACAK (token zaten set); gelince saatlik flush kuyruğu boşaltır. Owner:
 Kaan. Country-neutral infra — ülke portu gerekmez.
+
+## NOTYA-DENE-01 — public no-login hands-on sample at /dene (2026-12-11, Türkiye/main first)
+Built by Claude (this job). A new public route `/dene` (TR, Türkiye build) gives a cold pediatrician,
+in ~60 saniye and WITHOUT signing up, the experience of Akıllı Meslektaşınız Ayşe Kaya turning an örnek
+dictation into a draft Muayene Notu — then a soft CTA into `/kayit` (15 gün). The low-friction rung
+between the e-mail and the 15-gün trial / live demo.
+- **Fully scripted + deterministic:** no clinical model call, no network request, no real patient.
+  Fictional patient "Neşe" (lookalike only), every surface labelled Örnek. Flow: Başlat → örnek
+  dictation → Muayene Notu drafted section by section → the "siz bakmadan, siz onaylamadan dosyaya
+  geçmez" trust line + "~90 saniye" value → CTA "Kendi odanızda deneyin → 15 gün ücretsiz".
+- **Campaign token:** a `?t=` on `/dene` is carried onto the `/kayit` link (`/kayit?t=…`). `/dene`
+  does NOT fire its own funnel beacon — it hands off to `/kayit`'s existing funnel (the `huni` source
+  enum allows only `kayit`/`demo`; a `demo` beacon from `/dene` would pollute demo-funnel counts and
+  extending the enum would touch analytics tests). No new tracking table.
+- **Files:** `app/dene/{page.tsx,layout.tsx,DeneSandbox.tsx}`. Reuses the doktor-landing design
+  system + `lib/doktor/chromeTheme` tokens; middleware already passes non-protected routes (no
+  middleware change); CSP default-src 'self' covers it (no external scripts/embeds).
+- **Honesty / language lock honoured:** no "yapay zekâ"/"AI"/"SOAP"/"ChatGPT", Ayşe = "Akıllı
+  Meslektaşınız Ayşe Kaya", notes = "Muayene Notu", trial = "15 gün"; no invented stats/customers.
+- **NOT DONE — Kaan's call (deliberately not touched):** the marketing e-mail templates / sequence
+  were NOT changed to point at `/dene`. Build the page, report it; whether to wire `/dene` into the
+  e-mail funnel is Kaan's decision. Owner: Kaan.
+- **Country carry:** Türkiye/main first; NOT ported to us/gb/ca/au/nz/uz in this change — queued in
+  `docs/ULKE-TASIMA-KUYRUGU.md` (NOTYA-DENE-01). Owner: later (ülke kuyruğu taşınırken).
