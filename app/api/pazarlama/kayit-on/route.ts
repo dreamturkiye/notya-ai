@@ -1,6 +1,7 @@
 /**
  * PAZARLAMA-GOKHAN-DAY0-A — HMAC kayit click token → that contact's email for /kayit prefill.
- * Public, but only a valid hedef=kayit tik token returns an address. Demo tokens do not.
+ * Public, but only a valid hedef=kayit|dene tik token returns an address (dene forwards its
+ * token onto /kayit, so it prefills the same contact). Demo tokens do not.
  * Isolated outreach CRM — not a patient route.
  */
 import { NextRequest, NextResponse } from 'next/server'
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
   }
   const t = req.nextUrl.searchParams.get('t') || ''
   const c = tikJetonuCoz(t)
-  if (!c || c.hedef !== 'kayit') {
+  if (!c || (c.hedef !== 'kayit' && c.hedef !== 'dene')) {
     return NextResponse.json({ hata: 'jeton' }, { status: 400, headers: NOINDEX })
   }
   const email = await kayitEpostaOku(servisSupabase(), c.contactId)

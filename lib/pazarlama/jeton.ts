@@ -7,7 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export const TIK_HEDEFLERI = ['demo', 'kayit'] as const
+export const TIK_HEDEFLERI = ['demo', 'kayit', 'dene'] as const
 export type TikHedef = (typeof TIK_HEDEFLERI)[number]
 
 function gizli(anahtar?: string): string | null {
@@ -125,9 +125,9 @@ export function tikBaglantisi(contactId: string, hedef: TikHedef, kok = process.
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/tik?t=${encodeURIComponent(t)}` : null
 }
 
-/** Carry the HMAC onto /kayit and /demo/grup so signup/booking can attribute without the listed e-mail. */
+/** Carry the HMAC onto /kayit, /demo/grup and /dene so signup/booking/sample can attribute without the listed e-mail. */
 export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): string {
-  if (!jeton || (hedef !== 'kayit' && hedef !== 'demo')) return url
+  if (!jeton || (hedef !== 'kayit' && hedef !== 'demo' && hedef !== 'dene')) return url
   try {
     const u = new URL(url)
     u.searchParams.set('t', jeton)
@@ -137,14 +137,14 @@ export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): 
   }
 }
 
-const CTA_URL = /https:\/\/(?:www\.)?notya\.io\/(demo\/grup|kayit)\?[^\s"'<>]*/gi
+const CTA_URL = /https:\/\/(?:www\.)?notya\.io\/(demo\/grup|kayit|dene)\?[^\s"'<>]*/gi
 
 function ctaHedef(yol: string): TikHedef | null {
-  return yol === 'demo/grup' ? 'demo' : yol === 'kayit' ? 'kayit' : null
+  return yol === 'demo/grup' ? 'demo' : yol === 'kayit' ? 'kayit' : yol === 'dene' ? 'dene' : null
 }
 
 /**
- * Send-time stamp: wrap Day 0 demo/kayıt CTAs through HMAC click redirects and
+ * Send-time stamp: wrap Day 0 demo/kayıt/dene CTAs through HMAC click redirects and
  * append a 1×1 open pixel. Pending queue rows were rendered without these, so
  * this must run at send, like unsubMetniniDamgala.
  */
@@ -155,11 +155,12 @@ export function izlemeMetniniDamgala(
   const ham = String(metin || '')
   const demo = tikBaglantisi(opts.contactId, 'demo', opts.kok, opts.anahtar)
   const kayit = tikBaglantisi(opts.contactId, 'kayit', opts.kok, opts.anahtar)
+  const dene = tikBaglantisi(opts.contactId, 'dene', opts.kok, opts.anahtar)
   let out = ham
-  if (demo && kayit) {
+  if (demo && kayit && dene) {
     out = ham.replace(CTA_URL, (url, yol: string) => {
       const h = ctaHedef(yol)
-      return h === 'demo' ? demo : h === 'kayit' ? kayit : url
+      return h === 'demo' ? demo : h === 'kayit' ? kayit : h === 'dene' ? dene : url
     })
   }
   if (!opts.html) return out

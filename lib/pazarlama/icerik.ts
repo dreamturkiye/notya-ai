@@ -4,7 +4,7 @@
  */
 import { dilTemizMi } from './dil'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
-import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaUtm } from './sabitler'
+import { PAZARLAMA_DEMO_YOL, PAZARLAMA_DENE_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaUtm } from './sabitler'
 import type { AdimSablonu, IcerikTaslagi } from './tipler'
 
 export const SELAMLAMA_YEDEK = 'Değerli Meslektaşım'
@@ -114,6 +114,7 @@ export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
   const utm = { kampanya, icerik: g.adim.a_b_variant }
   const demo = pazarlamaUtm(`${kok}${PAZARLAMA_DEMO_YOL}`, utm)
   const kayit = pazarlamaUtm(`${kok}${PAZARLAMA_KAYIT_YOL}`, utm)
+  const dene = pazarlamaUtm(`${kok}${PAZARLAMA_DENE_YOL}`, utm)
   const alan = {
     selamlama: selamlamaYap(g.adSoyad),
     ad: adParca(g.adSoyad),
@@ -126,6 +127,7 @@ export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
     video,
     demo,
     kayit,
+    dene,
     unsub,
   }
   const subject = bosSelamlamaOnar(doldur(g.adim.subject_template, alan)).replace(/\s+/g, ' ').replace(/^[,–—\s]+/, '').trim()

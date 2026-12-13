@@ -20,7 +20,8 @@ export function kampanyaKayitOnaylanirMi(opts: {
   simdiMs: number
 }): { ok: true } | { ok: false; neden: string } {
   const c = tikJetonuCoz(opts.jeton)
-  if (!c || c.hedef !== 'kayit') return { ok: false, neden: 'jeton' }
+  // dene forwards its token onto /kayit, so a dene-sourced sign-up skips the wall too. demo does not.
+  if (!c || (c.hedef !== 'kayit' && c.hedef !== 'dene')) return { ok: false, neden: 'jeton' }
   const u = opts.user
   if (!u?.id) return { ok: false, neden: 'kisi' }
   const t = String(u.user_metadata?.pazarlama_kayit_t || '').trim()

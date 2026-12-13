@@ -6933,3 +6933,32 @@ between the e-mail and the 15-gün trial / live demo.
   e-mail funnel is Kaan's decision. Owner: Kaan.
 - **Country carry:** Türkiye/main first; NOT ported to us/gb/ca/au/nz/uz in this change — queued in
   `docs/ULKE-TASIMA-KUYRUGU.md` (NOTYA-DENE-01). Owner: later (ülke kuyruğu taşınırken).
+
+## NOTYA-DENE-02 — wire /dene into the TPK e-mail sequence as the low-friction FIRST rung (2026-12-13, Kaan approved)
+Built by Claude (this job). The DENE-01 "Kaan's call" above is now decided: `/dene` is wired into the live
+TPK sequence ahead of `/kayit` and `/demo`. **Classification: founder-only Türkiye outreach (`lib/pazarlama/*`,
+`/api/pazarlama`); NOT the 40-branch doctor spine. Country port = N/A for the plumbing (TPK list + TR
+`pazarlama_*`); the e-mail copy carries with the DENE-01 country queue.** Sending caps, `gonderim_acik`, the
+50/50 A/B variant assignment and the A/B subjects are all **untouched**.
+- **`dene` is now a first-class campaign link target:** `TIK_HEDEFLERI` gains `'dene'` (signed/verified by
+  `tikJetonu`/`tikJetonuCoz`); `izlemeMetniniDamgala`'s `CTA_URL` regex + wrap now HMAC-wrap a `/dene` CTA at
+  send like `/kayit` and `/demo`; `icerikUret` expands a new `{{dene}}` token to the UTM-stamped `/dene` URL.
+- **`/api/pazarlama/tik` hedef=`dene`** → `tikIsle` returns the `/dene` URL and the route redirects to
+  `https://www.notya.io/dene?…&t=<same token>`; `/dene` carries that token onto `/kayit` (unchanged DENE-01
+  passthrough). demo/kayit redirect behaviour unchanged.
+- **DISTINCT click metric:** a `/dene` click writes `pazarlama_touch_history` `event='clicked'` with
+  `meta.hedef='dene'` — never reusing `hedef='demo'`, so demo-funnel counts stay clean. `huniYaz` already keys
+  on `contactId` (not hedef), so the `/kayit` funnel still attributes a dene→kayit visitor. `ozet`/ab-test code
+  does not break clicks out per-hedef, so no pollution and no analytics change was needed.
+- **Prefill + wall-skip kept first-class:** `/api/pazarlama/kayit-on` (e-mail prefill) and
+  `kampanyaKayitOnaylanirMi` (e-mail-confirm wall skip) now accept `hedef ∈ {kayit, dene}` (demo still
+  rejected), so a dene-sourced sign-up prefills the contact's e-mail and skips the wall just like a kayıt click.
+- **Copy (migration 244 + seed `lib/pazarlama/tohum.ts`, byte-identical):** `{{dene}}` added as the FIRST,
+  lowest-friction CTA in Day 0 A, Day 0 B (identical line in both arms — only the subject/body A/B diff stays),
+  FU2 (above video/kayıt) and FU3 (low-friction option alongside demo/kayıt). Existing CTAs kept below it.
+  Subjects, delays, variant and `video_id` untouched; migration is UPDATE-only, non-destructive, idempotent.
+- **Migration 244 APPLIED + VERIFIED on prod `anjayzospuurymjmmtim` (2026-12-13):** all 8 step rows
+  `has_dene=true`, body `md5` equals the seed (gun0a `0d6aba63…`, gun0b `e4e1231e…`, fu2 `da06712b…`, fu3
+  `942fe1ee…`), subjects/video_id/delays unchanged; `schema_migrations` row `244` present. Sending not paused.
+- **Country carry:** Türkiye/main first; the sequence copy carries with the DENE-01 country entry (adapt per
+  country language/persona/trial length). Logged in `docs/ULKE-TASIMA-KUYRUGU.md` (NOTYA-DENE-02). Status: OPEN.

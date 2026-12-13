@@ -4,7 +4,8 @@
  * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5;
  * migration 225 Day 0 one CTA + video; migration 240 replaces Day 0 A with
  * Gökhan's trial-invite letter (B stays the control); migration 241 trims Day 0 A
- * and makes FU2 video-first. Never AI / yapay zeka / SOAP.
+ * and makes FU2 video-first; migration 244 adds the {{dene}} (no-login hands-on sample) CTA as the
+ * lowest-friction FIRST rung in Day 0 A, Day 0 B, FU2 and FU3 (NOTYA-DENE-02). Never AI / yapay zeka / SOAP.
  */
 import { TANITIM_VIDEOSU } from './videolar'
 
@@ -31,7 +32,9 @@ export function tohumKelimeSayisi(metin: string): number {
   return String(metin || '').trim().split(/\s+/).filter(Boolean).length
 }
 
-const GUN0_KAPANIS = `Kısa bakış: {{video}}
+const GUN0_KAPANIS = `Kayıt olmadan, 90 saniyede kendiniz deneyin: {{dene}}
+
+Kısa bakış: {{video}}
 
 30 dakikada canlı göstereyim — yerler sınırlı: {{demo}}
 
@@ -48,6 +51,8 @@ export const TOHUM_GUN0_A_GOVDE = `{{selamlama}},
 Yıllarca muayenehanede çalışmış bir çocuk hekimi olarak, muayene sonrası kayıt, eski dosya ve tetkik işinin günde bir-iki saati yediğini biliyorum.
 
 Geliştirilmesinde yer aldığım Notya'yı 15 gün, kart ve taahhüt olmadan denemenizi istiyorum. Muayene sırasında konuşmanız veya el yazısı notunuzun fotoğrafını çekmeniz yeterli. Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak yazar; siz bakmadan, siz onaylamadan dosyaya geçmez. Eski tahliller, büyüme değerleri ve aşılar elinizin altındadır. Aileler uygulama indirmeden Sağlığım sayfasında aşı karnesini görür.
+
+Kayıt olmadan, 90 saniyede kendiniz deneyin: {{dene}}
 
 Notya'yı ücretsiz deneyin:
 {{kayit}}
@@ -85,6 +90,8 @@ export const TOHUM_TAKIP_2_GOVDE = `{{selamlama}},
 
 Notu akşama bırakmamak için 90 saniye yeter. Ses veya kâğıt not fotoğrafı — Akıllı Meslektaşınız Ayşe Kaya Muayene Notu'nu taslak yazar.
 
+Önce kayıt olmadan 90 saniyede deneyin: {{dene}}
+
 90 saniyede görün:
 {{video}}
 
@@ -101,7 +108,11 @@ export const TOHUM_TAKIP_3_GOVDE = `{{selamlama}},
 
 Bu, bu dizideki son notum. Yeni bir konu açmıyorum.
 
-Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için 30 dakikalık bakış yerleri sınırlı:
+Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmenin en hızlı yolu — kayıt bile gerekmez, 90 saniyede kendiniz deneyin:
+
+{{dene}}
+
+Dilerseniz 30 dakikada canlı da gösteririm; demoları kendim yürüttüğüm için yerler sınırlı:
 
 {{demo}}
 

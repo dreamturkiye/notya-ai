@@ -1,6 +1,8 @@
 /**
- * PAZARLAMA-AJAN-01 — signed CTA click → clicked + redirect to demo/kayıt.
- * Hedef is only demo | kayit (token payload). Never an open redirect.
+ * PAZARLAMA-AJAN-01 — signed CTA click → clicked + redirect to demo/kayıt/dene.
+ * Hedef is only demo | kayit | dene (token payload). Never an open redirect.
+ * dene → /dene?t=<same token>; /dene carries the token onto /kayit. dene is a
+ * DISTINCT click metric, never reusing hedef=demo (keeps demo-funnel counts clean).
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { tikIsle } from '@/lib/pazarlama/ajanlar'

@@ -34,6 +34,8 @@ export const SITE_KOKU = 'https://www.notya.io'
 export const PAZARLAMA_UTM = 'utm_source=email&utm_medium=email&utm_campaign=tpk'
 export const PAZARLAMA_DEMO_YOL = '/demo/grup'
 export const PAZARLAMA_KAYIT_YOL = '/kayit'
+/** NOTYA-DENE-02: public no-login hands-on sample. Lowest-friction rung; carries ?t= onto /kayit. */
+export const PAZARLAMA_DENE_YOL = '/dene'
 
 export function pazarlamaSayfaUrl(yol: string, kok = SITE_KOKU): string {
   return `${String(kok || SITE_KOKU).replace(/\/$/, '')}${yol}?${PAZARLAMA_UTM}`

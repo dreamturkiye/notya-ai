@@ -36,4 +36,16 @@ describe('kampanyaKayitOnaylanirMi', () => {
       simdiMs: simdi,
     }).ok, false)
   })
+
+  it('accepts a dene token too (dene forwards its token onto /kayit)', () => {
+    const t = tikJetonu(CID, 'dene')
+    assert.ok(t)
+    const simdi = Date.parse('2026-12-10T16:00:00.000Z')
+    const user = {
+      id: randomUUID(),
+      created_at: '2026-12-10T15:50:00.000Z',
+      user_metadata: { pazarlama_kayit_t: t },
+    }
+    assert.equal(kampanyaKayitOnaylanirMi({ jeton: t, user, simdiMs: simdi }).ok, true)
+  })
 })

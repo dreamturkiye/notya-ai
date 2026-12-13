@@ -12,7 +12,7 @@ import { aboneBaglantisi, izlemeMetniniDamgala, unsubMetniniDamgala, videoBaglan
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
 import { kuyrukAdayiSec, sonrakiTakipIso, type KuyrukSatir } from './kuyrukOncelik'
-import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
+import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_DEMO_YOL, PAZARLAMA_DENE_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -700,12 +700,13 @@ export async function kayitEpostaOku(sb: SupabaseClient, contactId: string): Pro
   return e.includes('@') ? e : null
 }
 
-/** First-party CTA click. Only demo | kayit — never an open redirect. */
+/** First-party CTA click. Only demo | kayit | dene — never an open redirect. dene click is a
+ * DISTINCT metric (meta.hedef='dene'), never folded into the demo funnel. */
 export async function tikIsle(sb: SupabaseClient, contactId: string, hedef: TikHedef): Promise<string | null> {
   const kisi = await kisiGetir(sb, contactId)
   if (!kisi) return null
   const g = await sonGonderim(sb, contactId)
-  const yol = hedef === 'demo' ? PAZARLAMA_DEMO_YOL : PAZARLAMA_KAYIT_YOL
+  const yol = hedef === 'demo' ? PAZARLAMA_DEMO_YOL : hedef === 'dene' ? PAZARLAMA_DENE_YOL : PAZARLAMA_KAYIT_YOL
   const url = pazarlamaUtm(`${SITE_KOKU}${yol}`, { kampanya: 'pediatri-gun0', icerik: g?.a_b_variant })
   await sb.from('pazarlama_touch_history').insert({
     contact_id: contactId,

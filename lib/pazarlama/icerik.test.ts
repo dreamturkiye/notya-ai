@@ -95,6 +95,9 @@ describe('Day 0 interpolasyon', () => {
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
     assert.doesNotMatch(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
+    // NOTYA-DENE-02: the no-login hands-on sample is the lowest-friction first rung.
+    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/dene\?/)
+    assert.ok(t.bodyText.includes(`${SITE_KOKU}/dene?`), t.bodyText)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/api\/pazarlama\/unsub\?/)
     assert.match(t.bodyText, /e-postayı yanıtlayarak/)
     assert.equal(t.variant, 'A')

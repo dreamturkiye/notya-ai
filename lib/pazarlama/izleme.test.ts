@@ -40,9 +40,13 @@ describe('HMAC open/click tokens', () => {
     assert.ok(ac && tik)
     assert.deepEqual(acJetonuCoz(ac, SIR), { contactId: CID })
     assert.deepEqual(tikJetonuCoz(tik, SIR), { contactId: CID, hedef: 'demo' })
+    const dene = tikJetonu(CID, 'dene', SIR)
+    assert.ok(dene)
+    assert.deepEqual(tikJetonuCoz(dene, SIR), { contactId: CID, hedef: 'dene' })
     assert.equal(acJetonuCoz(ac.slice(0, -2) + 'aa', SIR), null)
     assert.equal(tikJetonuCoz(tik, SIR + 'x'), null)
     assert.equal(tikHedefMi('demo'), true)
+    assert.equal(tikHedefMi('dene'), true)
     assert.equal(tikHedefMi('https://evil.example'), false)
     const unsub = `${CID}.AAAA`
     assert.equal(acJetonuCoz(unsub, SIR), null)
@@ -66,6 +70,8 @@ describe('izlemeMetniniDamgala', () => {
     assert.match(html, /\/api\/pazarlama\/ac\?t=/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/demo\/grup/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/kayit\?/)
+    // NOTYA-DENE-02: the {{dene}} CTA is wrapped through /tik too, so no raw /dene href survives.
+    assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/dene\?/)
     assert.match(text, /\/api\/pazarlama\/tik\?t=/)
     assert.doesNotMatch(text, /<img/)
     const html2 = izlemeMetniniDamgala(html, { contactId: CID, html: true, anahtar: SIR, kok: 'https://www.notya.io' })
@@ -154,6 +160,22 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     assert.equal(db.tablo('pazarlama_ab_tests')[0].tiklanan, 1)
   })
 
+  it('tikIsle dene redirects to /dene — a DISTINCT metric, never /demo/grup', async () => {
+    const cid = kisi('hekim@ornek.tr')
+    db.ekle('pazarlama_touch_history', {
+      id: randomUUID(), contact_id: cid, sequence_step_id: null, event: 'sent',
+      channel: 'email', subject: 'Muayeneden sonra not sizi beklemesin', video_id: null, a_b_variant: 'A',
+      resend_id: 're_dene', meta: {}, created_at: new Date().toISOString(),
+    })
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const deneUrl = await tikIsle(sb, cid, 'dene')
+    assert.ok(deneUrl && deneUrl.includes('/dene'))
+    assert.ok(!deneUrl.includes('/demo/grup') && !deneUrl.includes('/kayit'))
+    const tik = db.tablo('pazarlama_touch_history').filter((t) => t.event === 'clicked')
+    assert.equal(tik.length, 1)
+    assert.equal((tik[0].meta as { hedef?: string }).hedef, 'dene')
+  })
+
   it('kayit click redirect keeps HMAC t; kayitEpostaOku returns that contact only', async () => {
     const cid = kisi('hekim@ornek.tr')
     const tik = tikJetonu(cid, 'kayit', SIR)
@@ -164,6 +186,9 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     const demoHam = 'https://www.notya.io/demo/grup?utm_source=email'
     const demoYon = kayitTikYonlendir(demoHam, tik, 'demo')
     assert.match(demoYon, /[?&]t=/)
+    const deneHam = 'https://www.notya.io/dene?utm_source=email'
+    const deneYon = kayitTikYonlendir(deneHam, tik, 'dene')
+    assert.match(deneYon, /[?&]t=/)
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     assert.equal(await kayitEpostaOku(sb, cid), 'hekim@ornek.tr')
     assert.equal(await kayitEpostaOku(sb, randomUUID()), null)
