@@ -57,6 +57,7 @@ export function bosSelamlamaOnar(metin: string): string {
     .replace(/Sayın\s+(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
     .replace(/Merhaba Dr\.\s*,/g, 'Merhaba Hocam,')
     .replace(/Merhaba Dr\.\s+(?=[,\n]|$)/g, 'Merhaba Hocam')
+    .replace(/,\s*Dr\.\s*$/g, '')
 }
 
 const HTTPS_URL = /https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g

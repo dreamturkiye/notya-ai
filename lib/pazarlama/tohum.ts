@@ -5,7 +5,8 @@
  * migration 225 Day 0 one CTA + video; migration 240 replaces Day 0 A with
  * Gökhan's trial-invite letter (B stays the control); migration 241 trims Day 0 A
  * and makes FU2 video-first; migration 244 added {{dene}} (retired in 245 — /dene 404 in prod).
- * Migration 245: Day 0 A/B Gökhan 15-dk Cal.com 1:1 primary CTA; {{dene}} stripped. Never AI / yapay zeka / SOAP.
+ * Migration 245: Day 0 A/B Gökhan 15-dk Cal.com 1:1 primary CTA; {{dene}} stripped.
+ * Migration 246: FU2/FU3 Gökhan 15-dk letters (single variant); video token retired. Never AI / yapay zeka / SOAP.
  */
 import { TANITIM_VIDEOSU } from './videolar'
 
@@ -78,38 +79,40 @@ export const TOHUM_TAKIP_GECIKME = {
   'standart-15gun': { 2: 120, 3: 288 },
 } as const
 
-export const TOHUM_TAKIP_2_KONU = 'Kendiniz deneyin — 15 gün, kart yok'
-export const TOHUM_TAKIP_3_KONU = 'Bu dizinin son notu — yerler sınırlı'
+export const TOHUM_TAKIP_2_KONU = 'Notları Ayşe yazsın — 15 dakikada göstereyim'
+export const TOHUM_TAKIP_3_KONU = 'Son bir not, Dr. {{ad}}'
 
-export const TOHUM_TAKIP_2_GOVDE = `{{selamlama}},
+export const TOHUM_TAKIP_2_GOVDE = `Merhaba Dr. {{ad}},
 
-Notu akşama bırakmamak için 90 saniye yeter. Ses veya kâğıt not fotoğrafı — Akıllı Meslektaşınız Ayşe Kaya Muayene Notu'nu taslak yazar.
+Geçen gün yazmıştım: Akıllı Meslektaşınız Ayşe Kaya Muayene Notu'nu, reçete taslağını ve hasta özetini sizin yerinize hazırlıyor. En sık gelen soru şu: "Kendi hastamda gerçekten işe yarar mı?"
 
-90 saniyede görün:
-{{video}}
+Bunu en iyi birlikte görürüz — 15 dakika, birebir, kendi bir vakanızla.
 
-15 gün, kart yok — kendi odanızda deneyin:
-{{kayit}}
-
-Önce 15 dakikada canlı bakmak isterseniz: {{demo}}
+Gökhan ile demo ayarla:
+{{demo}}
 
 Dr. Gökhan Mamur
+Çocuk Sağlığı ve Hastalıkları · Notya
+
+Vakit ayırmak zorsa, 15 gün ücretsiz kendiniz deneyin:
+{{kayit}}
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
-export const TOHUM_TAKIP_3_GOVDE = `{{selamlama}},
+export const TOHUM_TAKIP_3_GOVDE = `Merhaba Dr. {{ad}},
 
-Bu, bu dizideki son notum. Yeni bir konu açmıyorum.
+Sizi meşgul etmeyeyim — bu son hatırlatmam olsun. Akıllı Meslektaşınız Ayşe Kaya ile Notya'yı iki yoldan görebilirsiniz:
 
-Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için 15 dakikalık bakış yerleri sınırlı:
-
+• 15 dakikalık birebir demo, benimle:
 {{demo}}
 
-Kart gerekmeden 15 gün denemek hâlâ açık:
-
+• ya da kendiniz, 15 gün ücretsiz:
 {{kayit}}
 
+Hekim hekime; hangisi size uyuyorsa.
+
 Dr. Gökhan Mamur
+Çocuk Sağlığı ve Hastalıkları · Notya
 
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
@@ -130,7 +133,7 @@ function takip(dizi: TohumAdim['dizi'], sira: 2 | 3): TohumAdim {
     dizi,
     sira,
     delay_hours: TOHUM_TAKIP_GECIKME[dizi][sira],
-    video_id: sira === 2 ? TOHUM_GUN0_VIDEO_ID : null,
+    video_id: null,
     a_b_variant: 'A',
     subject: sira === 2 ? TOHUM_TAKIP_2_KONU : TOHUM_TAKIP_3_KONU,
     body: sira === 2 ? TOHUM_TAKIP_2_GOVDE : TOHUM_TAKIP_3_GOVDE,
