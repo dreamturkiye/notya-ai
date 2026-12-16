@@ -8,7 +8,7 @@ import { nurtureCalistir } from './ajanlar'
 import {
   adimSec, adParca, bosSelamlamaOnar, icerikUret, selamlamaYap, SELAMLAMA_YEDEK, soyadParca,
 } from './icerik'
-import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, pazarlamaUtm, SITE_KOKU } from './sabitler'
+import { DEMO_CAL_URL, PAZARLAMA_KAYIT_YOL, pazarlamaUtm, SITE_KOKU } from './sabitler'
 import {
   TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_B_GOVDE, TOHUM_GUN0_B_KONU,
   TOHUM_GUN0_VIDEO_ID, TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_2_KONU, TOHUM_TAKIP_3_GOVDE, TOHUM_TAKIP_3_KONU,
@@ -78,46 +78,51 @@ describe('jeton türevi — DB kolonları', () => {
   it('bosSelamlamaOnar boş Dr. satırını yedekler', () => {
     assert.equal(bosSelamlamaOnar('Sayın Dr. ,\n\nMerhaba'), `${SELAMLAMA_YEDEK},\n\nMerhaba`)
     assert.equal(bosSelamlamaOnar('Sayın Dr. Yılmaz,'), 'Sayın Dr. Yılmaz,')
+    assert.equal(bosSelamlamaOnar('Merhaba Dr. ,\n\nNot'), 'Merhaba Hocam,\n\nNot')
+    assert.equal(bosSelamlamaOnar('Merhaba Dr. Ayşe,'), 'Merhaba Dr. Ayşe,')
   })
 })
 
 describe('Day 0 interpolasyon', () => {
-  it('A: soyad + kayıt CTA + video + unsub; demo yok (yanıtla); boş Dr. yok', () => {
+  it('A: ad + Cal.com 1:1 + kayıt; /dene ve /demo/grup yok; boş Dr. yok', () => {
     const t = uret({ body: TOHUM_GUN0_A_GOVDE, variant: 'A' })
     assert.equal(t.subject, TOHUM_GUN0_A_KONU)
-    assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
-    assert.doesNotMatch(t.bodyText, /Sayın Dr\.\s*,/)
+    assert.match(t.bodyText, /^Merhaba Dr\. Mehmet,/)
+    assert.doesNotMatch(t.bodyText, /Merhaba Dr\.\s*,/)
     assert.doesNotMatch(t.bodyText, /\{\{/)
     const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-gun0', icerik: 'A' })
+    const demo = pazarlamaUtm(DEMO_CAL_URL, { kampanya: 'pediatri-gun0', icerik: 'A' })
     assert.ok(t.bodyText.includes(kayit), t.bodyText)
-    assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/video?t=`))
+    assert.ok(t.bodyText.includes(demo), t.bodyText)
+    assert.doesNotMatch(t.bodyText, /\/api\/pazarlama\/video\?/)
     assert.doesNotMatch(t.bodyText, /notya\.io\/demo\/grup/)
+    assert.doesNotMatch(t.bodyText, /notya\.io\/dene/)
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?/)
     assert.doesNotMatch(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
-    // NOTYA-DENE-02: the no-login hands-on sample is the lowest-friction first rung.
-    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/dene\?/)
-    assert.ok(t.bodyText.includes(`${SITE_KOKU}/dene?`), t.bodyText)
+    assert.doesNotMatch(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/dene\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/api\/pazarlama\/unsub\?/)
-    assert.match(t.bodyText, /e-postayı yanıtlayarak/)
+    assert.match(t.bodyText, /15 dakikalık kısa bir demo/)
     assert.equal(t.variant, 'A')
-    assert.equal(t.videoId, TOHUM_GUN0_VIDEO_ID)
   })
   it('B: konu ve açılış farklı; aynı üretim linkleri', () => {
     const t = uret({ subject: TOHUM_GUN0_B_KONU, body: TOHUM_GUN0_B_GOVDE, variant: 'B' })
     assert.equal(t.subject, TOHUM_GUN0_B_KONU)
-    assert.match(t.bodyText, /Bu döngü günde iki saate kadar gidiyor/)
+    assert.match(t.bodyText, /Günün sonunda sizi bekleyen notlar/)
     assert.ok(t.bodyText.includes('utm_content=b'))
     assert.ok(t.bodyText.includes('utm_campaign=pediatri-gun0'))
+    assert.match(t.bodyText, /cal\.com\/han-mamur-sugmbo\/demo-tr/)
+    assert.match(t.bodyText, /notya\.io\/kayit/)
   })
-  it('ad/soyad yok → Değerli Meslektaşım; Sayın Dr. boş kalmaz', () => {
-    for (const adSoyad of [null, '', 'Ayşe', '  ']) {
+  it('ad yok → Merhaba Hocam; tek ad → Merhaba Dr. {ad}; boş Dr. kalmaz', () => {
+    for (const adSoyad of [null, '', '  ']) {
       const t = uret({ body: TOHUM_GUN0_A_GOVDE, adSoyad, unvan: null })
-      assert.match(t.bodyText, /^Değerli Meslektaşım,/)
-      assert.doesNotMatch(t.bodyText, /Sayın Dr\.\s*,/)
-      assert.doesNotMatch(t.bodyText, /Sayın Dr\. $/)
-      assert.doesNotMatch(t.bodyText, /Sayın Dr\. \n/)
+      assert.match(t.bodyText, /^Merhaba Hocam,/)
+      assert.doesNotMatch(t.bodyText, /Merhaba Dr\.\s*,/)
     }
+    const tek = uret({ body: TOHUM_GUN0_A_GOVDE, adSoyad: 'Ayşe', unvan: null })
+    assert.match(tek.bodyText, /^Merhaba Dr\. Ayşe,/)
   })
   it('{{unvan}} {{ad_soyad}} {{soyad}} boşken uydurma unvan basılmaz', () => {
     const t = icerikUret({
@@ -134,10 +139,10 @@ describe('Day 0 interpolasyon', () => {
     assert.equal(t.subject, '')
     assert.equal(t.bodyText, `x  /  /  / ${SELAMLAMA_YEDEK}`)
   })
-  it('{{demo}} grup sayfasıdır (1:1 Cal.com değil)', () => {
+  it('{{demo}} Gökhan\'ın Cal.com 1:1\'idir (grup sayfası değil)', () => {
     const t = uret({ body: '{{demo}}' })
-    assert.ok(t.bodyText.startsWith(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}?`))
-    assert.doesNotMatch(t.bodyText, /han-mamur-sugmbo\/demo-tr[^-]/)
+    assert.ok(t.bodyText.startsWith(`${DEMO_CAL_URL}?`))
+    assert.doesNotMatch(t.bodyText, /notya\.io\/demo\/grup/)
   })
 })
 
@@ -205,16 +210,13 @@ describe('nurture Day 0 50/50 kuyruğa yazar; gönderim kapalı kalır', () => {
     assert.deepEqual(varyantlar, ['A', 'B'])
     assert.equal(db.tablo('pazarlama_ayar').find((a) => a.anahtar === 'gonderim_acik')?.deger, false)
     for (const k of kuyruk) {
-      assert.match(String(k.body_text), /\/api\/pazarlama\/video\?/)
+      assert.doesNotMatch(String(k.body_text), /\/api\/pazarlama\/video\?/)
       assert.match(String(k.body_text), /\/api\/pazarlama\/unsub\?/)
-      assert.doesNotMatch(String(k.body_text), /Sayın Dr\.\s*,/)
-      if (k.a_b_variant === 'A') {
-        assert.match(String(k.body_text), /notya\.io\/kayit/)
-        assert.doesNotMatch(String(k.body_text), /notya\.io\/demo\/grup/)
-      } else {
-        assert.match(String(k.body_text), /notya\.io\/demo\/grup/)
-        assert.doesNotMatch(String(k.body_text), /notya\.io\/kayit/)
-      }
+      assert.match(String(k.body_text), /cal\.com\/han-mamur-sugmbo\/demo-tr/)
+      assert.match(String(k.body_text), /notya\.io\/kayit/)
+      assert.doesNotMatch(String(k.body_text), /notya\.io\/demo\/grup/)
+      assert.doesNotMatch(String(k.body_text), /notya\.io\/dene/)
+      assert.doesNotMatch(String(k.body_text), /Merhaba Dr\.\s*,/)
     }
   })
 })
@@ -225,7 +227,7 @@ describe('takip 2–3 interpolasyon', () => {
     assert.equal(t.subject, TOHUM_TAKIP_2_KONU)
     assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
     const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
-    const demo = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
+    const demo = pazarlamaUtm(DEMO_CAL_URL, { kampanya: 'pediatri-s2', icerik: 'A' })
     assert.ok(t.bodyText.includes(kayit), t.bodyText)
     assert.ok(t.bodyText.includes(demo), t.bodyText)
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/video?t=`), t.bodyText)
@@ -241,7 +243,7 @@ describe('takip 2–3 interpolasyon', () => {
     assert.equal(t.subject, TOHUM_TAKIP_3_KONU)
     assert.match(t.bodyText, /bu dizideki son notum/)
     assert.ok(t.bodyText.includes('utm_campaign=pediatri-s3'))
-    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
     assert.doesNotMatch(t.bodyText, /3–10 meslektaş/)
     assert.doesNotMatch(t.bodyText, /grup bakış/)

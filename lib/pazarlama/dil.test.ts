@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dilTemizMi, metinleriTara, yasakliEslesmeler } from './dil'
 import { icerikUret } from './icerik'
-import { PAZARLAMA_DEMO_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU } from './sabitler'
+import { PAZARLAMA_KAYIT_YOL, SITE_KOKU } from './sabitler'
 import {
   TOHUM_ADIMLAR, TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_VIDEO_ID, TOHUM_KVKK, TOHUM_LINKEDIN_TASLAK,
   TOHUM_TAKIP_2_GOVDE, TOHUM_TAKIP_2_KONU, TOHUM_TAKIP_3_GOVDE, TOHUM_TAKIP_3_KONU,
@@ -61,14 +61,16 @@ describe('tohum kopyası', () => {
       contactId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
     })
     assert.equal(dilTemizMi(t.subject + '\n' + t.bodyText), true)
-    assert.equal(t.subject, 'Muayeneden sonra not sizi beklemesin')
-    assert.match(t.bodyText, /Sayın Dr\. Yılmaz/)
+    assert.equal(t.subject, "Doktor doktora: Notya'yı 15 dakikada birlikte görelim mi?")
+    assert.match(t.bodyText, /Merhaba Dr\. Ayşe/)
     assert.match(t.bodyText, /Akıllı Meslektaşınız/)
     assert.match(t.bodyText, /Muayene Notu/)
     assert.match(t.bodyText, /Ayşe Kaya/)
-    assert.match(t.bodyText, /\/api\/pazarlama\/video\?/)
+    assert.match(t.bodyText, /cal\.com\/han-mamur-sugmbo\/demo-tr/)
     assert.match(t.bodyText, /notya\.io\/kayit/)
     assert.doesNotMatch(t.bodyText, /notya\.io\/demo\/grup/)
+    assert.doesNotMatch(t.bodyText, /notya\.io\/dene/)
+    assert.doesNotMatch(t.bodyText, /\/api\/pazarlama\/video\?/)
     assert.doesNotMatch(t.bodyText, /\bSOAP\b/i)
     assert.doesNotMatch(t.bodyText, /yapay zek/)
     assert.doesNotMatch(t.bodyText, /@NotyaAI/)
@@ -83,22 +85,17 @@ describe('tohum kopyası', () => {
     )
     assert.equal(TOHUM_GUN0_VIDEO_ID, TANITIM_VIDEOSU.id)
     for (const a of gun0) {
-      assert.equal(a.video_id, TOHUM_GUN0_VIDEO_ID)
-      assert.match(a.body, /\{\{video\}\}/)
+      assert.equal(a.video_id, null)
+      assert.doesNotMatch(a.body, /\{\{video\}\}/)
+      assert.doesNotMatch(a.body, /\{\{dene\}\}/)
       assert.match(a.body, /\{\{unsub\}\}/)
+      assert.match(a.body, /\{\{demo\}\}/)
+      assert.match(a.body, /\{\{kayit\}\}/)
       const n = tohumKelimeSayisi(a.body)
-      if (a.a_b_variant === 'A') {
-        assert.match(a.body, /\{\{kayit\}\}/)
-        assert.doesNotMatch(a.body, /\{\{demo\}\}/)
-        assert.ok(n >= 90 && n <= 160, `${a.dizi}:${a.a_b_variant} ${n} words`)
-      } else {
-        assert.match(a.body, /\{\{demo\}\}/)
-        assert.doesNotMatch(a.body, /\{\{kayit\}\}/)
-        assert.ok(n >= 130 && n <= 170, `${a.dizi}:${a.a_b_variant} ${n} words`)
-      }
+      assert.ok(n >= 70 && n <= 160, `${a.dizi}:${a.a_b_variant} ${n} words`)
     }
   })
-  it('{{demo}} is the group class page and {{kayit}} is the trial; inline https links become anchors', () => {
+  it('{{demo}} is Gökhan\'s Cal.com 1:1 and {{kayit}} is the trial; leftover {{dene}} expands to /kayit', () => {
     const t = icerikUret({
       adim: {
         id: 's1', sequence_id: 'q1', sira: 1, delay_hours: 0,
@@ -111,11 +108,22 @@ describe('tohum kopyası', () => {
       il: null,
       contactId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
     })
-    assert.ok(t.bodyText.includes(`${SITE_KOKU}${PAZARLAMA_DEMO_YOL}?utm_source=email`))
+    assert.ok(t.bodyText.includes('https://cal.com/han-mamur-sugmbo/demo-tr?utm_source=email'))
     assert.ok(t.bodyText.includes(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}?utm_source=email`))
-    assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/demo\/grup\?[^"]+">https:\/\/www\.notya\.io\/demo\/grup\?/)
+    assert.match(t.bodyHtml, /<a href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?[^"]+">https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?[^"]+">https:\/\/www\.notya\.io\/kayit\?/)
-    assert.doesNotMatch(t.bodyText, /han-mamur-sugmbo\/demo-tr[^-]/)
+    assert.doesNotMatch(t.bodyText, /notya\.io\/demo\/grup/)
+    const dene = icerikUret({
+      adim: {
+        id: 's1', sequence_id: 'q1', sira: 1, delay_hours: 0,
+        subject_template: 'x', body_template: '{{dene}}',
+        video_id: null, a_b_variant: 'A', kanal: 'email',
+      },
+      adSoyad: null, unvan: null, kurum: null, il: null,
+      contactId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    })
+    assert.ok(dene.bodyText.includes(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}?`))
+    assert.doesNotMatch(dene.bodyText, /notya\.io\/dene/)
   })
 })
 
@@ -187,7 +195,7 @@ describe('takip e-posta 2 ve 3', () => {
     }
     assert.match(TOHUM_TAKIP_2_GOVDE, /\{\{video\}\}/)
     assert.doesNotMatch(TOHUM_TAKIP_3_GOVDE, /\{\{video\}\}/)
-    assert.match(TOHUM_GUN0_A_GOVDE, /15 gün, kart ve taahhüt olmadan/)
+    assert.match(TOHUM_GUN0_A_GOVDE, /15 günlük ücretsiz deneme/)
     assert.ok(tohumKelimeSayisi(TOHUM_TAKIP_2_GOVDE) >= 40 && tohumKelimeSayisi(TOHUM_TAKIP_2_GOVDE) <= 70)
     assert.doesNotMatch(TOHUM_TAKIP_3_GOVDE, /3–10 meslektaş/)
     assert.doesNotMatch(TOHUM_TAKIP_3_GOVDE, /grup bakış/)
@@ -222,6 +230,28 @@ describe('migration 243 conversion P0 + Day 0 A trim', () => {
     assert.match(sql, /7q7HCNkEot0/)
     assert.match(sql, /a_b_variant = 'A'/)
     assert.doesNotMatch(sql, /a_b_variant = 'B'/)
+    assert.doesNotMatch(sql, /update[\s\S]{0,80}saatlik_tavan/)
+    assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
+    assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)
+    assert.doesNotMatch(sql, /yapay zek/)
+    assert.doesNotMatch(sql, /@NotyaAI/)
+    const t = metinleriTara([sql])
+    assert.deepEqual(t.kirli, [])
+  })
+})
+
+describe('migration 245 post-click', () => {
+  const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../db/migrations/245_pazarlama_post_click.sql'), 'utf8')
+  it('Day 0 A/B Cal.com letter + {{dene}} retired + click funnel; gönderim ve 10/h dokunulmaz', () => {
+    assert.match(sql, /Doktor doktora: Notya'yı 15 dakikada birlikte görelim mi\?/)
+    assert.match(sql, /Muayene notlarını bu akşam siz yazmayın/)
+    assert.match(sql, /Merhaba Dr\. \{\{ad\}\}/)
+    assert.match(sql, /\{\{demo\}\}/)
+    assert.match(sql, /\{\{kayit\}\}/)
+    assert.match(sql, /\{\{unsub\}\}/)
+    assert.match(sql, /adim in \('gorunum', 'odak', 'gonder', 'hata', 'basari', 'click'\)/)
+    assert.match(sql, /status = 'bounced'/)
+    assert.doesNotMatch(sql, /\{\{dene\}\}/)
     assert.doesNotMatch(sql, /update[\s\S]{0,80}saatlik_tavan/)
     assert.doesNotMatch(sql, /pazarlama_ayar[\s\S]{0,200}gonderim_acik/)
     assert.doesNotMatch(sql, /gonderim_acik['"]?\s*,\s*'?true/)

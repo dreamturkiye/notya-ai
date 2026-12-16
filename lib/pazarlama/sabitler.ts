@@ -30,11 +30,12 @@ export const VARSAYILAN_GONDEREN = 'Notya <merhaba@notya.io>'
 export const VARSAYILAN_YANIT = 'Dr. Gökhan Mamur <dr.gokhan@notya.ai>'
 /** Later: merhaba@outreach.notya.io once that subdomain’s DNS is in Namecheap. */
 export const SITE_KOKU = 'https://www.notya.io'
-/** TPK outreach CTAs. {{demo}} is the group class page, not the 1:1 /demo embed. */
+/** TPK outreach CTAs. {{demo}} is Gökhan's live Cal.com 1:1 (not /demo/grup, which is retired). */
 export const PAZARLAMA_UTM = 'utm_source=email&utm_medium=email&utm_campaign=tpk'
+/** Leftover public page — campaign clicks no longer land here. */
 export const PAZARLAMA_DEMO_YOL = '/demo/grup'
 export const PAZARLAMA_KAYIT_YOL = '/kayit'
-/** NOTYA-DENE-02: public no-login hands-on sample. Lowest-friction rung; carries ?t= onto /kayit. */
+/** Retired from the sequence (prod 404). Leftover {{dene}} expands to /kayit. */
 export const PAZARLAMA_DENE_YOL = '/dene'
 
 export function pazarlamaSayfaUrl(yol: string, kok = SITE_KOKU): string {

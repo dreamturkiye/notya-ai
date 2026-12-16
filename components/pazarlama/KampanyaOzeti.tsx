@@ -8,7 +8,7 @@ import { kampanyaTrafikVarMi } from '@/lib/pazarlama/ozetGorunum'
 import { YanitKaydet } from '@/components/pazarlama/YanitKaydet'
 import type { PazarlamaOzet } from '@/lib/pazarlama/ozet'
 
-const BOS_KAYIT_HUNI = { gorunum: 0, odak: 0, gonder: 0, hata: 0, basari: 0, jetonluGorunum: 0 }
+const BOS_KAYIT_HUNI = { gorunum: 0, odak: 0, gonder: 0, hata: 0, basari: 0, click: 0, jetonluGorunum: 0 }
 
 const kutu: React.CSSProperties = { background: R.paper, border: `1px solid ${R.border}`, borderRadius: 14, padding: '14px 16px' }
 const hucre: React.CSSProperties = { padding: '8px 10px', borderBottom: `1px solid ${R.borderSoft}`, fontSize: 13, textAlign: 'left' }
@@ -80,6 +80,7 @@ export function KampanyaOzeti({ o, tamSayfaBag }: { o: PazarlamaOzet; tamSayfaBa
       <h3 style={{ fontFamily: CHROME_FONT.serif, fontSize: 18, margin: '22px 0 8px', color: R.ink }}>Signup funnel</h3>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10 }} data-kampanya="kayit-huni">
         <Kutu etiket="Page views" deger={kayitHuni.gorunum} ipucu={kayitHuni.jetonluGorunum ? `${kayitHuni.jetonluGorunum} with campaign token` : 'first-party /kayit'} />
+        <Kutu etiket="CTA clicks" deger={'click' in kayitHuni ? kayitHuni.click : 0} ipucu="HMAC /tik → funnel (demo + kayıt)" />
         <Kutu etiket="First field" deger={kayitHuni.odak} />
         <Kutu etiket="Submit" deger={kayitHuni.gonder} />
         <Kutu etiket="Validation error" deger={kayitHuni.hata} />

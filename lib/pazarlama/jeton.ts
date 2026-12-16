@@ -7,6 +7,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** Decode-only leftover: `dene` stays so already-mailed HMAC /tik?t=…dene… still verify. New mails never mint it. */
 export const TIK_HEDEFLERI = ['demo', 'kayit', 'dene'] as const
 export type TikHedef = (typeof TIK_HEDEFLERI)[number]
 
@@ -125,9 +126,12 @@ export function tikBaglantisi(contactId: string, hedef: TikHedef, kok = process.
   return t ? `${kok.replace(/\/$/, '')}/api/pazarlama/tik?t=${encodeURIComponent(t)}` : null
 }
 
-/** Carry the HMAC onto /kayit, /demo/grup and /dene so signup/booking/sample can attribute without the listed e-mail. */
+/**
+ * Carry the HMAC onto /kayit (and leftover /dene, which now lands on /kayit).
+ * Cal.com 1:1 is logged at /tik — do not append t (Cal.com ignores it; we already have the click).
+ */
 export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): string {
-  if (!jeton || (hedef !== 'kayit' && hedef !== 'demo' && hedef !== 'dene')) return url
+  if (!jeton || (hedef !== 'kayit' && hedef !== 'dene')) return url
   try {
     const u = new URL(url)
     u.searchParams.set('t', jeton)
@@ -137,16 +141,20 @@ export function kayitTikYonlendir(url: string, jeton: string, hedef: TikHedef): 
   }
 }
 
-const CTA_URL = /https:\/\/(?:www\.)?notya\.io\/(demo\/grup|kayit|dene)\?[^\s"'<>]*/gi
+const CTA_NOTYA = /https:\/\/(?:www\.)?notya\.io\/(demo\/grup|kayit|dene)(?:\?[^\s"'<>]*)?/gi
+const CTA_CAL = /https:\/\/(?:www\.)?cal\.com\/han-mamur-sugmbo\/demo-tr(?:\?[^\s"'<>]*)?/gi
 
-function ctaHedef(yol: string): TikHedef | null {
-  return yol === 'demo/grup' ? 'demo' : yol === 'kayit' ? 'kayit' : yol === 'dene' ? 'dene' : null
+function ctaHedef(yol: string): 'demo' | 'kayit' | null {
+  if (yol === 'demo/grup') return 'demo'
+  if (yol === 'kayit' || yol === 'dene') return 'kayit'
+  return null
 }
 
 /**
- * Send-time stamp: wrap Day 0 demo/kayıt/dene CTAs through HMAC click redirects and
- * append a 1×1 open pixel. Pending queue rows were rendered without these, so
- * this must run at send, like unsubMetniniDamgala.
+ * Send-time stamp: wrap Cal.com 1:1 + /kayit (and leftover /demo/grup, /dene) through HMAC
+ * click redirects and append a 1×1 open pixel. /dene is remapped to kayit so a stale
+ * template cannot 404. Pending queue rows were rendered without these, so this must
+ * run at send, like unsubMetniniDamgala.
  */
 export function izlemeMetniniDamgala(
   metin: string,
@@ -155,13 +163,14 @@ export function izlemeMetniniDamgala(
   const ham = String(metin || '')
   const demo = tikBaglantisi(opts.contactId, 'demo', opts.kok, opts.anahtar)
   const kayit = tikBaglantisi(opts.contactId, 'kayit', opts.kok, opts.anahtar)
-  const dene = tikBaglantisi(opts.contactId, 'dene', opts.kok, opts.anahtar)
   let out = ham
-  if (demo && kayit && dene) {
-    out = ham.replace(CTA_URL, (url, yol: string) => {
-      const h = ctaHedef(yol)
-      return h === 'demo' ? demo : h === 'kayit' ? kayit : h === 'dene' ? dene : url
-    })
+  if (demo && kayit) {
+    out = ham
+      .replace(CTA_CAL, demo)
+      .replace(CTA_NOTYA, (url, yol: string) => {
+        const h = ctaHedef(yol)
+        return h === 'demo' ? demo : h === 'kayit' ? kayit : url
+      })
   }
   if (!opts.html) return out
   const pixel = acBaglantisi(opts.contactId, opts.kok, opts.anahtar)

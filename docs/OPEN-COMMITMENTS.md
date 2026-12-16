@@ -1,5 +1,26 @@
 # OPEN COMMITMENTS — Notya AI
 
+## PAZARLAMA-POST-CLICK — TPK post-click leak (Cal.com 1:1 + Day 0 copy + /dene retired + funnel click + bounce hygiene + daily memo), logged 2026-12-16. Owner: Claude. **Classification: founder-only Türkiye outreach (`lib/pazarlama/*`, `/api/pazarlama`, `/kurucu`). NOT the 40-branch doctor spine. Country port = N/A (TPK list + Resend + TR `pazarlama_*`).** Sending caps untouched (10/h, warmup, 160/day). Day 0 50/50 A/B kept (no variant C).
+
+**Why:** Sending/opens were healthy; the leak was post-click. `/demo/grup` was a dead end, `/dene` 404s in prod, demo clickers never wrote `pazarlama_funnel_events`, and the 7:37am ET effectiveness memo did not exist.
+
+**What shipped (this change set):**
+1. **Primary CTA → Cal.com 1:1.** `{{demo}}` expands to `https://cal.com/han-mamur-sugmbo/demo-tr` (not `/demo/grup`). `/tik` hedef=demo redirects there. Group-demo destination retired from the sequence. Leftover `/demo/grup` hrefs in queued HTML still HMAC-wrap as demo and land on Cal.com.
+2. **Day 0 A/B copy swapped** (still 50/50 UUID last-8-hex). A subject `Doktor doktora: Notya'yı 15 dakikada birlikte görelim mi?`; B `Muayene notlarını bu akşam siz yazmayın`. Single primary CTA = Cal.com; small trial = `{{kayit}}`. Pasted "SOAP" in the draft was **replaced with Muayene Notu** so `uyumDenetle` does not block every Day 0 send. Ayşe = Akıllı Meslektaşınız Ayşe Kaya. `{{unsub}}` kept (uyum requires it). `{{ad}}` = doctor's first name; empty name → `Merhaba Hocam`.
+3. **`/dene` stripped from the funnel.** No new `{{dene}}` in tohum / live templates / 244-style CTA. Leftover HMAC `hedef=dene` still **decodes** (already-mailed tokens must not 400) but **lands on `/kayit`**, not the 404. `{{dene}}` in an un-migrated template expands to the trial URL. The `/dene` page stays in the repo; it is just not emailed until it is live in prod.
+4. **Bounce hygiene.** 200 hard-bounced contacts: `status` stays `bounced` (bounce % stays honest), `unsubscribed_at` set, pending queue cancelled (`skip_reason=bounce`). Does not slow sending.
+5. **`/tik` writes funnel `adim=click`** (HMAC contact + kaynak demo|kayit) into `pazarlama_funnel_events`, so demo clickers show in the funnel, not only `/kayit` page views. Public `/huni` beacon still cannot mint `click`.
+6. **Daily effectiveness memo.** Vercel cron `37 12 * * *` (7:37am ET winter) → `GET /api/pazarlama/gunluk-ozet` → `pazarlama_agent_logs` agent=`etkililik` (sent / unique-sent / open% / click% / per-destination / trials / paid / funnel). Vercel cannot write the Cursor store — the durable note is the CRM log (+ `/kurucu` counts). Also runs bounce hygiene.
+
+**Migration 245** (`lib/db/migrations/245_pazarlama_post_click.sql`): live template UPDATEs + funnel check adds `click` + bounce UPDATE. Does **not** set `gonderim_acik`. Does **not** change `saatlik_tavan`. Pending queue HTML is not rewritten; `sendCalistir` re-renders from templates at send.
+
+**KAAN-ONLY (unchanged, still cannot be coded):**
+1. **PAZARLAMA-CALCOM-AD** — Cal.com public display name is still "Dr. Han Mamur"; change to **Dr. Gökhan Mamur**. Confirm the event is Türkçe + Europe/Istanbul.
+2. **PAZARLAMA-YANIT-INBOUND** — Resend inbound DNS / mailbox parse for `dr.gokhan@notya.ai`.
+3. **PAZARLAMA-DENE-SANDBOX** — `/dene` page exists in repo (NOTYA-DENE-01) but 404s in production; do not re-email it until the deploy is actually live.
+
+**Stays off:** raising 10/h or 160/day; pausing send; variant C; WhatsApp/LinkedIn cold outreach; Gökhan outbound hunting.
+
 ## PAZARLAMA-DONUSUM-P0 — TPK /kayit funnel + token conversion + reply log, logged 2026-12-10. Owner: Claude. **Classification: founder-only Türkiye outreach (`lib/pazarlama/*`, `/api/pazarlama`, `/kurucu`, `/kayit` campaign path). NOT the 40-branch doctor spine. Country port = N/A (TPK list + Resend + TR `pazarlama_*`).** Sending caps untouched (10/h, 160/day). Day 0 50/50 A/B kept (A subject/body trimmed in-place; no variant C).
 
 **What shipped (this change set):**

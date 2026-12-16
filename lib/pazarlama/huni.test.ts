@@ -25,6 +25,7 @@ describe('huniGirdisiniAyikla', () => {
     assert.equal(g.utmKampanya, 'pediatri-gun0')
     assert.equal(g.utmIcerik, 'A')
     assert.equal(huniGirdisiniAyikla({ adim: 'yok' }).hata, 'adim')
+    assert.equal(huniGirdisiniAyikla({ adim: 'click' }).hata, 'adim')
     assert.equal(huniGirdisiniAyikla(null).hata, 'govde')
   })
 })
@@ -39,12 +40,14 @@ describe('huniSatirlariniTopla', () => {
       { adim: 'gonder' },
       { adim: 'hata' },
       { adim: 'basari' },
+      { adim: 'click', contact_id: CID },
       { adim: 'yok' },
     ])
     assert.equal(o.gorunum, 2)
     assert.equal(o.jetonluGorunum, 1)
     assert.equal(o.odak, 1)
     assert.equal(o.basari, 1)
+    assert.equal(o.click, 1)
   })
 })
 
@@ -76,6 +79,25 @@ describe('huniYaz', () => {
     const r = await huniYaz(sb, { adim: 'gorunum', t: 'yok' })
     assert.equal(r.contactId, null)
     assert.equal(db.tablo('pazarlama_funnel_events')[0].contact_id, null)
+  })
+  it('server-side contactId writes a click row without storing an e-mail', async () => {
+    db.ekle('pazarlama_contacts', {
+      id: CID, email: 'hekim@ornek.tr', email_norm: 'hekim@ornek.tr',
+      ad_soyad: 'Test', unvan: null, uzmanlik: null, yan_dal: null, kurum: null, il: null,
+      telefon: null, orcid: null, data_quality_score: 50, segment: 'standart',
+      status: 'cold', owner_agent: null, last_touch: null, next_action: null,
+      intent_score: 0, demo_requested: false, trial_started: null, paid_at: null, unsubscribed_at: null,
+      sequence_id: null, sequence_step_index: 0, source: 'test',
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    })
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r = await huniYaz(sb, { adim: 'click', kaynak: 'demo', contactId: CID })
+    assert.equal(r.yazildi, true)
+    assert.equal(r.contactId, CID)
+    const satir = db.tablo('pazarlama_funnel_events')[0]
+    assert.equal(satir.adim, 'click')
+    assert.equal(satir.kaynak, 'demo')
+    assert.doesNotMatch(JSON.stringify(satir), /hekim@ornek/)
   })
 })
 

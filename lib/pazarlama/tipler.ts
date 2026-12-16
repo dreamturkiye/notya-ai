@@ -22,7 +22,7 @@ export const DONUSUM_TURLERI = ['demo', 'trial', 'paid'] as const
 export type DonusumTuru = (typeof DONUSUM_TURLERI)[number]
 
 export const AJANLAR = [
-  'ingest', 'segment', 'content', 'compliance', 'send', 'tracking', 'intent', 'nurture', 'optimizer', 'escalation',
+  'ingest', 'segment', 'content', 'compliance', 'send', 'tracking', 'intent', 'nurture', 'optimizer', 'escalation', 'etkililik',
 ] as const
 export type Ajan = (typeof AJANLAR)[number]
 

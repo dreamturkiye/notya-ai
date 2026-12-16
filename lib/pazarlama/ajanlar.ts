@@ -12,7 +12,8 @@ import { aboneBaglantisi, izlemeMetniniDamgala, unsubMetniniDamgala, videoBaglan
 import { kizginMi, niyetUygula } from './niyet'
 import { kisiListesiTemizle, type TemizKisi } from './parcala'
 import { kuyrukAdayiSec, sonrakiTakipIso, type KuyrukSatir } from './kuyrukOncelik'
-import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_DEMO_YOL, PAZARLAMA_DENE_YOL, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, pazarlamaUtm } from './sabitler'
+import { huniYaz } from './huni'
+import { INGEST_TOPLU, MAMUR_DEMO_VARSAYILAN, NIYET_YUKSELT, PAZARLAMA_KAYIT_YOL, SAATLIK_TAVAN, SITE_KOKU, STANDART_DIZI, TIK_TAVANI, YUKSEK_DIZI, demoCalUrl, pazarlamaUtm } from './sabitler'
 import { TOHUM_LINKEDIN_TASLAK, TOHUM_WHATSAPP_TASLAK } from './tohum'
 import type { AdimSablonu, DokunusOlayi, PazarlamaKisi } from './tipler'
 import { uyumDenetle } from './uyum'
@@ -700,14 +701,19 @@ export async function kayitEpostaOku(sb: SupabaseClient, contactId: string): Pro
   return e.includes('@') ? e : null
 }
 
-/** First-party CTA click. Only demo | kayit | dene — never an open redirect. dene click is a
- * DISTINCT metric (meta.hedef='dene'), never folded into the demo funnel. */
+/**
+ * First-party CTA click. Only demo | kayit | dene — never an open redirect.
+ * demo → Gökhan's Cal.com 1:1. Leftover dene HMAC still decodes, but lands on /kayit
+ * (prod /dene 404). meta.hedef keeps the original token so leftover dene stays a
+ * distinct click metric. Also writes pazarlama_funnel_events adim=click.
+ */
 export async function tikIsle(sb: SupabaseClient, contactId: string, hedef: TikHedef): Promise<string | null> {
   const kisi = await kisiGetir(sb, contactId)
   if (!kisi) return null
   const g = await sonGonderim(sb, contactId)
-  const yol = hedef === 'demo' ? PAZARLAMA_DEMO_YOL : hedef === 'dene' ? PAZARLAMA_DENE_YOL : PAZARLAMA_KAYIT_YOL
-  const url = pazarlamaUtm(`${SITE_KOKU}${yol}`, { kampanya: 'pediatri-gun0', icerik: g?.a_b_variant })
+  const url = hedef === 'demo'
+    ? pazarlamaUtm(demoCalUrl(), { kampanya: 'pediatri-gun0', icerik: g?.a_b_variant })
+    : pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-gun0', icerik: g?.a_b_variant })
   await sb.from('pazarlama_touch_history').insert({
     contact_id: contactId,
     sequence_step_id: g?.sequence_step_id ?? null,
@@ -721,6 +727,13 @@ export async function tikIsle(sb: SupabaseClient, contactId: string, hedef: TikH
   })
   await abSayacArtir(sb, g?.sequence_step_id ?? null, g?.a_b_variant ?? null, 'clicked')
   await intentUygulaOlay(sb, { contact: kisi, olay: 'clicked' })
+  await huniYaz(sb, {
+    adim: 'click',
+    kaynak: hedef === 'demo' ? 'demo' : 'kayit',
+    contactId,
+    utmKampanya: 'pediatri-gun0',
+    utmIcerik: g?.a_b_variant || undefined,
+  })
   return url
 }
 

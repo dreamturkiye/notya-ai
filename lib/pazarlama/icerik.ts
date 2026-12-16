@@ -4,7 +4,7 @@
  */
 import { dilTemizMi } from './dil'
 import { aboneBaglantisi, videoBaglantisi } from './jeton'
-import { PAZARLAMA_DEMO_YOL, PAZARLAMA_DENE_YOL, PAZARLAMA_KAYIT_YOL, SITE_KOKU, pazarlamaUtm } from './sabitler'
+import { PAZARLAMA_KAYIT_YOL, SITE_KOKU, demoCalUrl, pazarlamaUtm } from './sabitler'
 import type { AdimSablonu, IcerikTaslagi } from './tipler'
 
 export const SELAMLAMA_YEDEK = 'Değerli Meslektaşım'
@@ -55,6 +55,8 @@ export function bosSelamlamaOnar(metin: string): string {
   return metin
     .replace(/Sayın Dr\.\s*(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
     .replace(/Sayın\s+(?=[,\n]|$)/g, SELAMLAMA_YEDEK)
+    .replace(/Merhaba Dr\.\s*,/g, 'Merhaba Hocam,')
+    .replace(/Merhaba Dr\.\s+(?=[,\n]|$)/g, 'Merhaba Hocam')
 }
 
 const HTTPS_URL = /https:\/\/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g
@@ -112,9 +114,10 @@ export function icerikUret(g: IcerikGirdi): IcerikTaslagi {
   const adSoyad = String(g.adSoyad || '').trim()
   const kampanya = g.kampanya || (g.adim.sira === 1 ? 'pediatri-gun0' : `pediatri-s${g.adim.sira}`)
   const utm = { kampanya, icerik: g.adim.a_b_variant }
-  const demo = pazarlamaUtm(`${kok}${PAZARLAMA_DEMO_YOL}`, utm)
+  const demo = pazarlamaUtm(demoCalUrl(), utm)
   const kayit = pazarlamaUtm(`${kok}${PAZARLAMA_KAYIT_YOL}`, utm)
-  const dene = pazarlamaUtm(`${kok}${PAZARLAMA_DENE_YOL}`, utm)
+  /** Leftover {{dene}} in an un-migrated template must not emit a 404. */
+  const dene = kayit
   const alan = {
     selamlama: selamlamaYap(g.adSoyad),
     ad: adParca(g.adSoyad),

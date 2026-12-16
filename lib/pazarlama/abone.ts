@@ -61,3 +61,28 @@ export function unsubSonuc(girdi: {
 export function unsubHttpDurum(r: UnsubSonuc): number {
   return r.ok ? 200 : r.durum
 }
+
+/**
+ * List hygiene: hard-bounced contacts stay `status=bounced` (bounce % stays honest)
+ * and get `unsubscribed_at` so they cannot re-enter the send gate if status is
+ * ever reset. Pending queue rows are cancelled. Does not touch saatlik_tavan.
+ */
+export async function sekmeSekenleriBastir(
+  sb: import('@supabase/supabase-js').SupabaseClient,
+): Promise<{ kisi: number; kuyruk: number }> {
+  const simdi = new Date().toISOString()
+  const { data: kisiler } = await sb.from('pazarlama_contacts').select('id').eq('status', 'bounced')
+  const ids = (kisiler || []).map((r: { id: string }) => r.id)
+  if (!ids.length) return { kisi: 0, kuyruk: 0 }
+  await sb.from('pazarlama_contacts').update({
+    next_action: null,
+    unsubscribed_at: simdi,
+    updated_at: simdi,
+  }).eq('status', 'bounced').is('unsubscribed_at', null)
+  const { data: kuyruk } = await sb.from('pazarlama_send_queue')
+    .update({ status: 'cancelled', skip_reason: 'bounce' })
+    .eq('status', 'pending')
+    .in('contact_id', ids)
+    .select('id')
+  return { kisi: ids.length, kuyruk: (kuyruk || []).length }
+}

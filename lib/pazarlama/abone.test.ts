@@ -5,11 +5,11 @@ import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { SahteVeritabani } from '../security/testing/sahteSupabase'
-import { bastirmaKaydi, gonderilebilirMi, unsubHttpDurum, unsubSonuc } from './abone'
+import { bastirmaKaydi, gonderilebilirMi, sekmeSekenleriBastir, unsubHttpDurum, unsubSonuc } from './abone'
 import { sendCalistir, unsubUygula } from './ajanlar'
 import { aboneJetonu, aboneJetonuCoz } from './jeton'
 import { uyumDenetle } from './uyum'
-import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU, TOHUM_GUN0_VIDEO_ID } from './tohum'
+import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU } from './tohum'
 
 process.env.PAZARLAMA_UNSUB_SECRET = 'pazarlama-unsub-secret-32ch'
 process.env.RESEND_API_KEY = 're_test'
@@ -218,7 +218,7 @@ describe('unsub → kuyruk iptal → send reddi', () => {
     db.ekle('pazarlama_sequence_steps', {
       id: step, sequence_id: seq, sira: 1, delay_hours: 0,
       subject_template: TOHUM_GUN0_A_KONU, body_template: TOHUM_GUN0_A_GOVDE,
-      video_id: TOHUM_GUN0_VIDEO_ID, a_b_variant: 'A', kanal: 'email',
+      video_id: null, a_b_variant: 'A', kanal: 'email',
     })
     db.ekle('pazarlama_contacts', {
       id: cid, email: 'hekim2@ornek.tr', email_norm: 'hekim2@ornek.tr',
@@ -256,18 +256,61 @@ describe('unsub → kuyruk iptal → send reddi', () => {
       }) as typeof fetch,
     })
     assert.equal(r.gonderilen, 1)
-    assert.match(htmlGiden, /15 gün boyunca/)
+    assert.match(htmlGiden, /15 günlük ücretsiz deneme/)
     assert.match(htmlGiden, /Akıllı Meslektaşınız/)
-    assert.match(htmlGiden, /\/api\/pazarlama\/video\?/)
+    assert.doesNotMatch(htmlGiden, /\/api\/pazarlama\/video\?/)
     assert.match(htmlGiden, /\/api\/pazarlama\/ac\?t=/)
     assert.match(htmlGiden, /\/api\/pazarlama\/tik\?t=/)
     assert.doesNotMatch(htmlGiden, /eski gövde/)
     assert.doesNotMatch(htmlGiden, /notya\.io\/kayit/)
+    assert.doesNotMatch(htmlGiden, /cal\.com\/han-mamur-sugmbo\/demo-tr/)
     const kayit = db.tablo('pazarlama_send_queue').find((q) => q.status === 'sent')
     assert.ok(kayit)
     assert.equal(kayit.subject, TOHUM_GUN0_A_KONU)
-    assert.equal(kayit.video_id, TOHUM_GUN0_VIDEO_ID)
+    assert.equal(kayit.video_id, null)
     assert.match(String(kayit.body_html), /\/api\/pazarlama\/ac\?t=/)
     assert.match(String(kayit.body_html), /\/api\/pazarlama\/tik\?t=/)
+  })
+})
+
+describe('sekmeSekenleriBastir', () => {
+  it('cancels pending for bounced contacts and sets unsubscribed_at; does not touch a cold row', async () => {
+    const db = new SahteVeritabani()
+    const bounce = id()
+    const cold = id()
+    const now = new Date().toISOString()
+    for (const [cid, email, status] of [
+      [bounce, 'b@ornek.tr', 'bounced'],
+      [cold, 'c@ornek.tr', 'cold'],
+    ] as const) {
+      db.ekle('pazarlama_contacts', {
+        id: cid, email, email_norm: email, ad_soyad: 'Test', unvan: null, uzmanlik: null,
+        yan_dal: null, kurum: null, il: null, telefon: null, orcid: null,
+        data_quality_score: 50, segment: 'standart', status,
+        owner_agent: null, last_touch: null, next_action: now,
+        intent_score: 0, demo_requested: false, trial_started: null, paid_at: null,
+        unsubscribed_at: null, sequence_id: null, sequence_step_index: 0, source: 'test',
+        created_at: now, updated_at: now,
+      })
+      db.ekle('pazarlama_send_queue', {
+        id: id(), contact_id: cid, sequence_step_id: null,
+        scheduled_at: now, status: 'pending', sent_at: null,
+        subject: 'x', body_html: 'x', body_text: 'x',
+        video_id: null, a_b_variant: 'A', resend_id: null, skip_reason: null,
+        created_at: now,
+      })
+    }
+    const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
+    const r = await sekmeSekenleriBastir(sb)
+    assert.equal(r.kisi, 1)
+    assert.equal(r.kuyruk, 1)
+    const b = db.tablo('pazarlama_contacts').find((k) => k.id === bounce)
+    const c = db.tablo('pazarlama_contacts').find((k) => k.id === cold)
+    assert.equal(b?.status, 'bounced')
+    assert.ok(b?.unsubscribed_at)
+    assert.equal(c?.status, 'cold')
+    assert.equal(c?.unsubscribed_at, null)
+    assert.equal(db.tablo('pazarlama_send_queue').find((q) => q.contact_id === bounce)?.status, 'cancelled')
+    assert.equal(db.tablo('pazarlama_send_queue').find((q) => q.contact_id === cold)?.status, 'pending')
   })
 })

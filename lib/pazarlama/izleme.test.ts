@@ -70,7 +70,7 @@ describe('izlemeMetniniDamgala', () => {
     assert.match(html, /\/api\/pazarlama\/ac\?t=/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/demo\/grup/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/kayit\?/)
-    // NOTYA-DENE-02: the {{dene}} CTA is wrapped through /tik too, so no raw /dene href survives.
+    assert.doesNotMatch(html, /href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/dene\?/)
     assert.match(text, /\/api\/pazarlama\/tik\?t=/)
     assert.doesNotMatch(text, /<img/)
@@ -85,6 +85,18 @@ describe('izlemeMetniniDamgala', () => {
     assert.match(html, /\/api\/pazarlama\/ac\?t=/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/demo\/grup/)
     assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/kayit\?/)
+  })
+
+  it('wraps leftover /dene as kayit HMAC and Cal.com 1:1 as demo HMAC', () => {
+    const live = '<div><a href="https://www.notya.io/dene?utm_source=email">dene</a><a href="https://cal.com/han-mamur-sugmbo/demo-tr?utm_source=email">demo</a></div>'
+    const html = izlemeMetniniDamgala(live, { contactId: CID, html: true, anahtar: SIR, kok: 'https://www.notya.io' })
+    assert.match(html, /\/api\/pazarlama\/tik\?t=/)
+    assert.doesNotMatch(html, /href="https:\/\/www\.notya\.io\/dene/)
+    assert.doesNotMatch(html, /href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr/)
+    const kayit = tikJetonu(CID, 'kayit', SIR)
+    const demo = tikJetonu(CID, 'demo', SIR)
+    assert.ok(kayit && html.includes(kayit))
+    assert.ok(demo && html.includes(demo))
   })
 })
 
@@ -150,8 +162,14 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     assert.equal(await acIsle(sb, cid), true)
     const url = await tikIsle(sb, cid, 'demo')
-    assert.ok(url && url.includes('/demo/grup'))
+    assert.ok(url && url.includes('cal.com/han-mamur-sugmbo/demo-tr'))
+    assert.ok(!url.includes('/demo/grup'))
     assert.ok(url.includes('utm_content=b'))
+    const huni = db.tablo('pazarlama_funnel_events')
+    assert.equal(huni.length, 1)
+    assert.equal(huni[0].adim, 'click')
+    assert.equal(huni[0].contact_id, cid)
+    assert.equal(huni[0].kaynak, 'demo')
     const acilan = db.tablo('pazarlama_touch_history').filter((t) => t.event === 'opened')
     const tik = db.tablo('pazarlama_touch_history').filter((t) => t.event === 'clicked')
     assert.equal(acilan[0].a_b_variant, 'B')
@@ -160,20 +178,22 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     assert.equal(db.tablo('pazarlama_ab_tests')[0].tiklanan, 1)
   })
 
-  it('tikIsle dene redirects to /dene — a DISTINCT metric, never /demo/grup', async () => {
+  it('tikIsle leftover dene lands on /kayit — meta.hedef stays dene, never /demo/grup', async () => {
     const cid = kisi('hekim@ornek.tr')
     db.ekle('pazarlama_touch_history', {
       id: randomUUID(), contact_id: cid, sequence_step_id: null, event: 'sent',
-      channel: 'email', subject: 'Muayeneden sonra not sizi beklemesin', video_id: null, a_b_variant: 'A',
+      channel: 'email', subject: "Doktor doktora: Notya'yı 15 dakikada birlikte görelim mi?", video_id: null, a_b_variant: 'A',
       resend_id: 're_dene', meta: {}, created_at: new Date().toISOString(),
     })
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     const deneUrl = await tikIsle(sb, cid, 'dene')
-    assert.ok(deneUrl && deneUrl.includes('/dene'))
-    assert.ok(!deneUrl.includes('/demo/grup') && !deneUrl.includes('/kayit'))
+    assert.ok(deneUrl && deneUrl.includes('/kayit'))
+    assert.ok(!deneUrl.includes('/demo/grup') && !deneUrl.includes('/dene'))
     const tik = db.tablo('pazarlama_touch_history').filter((t) => t.event === 'clicked')
     assert.equal(tik.length, 1)
     assert.equal((tik[0].meta as { hedef?: string }).hedef, 'dene')
+    assert.equal(db.tablo('pazarlama_funnel_events')[0].adim, 'click')
+    assert.equal(db.tablo('pazarlama_funnel_events')[0].kaynak, 'kayit')
   })
 
   it('kayit click redirect keeps HMAC t; kayitEpostaOku returns that contact only', async () => {
@@ -183,10 +203,10 @@ describe('trackingIsle sent dedupe + first-party open/click', () => {
     const ham = 'https://www.notya.io/kayit?utm_source=email&utm_medium=pazarlama&utm_campaign=pediatri-gun0'
     const yon = kayitTikYonlendir(ham, tik, 'kayit')
     assert.match(yon, /[?&]t=/)
-    const demoHam = 'https://www.notya.io/demo/grup?utm_source=email'
+    const demoHam = 'https://cal.com/han-mamur-sugmbo/demo-tr?utm_source=email'
     const demoYon = kayitTikYonlendir(demoHam, tik, 'demo')
-    assert.match(demoYon, /[?&]t=/)
-    const deneHam = 'https://www.notya.io/dene?utm_source=email'
+    assert.doesNotMatch(demoYon, /[?&]t=/)
+    const deneHam = 'https://www.notya.io/kayit?utm_source=email'
     const deneYon = kayitTikYonlendir(deneHam, tik, 'dene')
     assert.match(deneYon, /[?&]t=/)
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient

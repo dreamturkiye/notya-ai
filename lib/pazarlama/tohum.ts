@@ -4,8 +4,8 @@
  * migration 221 replaces steps 2–3 (deepen + last window) and drops leftover 4–5;
  * migration 225 Day 0 one CTA + video; migration 240 replaces Day 0 A with
  * Gökhan's trial-invite letter (B stays the control); migration 241 trims Day 0 A
- * and makes FU2 video-first; migration 244 adds the {{dene}} (no-login hands-on sample) CTA as the
- * lowest-friction FIRST rung in Day 0 A, Day 0 B, FU2 and FU3 (NOTYA-DENE-02). Never AI / yapay zeka / SOAP.
+ * and makes FU2 video-first; migration 244 added {{dene}} (retired in 245 — /dene 404 in prod).
+ * Migration 245: Day 0 A/B Gökhan 15-dk Cal.com 1:1 primary CTA; {{dene}} stripped. Never AI / yapay zeka / SOAP.
  */
 import { TANITIM_VIDEOSU } from './videolar'
 
@@ -32,50 +32,45 @@ export function tohumKelimeSayisi(metin: string): number {
   return String(metin || '').trim().split(/\s+/).filter(Boolean).length
 }
 
-const GUN0_KAPANIS = `Kayıt olmadan, 90 saniyede kendiniz deneyin: {{dene}}
+/** Conventional doctor-to-doctor (variant A). SOAP in the pasted draft was swapped to Muayene Notu so uyumDenetle does not block the send. */
+export const TOHUM_GUN0_A_KONU = "Doktor doktora: Notya'yı 15 dakikada birlikte görelim mi?"
+export const TOHUM_GUN0_B_KONU = 'Muayene notlarını bu akşam siz yazmayın'
 
-Kısa bakış: {{video}}
+export const TOHUM_GUN0_A_GOVDE = `Merhaba Dr. {{ad}},
 
-30 dakikada canlı göstereyim — yerler sınırlı: {{demo}}
+Ben Gökhan Mamur, çocuk hekimiyim. Notya'yı, muayene sırasındaki not ve Muayene Notu yükünü üzerimizden alsın diye hekim gözüyle kurduk: Akıllı Meslektaşınız Ayşe Kaya muayeneyi dinleyip notu, reçete taslağını ve hasta özetini sizin yerinize hazırlıyor.
 
+Anlatmak yerine göstermek isterim. Sizinle birebir, 15 dakikalık kısa bir demo yapalım — kendi bir vakanızdan örnekle, ekranda.
+
+Gökhan ile 15 dakikalık demo ayarla:
+{{demo}}
+
+Kolay gelsin,
 Dr. Gökhan Mamur
+Çocuk Sağlığı ve Hastalıkları · Notya kurucu ortağı
 
-Bu e-postaları almak istemiyorsanız: {{unsub}}`
-
-/** Challenger: Gökhan's trial-first letter. Stays variant A (50/50). Subject is benefit, not an ask. */
-export const TOHUM_GUN0_A_KONU = 'Muayeneden sonra not sizi beklemesin'
-export const TOHUM_GUN0_B_KONU = 'Muayene biter, not hazırdır'
-
-export const TOHUM_GUN0_A_GOVDE = `{{selamlama}},
-
-Yıllarca muayenehanede çalışmış bir çocuk hekimi olarak, muayene sonrası kayıt, eski dosya ve tetkik işinin günde bir-iki saati yediğini biliyorum.
-
-Geliştirilmesinde yer aldığım Notya'yı 15 gün, kart ve taahhüt olmadan denemenizi istiyorum. Muayene sırasında konuşmanız veya el yazısı notunuzun fotoğrafını çekmeniz yeterli. Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu taslak yazar; siz bakmadan, siz onaylamadan dosyaya geçmez. Eski tahliller, büyüme değerleri ve aşılar elinizin altındadır. Aileler uygulama indirmeden Sağlığım sayfasında aşı karnesini görür.
-
-Kayıt olmadan, 90 saniyede kendiniz deneyin: {{dene}}
-
-Notya'yı ücretsiz deneyin:
+Kendiniz denemek isterseniz 15 günlük ücretsiz deneme:
 {{kayit}}
 
-90 saniyede görün: {{video}}
-
-Bu e-postayı yanıtlayarak benimle kısa bir demo da yapabilirsiniz.
-
-Sevgi ve saygılarımla,
-
-Dr. Gökhan Mamur
-Çocuk Sağlığı ve Hastalıkları Uzmanı
-Notya — Klinik Geliştirme
-
 Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
-export const TOHUM_GUN0_B_GOVDE = `Sayın Dr. {{soyad}},
+/** Bolder hook (variant B). Same Cal.com 1:1 primary CTA; trial is the small second link. */
+export const TOHUM_GUN0_B_GOVDE = `Merhaba Dr. {{ad}},
 
-Gün içinde muayene, akşam not, aşı karnesi, persentil; arada da velilerden "aşısı ne zaman?" mesajları. Bu döngü günde iki saate kadar gidiyor; her şeyi hatırlamak zorlaşıyor.
+Günün sonunda sizi bekleyen notlar tanıdık geldi mi? Notya'yı tam da bunun için kurduk: Akıllı Meslektaşınız Ayşe Kaya muayeneyi dinliyor; Muayene Notu'nu, reçete taslağını ve hasta özetini siz daha odadan çıkmadan hazırlıyor.
 
-Ben Dr. Gökhan Mamur. Şişli Memorial'de Yenidoğan Yoğun Bakım Ünitesi'ni kurdum ve bölüm başkanlığını yaptım. Notya bu döngüyü kırıyor. Türk pediatrisine özel Akıllı Meslektaşınız Ayşe Kaya, Muayene Notu'nu sesinizden veya kâğıt not fotoğrafından yazar; ikisini aynı bakışta da kullanabilirsiniz. Hasta dosyasındaki yaklaşık altı aylık kaydı on saniyede sorarsınız. Fısıltı, gelen aşıyı ve kontrol tarihini unutturmaz. Kaynağı Sağlık Bakanlığı takvimi ve Türk hekimlerin kullandığı kılavuzlardır. Veli, uygulama indirmeden, Sağlığım sayfasında aşı karnesini ve büyüme eğrisini sizin adınızla görür. Siz zaman kazanırsınız; bakım kalitesi yükselir.
+Ben de bir çocuk hekimiyim — size satış yapmak değil, hekim hekime göstermek istiyorum. 15 dakika ayırın, kendi bir vakanızla canlı deneyelim.
 
-${GUN0_KAPANIS}`
+Gökhan ile 15 dakikalık demo:
+{{demo}}
+
+Dr. Gökhan Mamur
+Çocuk Sağlığı ve Hastalıkları · Notya
+
+Hemen kendiniz denemek için: 15 gün ücretsiz —
+{{kayit}}
+
+Bu e-postaları almak istemiyorsanız: {{unsub}}`
 
 /** Cumulative hours from Day 0. 7-day: D2 + D5 last window. 15-day: D5 + D12 last window. */
 export const TOHUM_TAKIP_GECIKME = {
@@ -90,15 +85,13 @@ export const TOHUM_TAKIP_2_GOVDE = `{{selamlama}},
 
 Notu akşama bırakmamak için 90 saniye yeter. Ses veya kâğıt not fotoğrafı — Akıllı Meslektaşınız Ayşe Kaya Muayene Notu'nu taslak yazar.
 
-Önce kayıt olmadan 90 saniyede deneyin: {{dene}}
-
 90 saniyede görün:
 {{video}}
 
 15 gün, kart yok — kendi odanızda deneyin:
 {{kayit}}
 
-Önce 30 dakikada canlı bakmak isterseniz: {{demo}}
+Önce 15 dakikada canlı bakmak isterseniz: {{demo}}
 
 Dr. Gökhan Mamur
 
@@ -108,11 +101,7 @@ export const TOHUM_TAKIP_3_GOVDE = `{{selamlama}},
 
 Bu, bu dizideki son notum. Yeni bir konu açmıyorum.
 
-Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmenin en hızlı yolu — kayıt bile gerekmez, 90 saniyede kendiniz deneyin:
-
-{{dene}}
-
-Dilerseniz 30 dakikada canlı da gösteririm; demoları kendim yürüttüğüm için yerler sınırlı:
+Akıllı Meslektaşınız Ayşe Kaya ve Muayene Notu'nu kendi odanızda görmek için iki yol duruyor. Demoları kendim yürüttüğüm için 15 dakikalık bakış yerleri sınırlı:
 
 {{demo}}
 
@@ -129,7 +118,7 @@ function gun0(dizi: TohumAdim['dizi'], varyant: 'A' | 'B'): TohumAdim {
     dizi,
     sira: 1,
     delay_hours: 0,
-    video_id: TOHUM_GUN0_VIDEO_ID,
+    video_id: null,
     a_b_variant: varyant,
     subject: varyant === 'A' ? TOHUM_GUN0_A_KONU : TOHUM_GUN0_B_KONU,
     body: varyant === 'A' ? TOHUM_GUN0_A_GOVDE : TOHUM_GUN0_B_GOVDE,
