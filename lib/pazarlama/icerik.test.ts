@@ -222,31 +222,34 @@ describe('nurture Day 0 50/50 kuyruğa yazar; gönderim kapalı kalır', () => {
 })
 
 describe('takip 2–3 interpolasyon', () => {
-  it('sira 2: selamlama + kayıt birincil + demo; boş soyadda Değerli Meslektaşım', () => {
+  it('sira 2: Merhaba Dr. {ad} + Cal.com birincil + kayıt; boş adda Hocam', () => {
     const t = uret({ subject: TOHUM_TAKIP_2_KONU, body: TOHUM_TAKIP_2_GOVDE, sira: 2, variant: 'A' })
     assert.equal(t.subject, TOHUM_TAKIP_2_KONU)
-    assert.match(t.bodyText, /^Sayın Dr\. Yılmaz,/)
+    assert.match(t.bodyText, /^Merhaba Dr\. Mehmet,/)
     const kayit = pazarlamaUtm(`${SITE_KOKU}${PAZARLAMA_KAYIT_YOL}`, { kampanya: 'pediatri-s2', icerik: 'A' })
     const demo = pazarlamaUtm(DEMO_CAL_URL, { kampanya: 'pediatri-s2', icerik: 'A' })
     assert.ok(t.bodyText.includes(kayit), t.bodyText)
     assert.ok(t.bodyText.includes(demo), t.bodyText)
-    assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/video?t=`), t.bodyText)
-    assert.match(t.bodyText, /90 saniyede görün/)
+    assert.doesNotMatch(t.bodyText, /\/api\/pazarlama\/video\?/)
+    assert.doesNotMatch(t.bodyText, /90 saniyede görün/)
     assert.ok(t.bodyText.includes(`${SITE_KOKU}/api/pazarlama/unsub?t=`))
     assert.doesNotMatch(t.bodyText, /\{\{/)
     const bos = uret({ subject: TOHUM_TAKIP_2_KONU, body: TOHUM_TAKIP_2_GOVDE, sira: 2, adSoyad: null, unvan: null })
-    assert.match(bos.bodyText, /^Değerli Meslektaşım,/)
-    assert.doesNotMatch(bos.bodyText, /Sayın Dr\.\s*,/)
+    assert.match(bos.bodyText, /^Merhaba Hocam,/)
+    assert.doesNotMatch(bos.bodyText, /Merhaba Dr\.\s*,/)
   })
-  it('sira 3: son pencere; demo birincil, kayıt durur', () => {
+  it('sira 3: son hatırlatma; demo birincil, kayıt durur; boş adda konu Dr. düşer', () => {
     const t = uret({ subject: TOHUM_TAKIP_3_KONU, body: TOHUM_TAKIP_3_GOVDE, sira: 3, variant: 'A' })
-    assert.equal(t.subject, TOHUM_TAKIP_3_KONU)
-    assert.match(t.bodyText, /bu dizideki son notum/)
+    assert.equal(t.subject, 'Son bir not, Dr. Mehmet')
+    assert.match(t.bodyText, /bu son hatırlatmam olsun/)
     assert.ok(t.bodyText.includes('utm_campaign=pediatri-s3'))
     assert.match(t.bodyHtml, /<a href="https:\/\/cal\.com\/han-mamur-sugmbo\/demo-tr\?/)
     assert.match(t.bodyHtml, /<a href="https:\/\/www\.notya\.io\/kayit\?/)
     assert.doesNotMatch(t.bodyText, /3–10 meslektaş/)
     assert.doesNotMatch(t.bodyText, /grup bakış/)
+    const bos = uret({ subject: TOHUM_TAKIP_3_KONU, body: TOHUM_TAKIP_3_GOVDE, sira: 3, adSoyad: null, unvan: null })
+    assert.equal(bos.subject, 'Son bir not')
+    assert.match(bos.bodyText, /^Merhaba Hocam,/)
   })
 })
 
@@ -306,7 +309,7 @@ describe('nurture sira 2 ilgi beklemez; sira 3 son adımdır', () => {
     const k2 = db.tablo('pazarlama_send_queue').find((k) => k.sequence_step_id === step2)
     assert.ok(k2)
     assert.equal(k2.sequence_step_id, step2)
-    assert.match(String(k2.subject), /15 gün, kart yok/)
+    assert.match(String(k2.subject), /Notları Ayşe yazsın/)
     assert.match(String(k2.body_text), /notya\.io\/kayit/)
     const kisi2 = db.tablo('pazarlama_contacts')[0]
     assert.equal(kisi2.sequence_step_index, 2)
@@ -317,7 +320,7 @@ describe('nurture sira 2 ilgi beklemez; sira 3 son adımdır', () => {
     assert.equal(r3.kuyruk, 1)
     const k3 = db.tablo('pazarlama_send_queue').find((k) => k.sequence_step_id === step3)
     assert.ok(k3)
-    assert.match(String(k3?.subject), /son notu/)
+    assert.match(String(k3?.subject), /Son bir not, Dr\. Ali/)
     const kisi3 = db.tablo('pazarlama_contacts')[0]
     assert.equal(kisi3.sequence_step_index, 3)
     assert.equal(kisi3.next_action, null)
