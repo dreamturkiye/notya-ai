@@ -11,6 +11,7 @@
 4. **Bounce hygiene.** 200 hard-bounced contacts: `status` stays `bounced` (bounce % stays honest), `unsubscribed_at` set, pending queue cancelled (`skip_reason=bounce`). Does not slow sending.
 5. **`/tik` writes funnel `adim=click`** (HMAC contact + kaynak demo|kayit) into `pazarlama_funnel_events`, so demo clickers show in the funnel, not only `/kayit` page views. Public `/huni` beacon still cannot mint `click`.
 6. **Daily effectiveness memo.** Vercel cron `37 12 * * *` (7:37am ET winter) → `GET /api/pazarlama/gunluk-ozet` → `pazarlama_agent_logs` agent=`etkililik` (sent / unique-sent / open% / click% / per-destination / trials / paid / funnel). Vercel cannot write the Cursor store — the durable note is the CRM log (+ `/kurucu` counts). Also runs bounce hygiene.
+7. **Reply-To `drhanmamur@notya.io`** on every Resend send (`lib/pazarlama/gonder.ts` `resendGovdesi` / `pazarlamaEpostasiGonder` — Day 0 A/B, FU2, FU3, whole sequence). **From stays** `Notya <merhaba@notya.io>`. **MAIL FROM stays** `send.notya.io`. Header only — no DKIM / domain / auth change. `VARSAYILAN_YANIT` + `.env.example` `PAZARLAMA_REPLY_TO`. Caps untouched.
 
 **Migration 245** (`lib/db/migrations/245_pazarlama_post_click.sql`): Day 0 A/B template UPDATEs + funnel check adds `click` + bounce UPDATE. **Migration 246** (`lib/db/migrations/246_pazarlama_fu23_gokhan.sql`): FU2/FU3 Gökhan 15-dk letters; `video_id` null. Neither sets `gonderim_acik` nor changes `saatlik_tavan`. Pending queue HTML is not rewritten; `sendCalistir` re-renders from templates at send.
 
@@ -20,7 +21,7 @@
 
 **KAAN-ONLY (unchanged, still cannot be coded):**
 1. **PAZARLAMA-CALCOM-AD** — Cal.com public display name is still "Dr. Han Mamur"; change to **Dr. Gökhan Mamur**. Confirm the event is Türkçe + Europe/Istanbul.
-2. **PAZARLAMA-YANIT-INBOUND** — Resend inbound DNS / mailbox parse for `dr.gokhan@notya.ai`.
+2. **PAZARLAMA-YANIT-INBOUND** — Resend inbound DNS / mailbox parse for `drhanmamur@notya.io` (Reply-To header is now this box; inbound parse into CRM is still Kaan-only).
 3. **PAZARLAMA-DENE-SANDBOX** — `/dene` page exists in repo (NOTYA-DENE-01) but 404s in production; do not re-email it until the deploy is actually live.
 
 **Stays off:** raising 10/h or 160/day; pausing send; variant C; WhatsApp/LinkedIn cold outreach; Gökhan outbound hunting.

@@ -14,6 +14,7 @@ import { TOHUM_GUN0_A_GOVDE, TOHUM_GUN0_A_KONU } from './tohum'
 process.env.PAZARLAMA_UNSUB_SECRET = 'pazarlama-unsub-secret-32ch'
 process.env.RESEND_API_KEY = 're_test'
 process.env.PAZARLAMA_RESEND_FROM = 'Notya <merhaba@outreach.notya.io>'
+delete process.env.PAZARLAMA_REPLY_TO
 
 const SIR = process.env.PAZARLAMA_UNSUB_SECRET
 const id = () => randomUUID()
@@ -193,14 +194,20 @@ describe('unsub → kuyruk iptal → send reddi', () => {
     })
     const sb = db.istemci() as unknown as import('@supabase/supabase-js').SupabaseClient
     let htmlGiden = ''
+    let replyTo = ''
+    let from = ''
     const r = await sendCalistir(sb, {
       fetchFn: (async (_u: string | URL | Request, init?: RequestInit) => {
-        const g = JSON.parse(String(init?.body || '{}')) as { html?: string }
+        const g = JSON.parse(String(init?.body || '{}')) as { html?: string; reply_to?: string; from?: string }
         htmlGiden = String(g.html || '')
+        replyTo = String(g.reply_to || '')
+        from = String(g.from || '')
         return new Response(JSON.stringify({ id: 're_stamp' }), { status: 200 })
       }) as typeof fetch,
     })
     assert.equal(r.gonderilen, 1)
+    assert.equal(replyTo, 'drhanmamur@notya.io')
+    assert.match(from, /merhaba@(notya|outreach\.notya)\.io/)
     assert.match(htmlGiden, /\/api\/pazarlama\/ac\?t=/)
     assert.match(htmlGiden, /\/api\/pazarlama\/tik\?t=/)
     const kayit = db.tablo('pazarlama_send_queue').find((q) => q.status === 'sent')

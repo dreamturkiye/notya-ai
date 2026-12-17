@@ -26,8 +26,8 @@ export const INGEST_TOPLU = 250
 export const RESEND_URL = 'https://api.resend.com/emails'
 /** Live verified domain (Resend DKIM + MAIL FROM send.notya.io already in DNS). Product From — not meslek@, not a first-name mailbox, not demo@. */
 export const VARSAYILAN_GONDEREN = 'Notya <merhaba@notya.io>'
-/** Inbound demo path: pediatrician hits Reply, Gökhan answers. He does not hunt the list. */
-export const VARSAYILAN_YANIT = 'Dr. Gökhan Mamur <dr.gokhan@notya.ai>'
+/** Reply-To header only (Kaan 2026-12-16). From stays merhaba@notya.io; MAIL FROM stays send.notya.io. */
+export const VARSAYILAN_YANIT = 'drhanmamur@notya.io'
 /** Later: merhaba@outreach.notya.io once that subdomain’s DNS is in Namecheap. */
 export const SITE_KOKU = 'https://www.notya.io'
 /** TPK outreach CTAs. {{demo}} is Gökhan's live Cal.com 1:1 (not /demo/grup, which is retired). */

@@ -5,6 +5,8 @@ import { unsubMetniniDamgala } from './jeton'
 import { izlemeOlayiCoz } from './izleme'
 import { VARSAYILAN_GONDEREN, VARSAYILAN_YANIT } from './sabitler'
 
+delete process.env.PAZARLAMA_REPLY_TO
+
 describe('Resend payload', () => {
   it('List-Unsubscribe + one-click and pazarlama tag; from stays on notya.io', () => {
     const g = resendGovdesi({
@@ -20,10 +22,12 @@ describe('Resend payload', () => {
     assert.equal(h['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click')
     assert.deepEqual(g.tags, [{ name: 'kanal', value: 'pazarlama' }])
     assert.equal(g.from, 'Notya <merhaba@notya.io>')
+    assert.equal(g.reply_to, 'drhanmamur@notya.io')
     assert.equal(g.reply_to, VARSAYILAN_YANIT)
     assert.equal(gonderenAdresi('evil@elsewhere.com'), VARSAYILAN_GONDEREN)
     assert.equal(gonderenAdresi('Notya <merhaba@outreach.notya.io>'), 'Notya <merhaba@outreach.notya.io>')
     assert.equal(yanitAdresi('evil@elsewhere.com'), VARSAYILAN_YANIT)
+    assert.equal(yanitAdresi('drhanmamur@notya.io'), 'drhanmamur@notya.io')
     assert.equal(yanitAdresi('Dr. Gökhan Mamur <dr.gokhan@notya.ai>'), 'Dr. Gökhan Mamur <dr.gokhan@notya.ai>')
   })
   it('unsubMetniniDamgala replaces a queued HMAC and {{unsub}} with the send-time URL', () => {

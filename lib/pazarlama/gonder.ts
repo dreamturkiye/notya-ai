@@ -10,7 +10,7 @@ export function gonderenAdresi(ham: string | undefined): string {
   return yalin.test(s) || adli.test(s) ? s : VARSAYILAN_GONDEREN
 }
 
-/** Reply-To must be Gökhan (or another notya.io / notya.ai box) so "yanıtlayarak demo" actually arrives. */
+/** Reply-To must be a notya.io / notya.ai box. Default is drhanmamur@notya.io (header only — not From / MAIL FROM). */
 export function yanitAdresi(ham: string | undefined): string {
   const s = String(ham || '').trim()
   const yalin = /^[a-z0-9._%+-]+@(notya\.io|notya\.ai)$/i
